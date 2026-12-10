@@ -203,3 +203,43 @@ def test_cl_metrics_math():
     assert m["backward_transfer"] == pytest.approx(-0.2333, abs=1e-4)
     # FWT = mean((0.20-0.10), (0.30-0.10), (0.35-0.10)) = mean(0.10, 0.20, 0.25) = 0.1833
     assert m["forward_transfer"] == pytest.approx(0.1833, abs=1e-4)
+
+
+def test_hq_requires_one_full_turn_hold():
+    env = WargameEnv(doctrine="open_maneuver", seed=3)
+    hq1 = env.layout.hq[1]
+    adj = NEIGHBORS[hq1][0]
+    p1_far = to_index(6, 6)
+    env.setup_scenario([(0, UnitType.INFANTRY, adj), (1, UnitType.INFANTRY, p1_far)])
+    # Stepping onto enemy HQ contests it without ending the game immediately
+    env.step(hq1)
+    assert not env.done
+    # After P1's turn completes without killing the occupying unit, P0 wins on next turn start
+    env.step(HOLD)
+    assert env.done
+    assert env.winner == 0
+    assert env.end_reason == "hq_captured"
+
+
+def test_artillery_forward_observer_and_supply_hold_repair():
+    env = WargameEnv(doctrine="open_maneuver", seed=9)
+    art_pos = to_index(6, 3)
+    target_pos = to_index(6, 6)
+    assert DISTANCE[art_pos, target_pos] == 3
+    # Unspotted long-range artillery
+    env.setup_scenario([(0, UnitType.ARTILLERY, art_pos), (1, UnitType.INFANTRY, target_pos)])
+    dmg_unspotted = env.expected_damage(env.units[0], env.units[1])
+    # Spotted by ISR drone
+    env.setup_scenario(
+        [(0, UnitType.ARTILLERY, art_pos), (0, UnitType.DRONE, to_index(5, 5)), (1, UnitType.INFANTRY, target_pos)]
+    )
+    dmg_spotted = env.expected_damage(env.units[0], env.units[2])
+    assert dmg_spotted > dmg_unspotted * 1.6
+
+    # Damaged in-supply unit holding on friendly HQ recovers HP
+    hq0 = env.layout.hq[0]
+    env.setup_scenario([(0, UnitType.INFANTRY, hq0), (1, UnitType.INFANTRY, env.layout.hq[1])])
+    env.units[0].hp = 5.0
+    env.step(HOLD)
+    assert env.units[0].hp > 5.0
+

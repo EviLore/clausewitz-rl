@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>clausewitz-rl — 12×12 Tactical C2 Hex Wargame Viewer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #05080f;
+        --panel: rgba(11, 17, 29, 0.88);
+        --border: rgba(148, 163, 184, 0.16);
+        --border-strong: rgba(148, 163, 184, 0.30);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --dim: #64748b;
+        --blue: #38bdf8;
+        --red: #fb7185;
+        --emerald: #10b981;
+        --amber: #f59e0b;
+        --mono: 'JetBrains Mono', ui-monospace, monospace;
+        --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 100%; height: 100%; overflow: hidden;
+        background: var(--bg); color: var(--text);
+        font-family: var(--sans); font-size: 13px;
+      }
+      .glass {
+        background: var(--panel);
+        backdrop-filter: blur(16px);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      #topbar {
+        position: fixed; top: 12px; left: 12px; right: 12px; height: 48px;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 14px; z-index: 20;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; flex-shrink: 0; }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 10px var(--blue); flex-shrink: 0; }
+      .title { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; white-space: nowrap; }
+      .pill {
+        font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+        border: 1px solid var(--border); padding: 2px 8px; border-radius: 999px;
+        white-space: nowrap; flex-shrink: 0;
+      }
+      .subtitle-pill { display: none; }
+      @media (min-width: 1480px) { .subtitle-pill { display: inline-block; } }
+      .tabs {
+        display: flex; gap: 3px; background: rgba(4, 7, 13, 0.7);
+        border: 1px solid var(--border); padding: 3px; border-radius: 9px;
+      }
+      .tab {
+        appearance: none; border: 1px solid transparent; background: transparent;
+        color: var(--muted); font-family: var(--sans); font-size: 11.5px; font-weight: 500;
+        padding: 5px 11px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+      }
+      .tab.active { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.4); color: #e0f2fe; }
+      #layout {
+        position: fixed; top: 72px; left: 12px; right: 12px; bottom: 12px;
+        display: grid; grid-template-columns: 1fr 310px; gap: 12px;
+      }
+      #map-panel {
+        position: relative; display: flex; flex-direction: column; overflow: hidden;
+      }
+      #canvas-wrap {
+        flex: 1; display: flex; align-items: center; justify-content: center;
+        background: radial-gradient(circle at 50% 45%, #0c1424 0%, #05080f 80%);
+        position: relative; overflow: hidden;
+      }
+      #hex-canvas { display: block; }
+      #controls {
+        display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+        border-top: 1px solid var(--border); background: rgba(4, 7, 13, 0.72);
+      }
+      .btn {
+        appearance: none; border: 1px solid var(--border-strong); background: rgba(15, 23, 42, 0.75);
+        color: var(--text); font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+        padding: 5px 11px; border-radius: 6px; cursor: pointer;
+      }
+      .btn:hover { border-color: var(--blue); color: #e0f2fe; }
+      .btn.primary { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.48); }
+      #scrubber { flex: 1; accent-color: var(--blue); cursor: pointer; }
+      #sidebar {
+        padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+      }
+      .sec-lbl {
+        font-size: 10px; font-weight: 600; text-transform: uppercase;
+        letter-spacing: 0.06em; color: var(--dim); margin-bottom: 5px;
+      }
+      .card {
+        background: rgba(4, 7, 13, 0.68); border: 1px solid var(--border);
+        border-radius: 8px; padding: 10px;
+      }
+      .bar-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; margin-bottom: 4px; }
+      .bar { height: 7px; border-radius: 999px; background: rgba(251, 113, 133, 0.35); overflow: hidden; }
+      .bar-blue { height: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8); transition: width 0.2s; }
+      .toggle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+      .tbtn {
+        appearance: none; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.55);
+        color: var(--muted); font-size: 11px; padding: 5px 6px; border-radius: 6px; cursor: pointer;
+      }
+      .tbtn.active { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: #a7f3d0; }
+      .legend-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 11px; color: var(--muted); }
+      .leg { display: flex; align-items: center; gap: 6px; }
+      .sw { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.2); }
+      #log-box {
+        font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+        display: flex; flex-direction: column; gap: 4px; max-height: 170px; overflow-y: auto;
+      }
+      .log-item { padding: 4px 7px; border-radius: 5px; background: rgba(15, 23, 42, 0.5); border-left: 2px solid var(--border-strong); }
+      .log-item.atk { border-left-color: var(--amber); color: #fde68a; }
+      .log-item.kill { border-left-color: var(--red); color: #fecdd3; }
+    </style>
+  </head>
+  <body>
+    <header id="topbar" class="glass">
+      <div class="brand">
+        <span class="dot"></span>
+        <span class="title">clausewitz-rl</span>
+        <span class="pill subtitle-pill">12×12 Hex Wargame</span>
+      </div>
+      <nav class="tabs" id="theater-tabs"></nav>
+      <span id="outcome-pill" class="pill" style="color: var(--emerald)">Tactical C2 Replay</span>
+    </header>
+
+    <main id="layout">
+      <section id="map-panel" class="glass">
+        <div id="canvas-wrap">
+          <canvas id="hex-canvas"></canvas>
+        </div>
+        <div id="controls">
+          <button id="btn-play" class="btn primary">▶ Play</button>
+          <button id="btn-step" class="btn">Step →</button>
+          <input id="scrubber" type="range" min="0" max="1" value="0" />
+          <span id="frame-readout" style="font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 115px; text-align: right">Turn 1 · 0/0</span>
+        </div>
+      </section>
+
+      <aside id="sidebar" class="glass">
+        <div class="card">
+          <div class="sec-lbl">Operational Theater Briefing</div>
+          <div id="th-name" style="font-weight: 700; font-size: 14px; margin-bottom: 4px">—</div>
+          <div id="th-desc" style="font-size: 11.5px; color: var(--muted); line-height: 1.45">—</div>
+        </div>
+
+        <div class="card">
+          <div class="sec-lbl">Force Balance &amp; Supply Control</div>
+          <div class="bar-row">
+            <span style="color: var(--blue)">BLUE (P0): <strong id="hp-blue">100%</strong></span>
+            <span style="color: var(--red)">RED (P1): <strong id="hp-red">100%</strong></span>
+          </div>
+          <div class="bar"><div id="hp-bar" class="bar-blue" style="width: 50%"></div></div>
+          <div class="bar-row" style="margin-top: 8px; color: var(--muted)">
+            <span>Supply Nodes: <strong id="nodes-blue" style="color: var(--blue)">0%</strong></span>
+            <span><strong id="nodes-red" style="color: var(--red)">0%</strong></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="sec-lbl">Sensor / Fog of War Perspective</div>
+          <div class="toggle-grid" id="fog-toggles">
+            <button class="tbtn active" data-fog="omni">Omniscient</button>
+            <button class="tbtn" data-fog="blue">Blue FOW</button>
+            <button class="tbtn" data-fog="red">Red FOW</button>
+          </div>
+          <div class="toggle-grid" style="grid-template-columns: 1fr 1fr; margin-top: 6px" id="layer-toggles">
+            <button class="tbtn active" id="btn-supply">Supply Net: ON</button>
+            <button class="tbtn active" id="btn-grid-idx">Coords: OFF</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="sec-lbl">Terrain &amp; NATO Symbology</div>
+          <div class="legend-grid">
+            <div class="leg"><span class="sw" style="background: #101929"></span>Open Ground</div>
+            <div class="leg"><span class="sw" style="background: #17332a"></span>Urban / Cover</div>
+            <div class="leg"><span class="sw" style="background: #2f2836"></span>High Ridge</div>
+            <div class="leg"><span class="sw" style="background: #3b2d12; border-color: #f59e0b"></span>HQ / Depot</div>
+          </div>
+          <div style="margin-top: 8px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); line-height: 1.6">
+            <strong>INF</strong> Infantry (cover) · <strong>ARM</strong> Armor (open)<br />
+            <strong>ART</strong> Artillery (3–4 hex) · <strong>ISR</strong> Drone (recon)<br />
+            <strong>ADA</strong> Air Defense / EW (jams drones)
+          </div>
+        </div>
+
+        <div class="card" style="flex: 1; min-height: 120px">
+          <div class="sec-lbl">Tactical Action Log</div>
+          <div id="log-box"></div>
+        </div>
+      </aside>
+    </main>
+
+    <script>
+      const ROWS = 12, COLS = 12;
+      const TERRAIN_FILL = ['#0f1726', '#163029', '#2b2538', '#332712'];
+      const TERRAIN_STROKE = ['#1e2d45', '#1f5143', '#524468', '#b45309'];
+      let replays = [], rIdx = 0, fIdx = 0, playing = true, timer = null;
+      let fogMode = 'omni', showSupply = true, showCoords = false;
+
+      const canvas = document.getElementById('hex-canvas');
+      const ctx = canvas.getContext('2d');
+      const wrap = document.getElementById('canvas-wrap');
+      const scrubber = document.getElementById('scrubber');
+
+      function hexCenter(idx, size, ox, oy) {
+        const r = Math.floor(idx / COLS), c = idx % COLS;
+        return [
+          ox + size * Math.sqrt(3) * (c + 0.5 * (r & 1)),
+          oy + size * 1.5 * r,
+        ];
+      }
+
+      function drawHex(x, y, size) {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI / 180) * (60 * i - 30);
+          const px = x + size * Math.cos(a);
+          const py = y + size * Math.sin(a);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      }
+
+      function drawUnitSymbol(x, y, size, unit) {
+        const isBlue = unit.owner === 0;
+        const primary = isBlue ? '#38bdf8' : '#fb7185';
+        const fill = isBlue ? 'rgba(8, 47, 73, 0.94)' : 'rgba(76, 5, 25, 0.94)';
+        const w = size * 1.12, h = size * 0.78;
+
+        ctx.save();
+        // NATO-style tactical frame (rectangle for ground, diamond-top chevron for ISR drone)
+        if (unit.type === 'ISR') {
+          ctx.beginPath();
+          ctx.moveTo(x, y - h * 0.68);
+          ctx.lineTo(x + w * 0.52, y);
+          ctx.lineTo(x, y + h * 0.56);
+          ctx.lineTo(x - w * 0.52, y);
+          ctx.closePath();
+        } else {
+          ctx.beginPath();
+          ctx.roundRect(x - w / 2, y - h / 2, w, h, 3);
+        }
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = unit.in_supply ? primary : '#f59e0b';
+        ctx.stroke();
+
+        // Unit code text
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `700 ${Math.max(8, Math.round(size * 0.36))}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(unit.type, x, y - 1);
+
+        // HP bar beneath symbol
+        const bw = w * 0.92, bh = 3.2;
+        const frac = Math.max(0, Math.min(1, unit.hp / unit.max_hp));
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.fillRect(x - bw / 2, y + h / 2 + 2.5, bw, bh);
+        ctx.fillStyle = frac > 0.5 ? '#10b981' : frac > 0.25 ? '#f59e0b' : '#ef4444';
+        ctx.fillRect(x - bw / 2, y + h / 2 + 2.5, bw * frac, bh);
+
+        // Out-of-supply amber pip
+        if (!unit.in_supply) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(x + w / 2 - 2, y - h / 2 + 2, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        const match = replays[rIdx];
+        if (!match) return;
+        const frame = match.frames[fIdx];
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = wrap.clientWidth, H = wrap.clientHeight;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        canvas.style.width = `${W}px`;
+        canvas.style.height = `${H}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+
+        const size = Math.min((W - 60) / ((COLS + 0.5) * Math.sqrt(3)), (H - 50) / (ROWS * 1.5 + 0.5));
+        const gridW = (COLS - 0.5) * size * Math.sqrt(3);
+        const gridH = (ROWS - 1) * size * 1.5;
+        const ox = (W - gridW) / 2;
+        const oy = (H - gridH) / 2;
+
+        // 1. Draw hex terrain, supply tint, and fog of war
+        for (let i = 0; i < ROWS * COLS; i++) {
+          const [x, y] = hexCenter(i, size, ox, oy);
+          const t = match.terrain[i];
+          drawHex(x, y, size * 0.96);
+          ctx.fillStyle = TERRAIN_FILL[t];
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = TERRAIN_STROKE[t];
+          ctx.stroke();
+
+          // Supply network tint
+          if (showSupply) {
+            if (frame.sup0[i] && !frame.sup1[i]) {
+              ctx.fillStyle = 'rgba(56, 189, 248, 0.065)';
+              ctx.fill();
+            } else if (frame.sup1[i] && !frame.sup0[i]) {
+              ctx.fillStyle = 'rgba(251, 113, 133, 0.065)';
+              ctx.fill();
+            }
+          }
+
+          // Ridge contour ring
+          if (t === 2) {
+            drawHex(x, y, size * 0.62);
+            ctx.strokeStyle = 'rgba(167, 139, 250, 0.28)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+
+          // Depot / HQ marker
+          if (t === 3) {
+            const owner = frame.depot_owner[i];
+            const isHq0 = i === match.hq[0], isHq1 = i === match.hq[1];
+            const occupied = frame.units.some((u) => u.alive && u.pos === i);
+            drawHex(x, y, size * 0.82);
+            ctx.strokeStyle = owner === 0 ? '#38bdf8' : owner === 1 ? '#fb7185' : '#f59e0b';
+            ctx.lineWidth = isHq0 || isHq1 ? 2.2 : 1.4;
+            ctx.stroke();
+            if (!occupied) {
+              ctx.fillStyle = owner === 0 ? '#38bdf8' : owner === 1 ? '#fb7185' : '#f59e0b';
+              ctx.font = `700 ${Math.max(8, Math.round(size * 0.30))}px "JetBrains Mono", monospace`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(isHq0 ? 'HQ-B' : isHq1 ? 'HQ-R' : 'SUP', x, y);
+            }
+          }
+
+          // Fog of war shroud
+          const hidden = (fogMode === 'blue' && !frame.vis0[i]) || (fogMode === 'red' && !frame.vis1[i]);
+          if (hidden) {
+            drawHex(x, y, size * 0.96);
+            ctx.fillStyle = 'rgba(3, 5, 10, 0.72)';
+            ctx.fill();
+          }
+
+          if (showCoords) {
+            ctx.fillStyle = 'rgba(148,163,184,0.35)';
+            ctx.font = `400 8px "JetBrains Mono", monospace`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`${Math.floor(i / COLS)},${i % COLS}`, x, y - size * 0.56);
+          }
+        }
+
+        // 2. Draw active action arrow / firing arc
+        const ev = frame.event;
+        if (ev && ev.from !== undefined && ev.to !== undefined) {
+          const [x1, y1] = hexCenter(ev.from, size, ox, oy);
+          const [x2, y2] = hexCenter(ev.to, size, ox, oy);
+          ctx.save();
+          if (ev.type === 'move') {
+            ctx.strokeStyle = ev.player === 0 ? 'rgba(56, 189, 248, 0.75)' : 'rgba(251, 113, 133, 0.75)';
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          } else if (ev.type === 'attack') {
+            ctx.strokeStyle = ev.killed ? '#fb7185' : '#f59e0b';
+            ctx.lineWidth = 2.6;
+            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 22;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.quadraticCurveTo(mx, my, x2, y2);
+            ctx.stroke();
+            ctx.fillStyle = ev.killed ? 'rgba(251, 113, 133, 0.35)' : 'rgba(245, 158, 11, 0.32)';
+            ctx.beginPath();
+            ctx.arc(x2, y2, size * 0.58, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 3. Draw alive units (respecting Fog of War perspective)
+        for (const u of frame.units) {
+          if (!u.alive) continue;
+          if (fogMode === 'blue' && u.owner === 1 && !frame.vis0[u.pos]) continue;
+          if (fogMode === 'red' && u.owner === 0 && !frame.vis1[u.pos]) continue;
+          const [x, y] = hexCenter(u.pos, size, ox, oy);
+          drawUnitSymbol(x, y, size, u);
+        }
+
+        // 4. Update HUD
+        scrubber.max = match.frames.length - 1;
+        scrubber.value = fIdx;
+        document.getElementById('frame-readout').textContent = `Turn ${frame.turn}/${match.max_turns} · ${fIdx}/${match.frames.length - 1}`;
+        document.getElementById('hp-blue').textContent = `${Math.round(frame.hp0 * 100)}%`;
+        document.getElementById('hp-red').textContent = `${Math.round(frame.hp1 * 100)}%`;
+        const tot = Math.max(frame.hp0 + frame.hp1, 0.01);
+        document.getElementById('hp-bar').style.width = `${((frame.hp0 / tot) * 100).toFixed(1)}%`;
+        document.getElementById('nodes-blue').textContent = `${Math.round(frame.nodes0 * 100)}%`;
+        document.getElementById('nodes-red').textContent = `${Math.round(frame.nodes1 * 100)}%`;
+
+        const winTxt = match.winner === 0 ? 'BLUE WIN' : match.winner === 1 ? 'RED WIN' : 'DRAW';
+        document.getElementById('outcome-pill').textContent = `${winTxt} · ${match.end_reason} (T${match.total_turns})`;
+
+        const logBox = document.getElementById('log-box');
+        const start = Math.max(1, fIdx - 6);
+        const items = [];
+        for (let k = fIdx; k >= start; k--) {
+          const e = match.frames[k].event;
+          if (!e) continue;
+          const side = e.player === 0 ? 'BLUE' : 'RED';
+          const cls = e.killed ? 'kill' : e.type === 'attack' ? 'atk' : '';
+          const txt = e.type === 'attack'
+            ? `T${e.turn} ${side} ENGAGE dmg=${e.damage}${e.killed ? ' [DESTROYED]' : ''}`
+            : `T${e.turn} ${side} MOVE #${e.from}→#${e.to}`;
+          items.push(`<div class="log-item ${cls}">${txt}</div>`);
+        }
+        logBox.innerHTML = items.join('') || '<div class="log-item">Initial deployment ready.</div>';
+      }
+
+      function selectTheater(idx) {
+        rIdx = idx;
+        fIdx = Math.min(18, replays[idx].frames.length - 1);
+        document.querySelectorAll('#theater-tabs .tab').forEach((b, i) => b.classList.toggle('active', i === idx));
+        document.getElementById('th-name').textContent = replays[idx].name;
+        document.getElementById('th-desc').textContent = replays[idx].description;
+        render();
+      }
+
+      function startLoop() {
+        clearInterval(timer);
+        if (!playing) return;
+        timer = setInterval(() => {
+          const match = replays[rIdx];
+          if (!match) return;
+          fIdx = (fIdx + 1) % match.frames.length;
+          render();
+        }, 420);
+      }
+
+      fetch('./data/replays.json')
+        .then((r) => r.json())
+        .then((d) => {
+          replays = d.replays;
+          const tabs = document.getElementById('theater-tabs');
+          tabs.innerHTML = replays.map((r, i) => `<button class="tab ${i === 0 ? 'active' : ''}" data-i="${i}">${r.name}</button>`).join('');
+          tabs.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => selectTheater(Number(b.dataset.i))));
+
+          document.getElementById('btn-play').addEventListener('click', (e) => {
+            playing = !playing;
+            e.target.textContent = playing ? '⏸ Pause' : '▶ Play';
+            startLoop();
+          });
+          document.getElementById('btn-step').addEventListener('click', () => {
+            playing = false;
+            document.getElementById('btn-play').textContent = '▶ Play';
+            clearInterval(timer);
+            fIdx = Math.min(replays[rIdx].frames.length - 1, fIdx + 1);
+            render();
+          });
+          scrubber.addEventListener('input', () => {
+            fIdx = Number(scrubber.value);
+            render();
+          });
+          document.querySelectorAll('#fog-toggles .tbtn').forEach((b) =>
+            b.addEventListener('click', () => {
+              fogMode = b.dataset.fog;
+              document.querySelectorAll('#fog-toggles .tbtn').forEach((x) => x.classList.toggle('active', x === b));
+              render();
+            })
+          );
+          document.getElementById('btn-supply').addEventListener('click', (e) => {
+            showSupply = !showSupply;
+            e.target.classList.toggle('active', showSupply);
+            e.target.textContent = `Supply Net: ${showSupply ? 'ON' : 'OFF'}`;
+            render();
+          });
+          document.getElementById('btn-grid-idx').addEventListener('click', (e) => {
+            showCoords = !showCoords;
+            e.target.classList.toggle('active', showCoords);
+            e.target.textContent = `Coords: ${showCoords ? 'ON' : 'OFF'}`;
+            render();
+          });
+
+          window.addEventListener('resize', render);
+          selectTheater(0);
+          document.getElementById('btn-play').textContent = '⏸ Pause';
+          startLoop();
+        });
+    </script>
+  </body>
+</html>

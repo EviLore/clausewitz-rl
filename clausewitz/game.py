@@ -309,6 +309,18 @@ class WargameEnv:
             return 0.5 * (1.0 + self.doctrine.cover_defense)
         return 1.0
 
+    def _has_forward_observer(self, target_pos: int, owner: int) -> bool:
+        """True if an ISR drone (within EW-adjusted vision) or nearby ground unit spots target_pos."""
+        for u in self.units:
+            if not u.alive or u.owner != owner:
+                continue
+            d = DISTANCE[u.pos, target_pos]
+            if u.utype == UnitType.DRONE and d <= self.vision_range(u):
+                return True
+            if u.utype != UnitType.ARTILLERY and d <= 2:
+                return True
+        return False
+
     def expected_damage(self, att: Unit, dfn: Unit) -> float:
         cfg = self.doctrine
         if att.utype == UnitType.AIR_DEFENSE and dfn.utype == UnitType.DRONE:
@@ -325,8 +337,11 @@ class WargameEnv:
             mult *= cfg.armor_cover_attack_mult
         if att.utype == UnitType.INFANTRY and t_att == Terrain.COVER and dfn.utype == UnitType.ARMOR:
             mult *= cfg.infantry_ambush_mult
-        if att.utype == UnitType.ARTILLERY and self._ada_within(dfn.pos, dfn.owner, cfg.ew_radius):
-            mult *= cfg.ew_artillery_mult
+        if att.utype == UnitType.ARTILLERY:
+            if DISTANCE[att.pos, dfn.pos] >= 3 and not self._has_forward_observer(dfn.pos, att.owner):
+                mult *= 0.55  # unspotted long-range indirect fire penalty
+            if self._ada_within(dfn.pos, dfn.owner, cfg.ew_radius):
+                mult *= cfg.ew_artillery_mult
         return base * mult
 
     def hp_fraction(self, player: int) -> float:
@@ -360,7 +375,8 @@ class WargameEnv:
         action = int(action)
         move, attack = self.legal_masks()
         if action == HOLD:
-            event = {"type": "hold"}
+            healed = self._resupply_hold(u)
+            event = {"type": "hold", "healed": round(healed, 2)}
         elif 0 <= action < N_HEX and move[action]:
             event = {"type": "move", "from": u.pos, "to": action}
             self._move(u, action)
@@ -381,15 +397,26 @@ class WargameEnv:
             self._advance()
         self._version += 1
 
+    def _resupply_hold(self, u: Unit) -> float:
+        """In-supply ground units that hold position receive modest field repair from held nodes."""
+        if u.utype == UnitType.DRONE or not u.in_supply or u.hp >= u.max_hp:
+            return 0.0
+        owned_nodes = sum(1 for h in self.layout.supply_nodes if self.depot_owner[h] == u.owner)
+        on_depot = self.terrain[u.pos] == Terrain.DEPOT and self.depot_owner[u.pos] == u.owner
+        if owned_nodes == 0 and not on_depot:
+            return 0.0
+        heal = min(u.max_hp - u.hp, 0.6 + 0.35 * owned_nodes + (0.6 if on_depot else 0.0))
+        u.hp += heal
+        return float(heal)
+
     def _move(self, u: Unit, dest: int) -> None:
         self.occ[u.pos] = -1
         u.pos = dest
         self.occ[dest] = u.uid
         if u.utype != UnitType.DRONE and self.terrain[dest] == Terrain.DEPOT:
             enemy = 1 - u.owner
-            if dest == self.layout.hq[enemy]:
-                self._finish(u.owner, "hq_captured")
-            elif dest != self.layout.hq[u.owner]:
+            # Non-HQ supply nodes flip immediately; enemy HQ must be held through the enemy's turn
+            if dest != self.layout.hq[enemy] and dest != self.layout.hq[u.owner]:
                 self.depot_owner[dest] = u.owner
 
     def _attack(self, att: Unit, dfn: Unit) -> dict:
@@ -437,6 +464,12 @@ class WargameEnv:
                     u.hp -= self.doctrine.out_of_supply_attrition
                     if u.hp <= 1e-6:
                         self._kill(u)
+        # Holding the enemy HQ through a full enemy turn completes capture
+        enemy_hq = self.layout.hq[1 - player]
+        occupant = self.unit_at(enemy_hq)
+        if occupant is not None and occupant.owner == player and occupant.utype != UnitType.DRONE:
+            self._finish(player, "hq_captured")
+            return
         order = sorted(self.alive_units(player), key=lambda u: (ACTION_PRIORITY[u.utype], u.uid))
         for u in order:
             u.ready = True

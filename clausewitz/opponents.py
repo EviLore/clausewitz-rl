@@ -52,18 +52,20 @@ class TacticalBot:
         best_score = -0.15  # mild preference for taking purposeful action over idling
 
         # 1. Evaluate legal attacks
+        own_hq = env.layout.hq[player]
         for h in np.flatnonzero(atk_mask):
             target = env.unit_at(int(h))
             if target is None:
                 continue
             dmg = env.expected_damage(u, target)
             kill_bonus = 5.5 if dmg >= target.hp * 0.92 else 0.0
+            hq_defense_bonus = 12.0 if target.pos == own_hq else (3.5 if DISTANCE[target.pos, own_hq] <= 2 else 0.0)
             counter_pen = 0.0
             if DISTANCE[u.pos, target.pos] == 1 and target.utype in (UnitType.INFANTRY, UnitType.ARMOR):
                 if dmg < target.hp:
                     counter_pen = 0.45 * env.expected_damage(target, u)
             priority = 1.35 if target.utype in (UnitType.ARTILLERY, UnitType.DRONE) else 1.0
-            score = self.aggression * (dmg * priority + kill_bonus - counter_pen)
+            score = self.aggression * (dmg * priority + kill_bonus + hq_defense_bonus - counter_pen)
             score += float(self.rng.normal(0.0, self.noise))
             if score > best_score:
                 best_score = score
@@ -73,14 +75,22 @@ class TacticalBot:
         unowned_nodes = [h for h in env.layout.supply_nodes if env.depot_owner[h] != player]
         cfg = env.doctrine
         cur_hq_dist = int(DISTANCE[u.pos, enemy_hq])
+        hq_threat = env.unit_at(own_hq)
+        hq_contested = hq_threat is not None and hq_threat.owner == enemy
 
         for h in np.flatnonzero(move_mask):
             h = int(h)
             score = 0.0
 
-            # Immediate HQ capture wins the game!
+            # Moving onto enemy HQ contests it (wins if held for 1 turn)
             if u.utype != UnitType.DRONE and h == enemy_hq:
-                return h
+                score += 6.5
+
+            # Urgently pull back if our own HQ is contested!
+            if hq_contested and u.utype != UnitType.DRONE:
+                d_before = int(DISTANCE[u.pos, own_hq])
+                d_after = int(DISTANCE[h, own_hq])
+                score += 3.5 * (d_before - d_after)
 
             # Capture unowned supply nodes (weighted heavily in contested logistics)
             if u.utype != UnitType.DRONE and h in unowned_nodes:

@@ -1,0 +1,142 @@
+"""Canonical egocentric observation encoding for the 12x12 hex wargame.
+
+Player 1's view is rotated 180 degrees (`h -> 143 - h`) so every policy always sees its
+own HQ at the bottom and the opponent's HQ at the top. Action indices map cleanly via the
+same involution (`HOLD` is invariant).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from clausewitz.doctrine import DOCTRINE_DIM, N_TERRAIN, N_UNIT_TYPES
+from clausewitz.game import HOLD, N_ACTIONS, WargameEnv
+from clausewitz.hexgrid import COLS, N_HEX, ROWS, rotate_180
+
+# Grid channels (26 total):
+#   0..3   : terrain one-hot (OPEN, COVER, RIDGE, DEPOT)
+#   4..5   : depot owner (friendly, enemy)
+#   6..7   : HQ markers (friendly HQ, enemy HQ)
+#   8      : sensor visibility mask (fog of war)
+#   9      : friendly supply network (reachable from friendly depots)
+#  10      : active unit location (one-hot)
+#  11..15  : friendly unit type one-hot
+#  16      : friendly unit HP fraction
+#  17      : friendly unit ready-to-act flag
+#  18      : friendly unit in-supply flag
+#  19..23  : visible enemy unit type one-hot
+#  24      : visible enemy unit HP fraction
+#  25..26  : legal move mask, legal attack mask
+OBS_CHANNELS = 27
+GLOBAL_DIM = 8 + N_UNIT_TYPES  # turn, hp fracs, node shares, active unit info
+
+
+@dataclass(frozen=True)
+class CanonicalObs:
+    grid: np.ndarray        # float32[OBS_CHANNELS, 12, 12]
+    globals: np.ndarray     # float32[GLOBAL_DIM]
+    doctrine: np.ndarray    # float32[DOCTRINE_DIM]
+    action_mask: np.ndarray # bool[N_ACTIONS]
+
+
+def to_canonical_hex(hex_index: int, player: int) -> int:
+    return rotate_180(hex_index) if player == 1 else int(hex_index)
+
+
+def to_canonical_action(action: int, player: int) -> int:
+    if action == HOLD or player == 0:
+        return int(action)
+    return rotate_180(action)
+
+
+def from_canonical_action(action: int, player: int) -> int:
+    # 180-degree rotation is its own inverse
+    return to_canonical_action(action, player)
+
+
+def encode_observation(env: WargameEnv, player: int | None = None) -> CanonicalObs:
+    """Encode the game state from ``player``'s fog-of-war canonical perspective."""
+    p = env.current_player if player is None else int(player)
+    other = 1 - p
+    flat = np.zeros((OBS_CHANNELS, N_HEX), dtype=np.float32)
+
+    # Map indexing: canonical idx c corresponds to absolute idx abs_idx[c]
+    if p == 0:
+        perm = np.arange(N_HEX, dtype=np.int64)
+    else:
+        perm = np.arange(N_HEX - 1, -1, -1, dtype=np.int64)
+
+    terrain_c = env.terrain[perm]
+    for t in range(N_TERRAIN):
+        flat[t] = (terrain_c == t).astype(np.float32)
+
+    depot_c = env.depot_owner[perm]
+    flat[4] = (depot_c == p).astype(np.float32)
+    flat[5] = (depot_c == other).astype(np.float32)
+    flat[6, to_canonical_hex(env.layout.hq[p], p)] = 1.0
+    flat[7, to_canonical_hex(env.layout.hq[other], p)] = 1.0
+
+    vis_map = env.visibility_map(p)
+    flat[8] = vis_map[perm].astype(np.float32)
+    flat[9] = (env.supply_dist[p][perm] >= 0).astype(np.float32)
+
+    active = env.active_unit() if p == env.current_player else None
+    if active is not None:
+        flat[10, to_canonical_hex(active.pos, p)] = 1.0
+
+    vis_units = env.visible_units(p)
+    for u in env.units:
+        if not u.alive:
+            continue
+        ch = to_canonical_hex(u.pos, p)
+        if u.owner == p:
+            flat[11 + int(u.utype), ch] = 1.0
+            flat[16, ch] = u.hp_frac
+            flat[17, ch] = 1.0 if u.ready else 0.0
+            flat[18, ch] = 1.0 if u.in_supply else 0.0
+        elif vis_units[u.uid]:
+            flat[19 + int(u.utype), ch] = 1.0
+            flat[24, ch] = u.hp_frac
+
+    move_abs, atk_abs = env.legal_masks() if p == env.current_player else (
+        np.zeros(N_HEX, dtype=bool),
+        np.zeros(N_HEX, dtype=bool),
+    )
+    move_c = move_abs[perm]
+    atk_c = atk_abs[perm]
+    flat[25] = move_c.astype(np.float32)
+    flat[26] = atk_c.astype(np.float32)
+
+    mask = np.zeros(N_ACTIONS, dtype=bool)
+    mask[:N_HEX] = move_c | atk_c
+    mask[HOLD] = True
+
+    active_onehot = np.zeros(N_UNIT_TYPES, dtype=np.float32)
+    active_hp = 0.0
+    active_sup = 0.0
+    if active is not None:
+        active_onehot[int(active.utype)] = 1.0
+        active_hp = active.hp_frac
+        active_sup = 1.0 if active.in_supply else 0.0
+
+    g_scalars = np.array(
+        [
+            env.turn / max(env.doctrine.max_turns, 1),
+            env.hp_fraction(p),
+            env.hp_fraction(other),
+            env.node_share(p),
+            env.node_share(other),
+            float(vis_map.mean()),
+            active_hp,
+            active_sup,
+        ],
+        dtype=np.float32,
+    )
+    return CanonicalObs(
+        grid=flat.reshape(OBS_CHANNELS, ROWS, COLS),
+        globals=np.concatenate([g_scalars, active_onehot]),
+        doctrine=env.doctrine.vector(),
+        action_mask=mask,
+    )

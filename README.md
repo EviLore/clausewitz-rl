@@ -53,6 +53,18 @@ All 5 methods trained sequentially (`schwerpunkt` → `kleinkrieg` → `nebel_ve
 ![Continual RL Metrics Comparison](docs/figures/cl_metrics_comparison.png)
 ![Sequential Learning and Neural Plasticity](docs/figures/plasticity_and_learning.png)
 
+### Open-Weight LLM General Staff (`Qwen3-1.7B-4bit`, MLX LoRA-GRPO, Randomized 10 Battle Sites)
+
+Zero-shot spatial generalization of `doctrine_conditioned_ppo` (trained only on 12×12 *Austerlitz*) drops from **`0.600`** to **`0.395` mean** across all 10 battle sites (`0.150` on *Aspern-Essling* Twin Bridges). Pairing it with a once-per-turn **`Qwen3-1.7B-4bit` General Staff** post-trained via Apple Silicon MLX LoRA-GRPO (`8` steps/campaign × `G=4` rollouts across randomized battle sites, untrained Staff baseline `0.250`):
+
+| LLM Continual RL Method | Final Avg WR (10 Sites) | Immediate WR | BWT | Mean Forgetting | Forward Transfer |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `naive_grpo` | **0.458** | 0.417 | **+0.056** | 0.167 | **+0.167** |
+| `replay_grpo` | 0.375 | **0.458** | -0.111 | 0.167 | +0.111 |
+| `kl_anchored_grpo` | 0.375 | **0.458** | -0.111 | **0.111** | **+0.167** |
+
+![Qwen3-1.7B MLX LoRA-GRPO Continual RL](docs/figures/llm_grpo_comparison.png)
+
 ## Quickstart
 
 ```bash
@@ -105,7 +117,16 @@ uv pip install --python .venv/bin/python -e ".[dev,llm]"
 
 .venv/bin/python -m clausewitz.server --port 8767 \
   --llm-model mlx-community/Qwen3-1.7B-4bit \
-  --llm-adapter results/llm/adapters/Qwen3-1.7B-4bit_kl_anchored_grpo_seed42
+  --llm-adapter results/llm/adapters/Qwen3-1.7B-4bit_naive_grpo_seed42
+```
+
+Run the optional **Vision-Language ablation** (`Qwen3.5-4B-MLX-4bit` via `mlx-vlm`, Text-Only vs. Rendered Fog-of-War Tactical Map + Text across river-crossing and hourglass battle sites):
+
+```bash
+uv pip install --python .venv/bin/python -e ".[dev,llm,vision]"
+.venv/bin/python -m clausewitz.llm.vision \
+  --model mlx-community/Qwen3.5-4B-MLX-4bit \
+  --sites aspern_essling friedland berezina jena_auerstedt
 ```
 
 © 2026 Tyler Malka.

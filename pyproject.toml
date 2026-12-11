@@ -21,6 +21,9 @@ llm = [
     "mlx>=0.25",
     "mlx-lm>=0.24",
 ]
+vision = [
+    "mlx-vlm>=0.1.25",
+]
 
 [tool.setuptools.packages.find]
 include = ["clausewitz*"]

@@ -94,8 +94,18 @@ def score_order_completion(
 ) -> tuple[float, dict]:
     """Roll out a candidate General Staff completion in a cloned env for verifiable reward."""
     order = parse_operational_order(raw_completion)
-    format_reward = 0.20 if order.valid_format else -0.40
-    think_bonus = 0.05 if (order.valid_format and len(order.thinking) >= 24) else 0.0
+    if not order.valid_format:
+        # Strict format gate: malformed completions never outrank valid tactical orders under GRPO
+        return -1.50, {
+            "valid_format": False,
+            "posture": order.posture,
+            "sector": order.sector,
+            "priority": order.priority,
+            "delta_pot": 0.0,
+            "terminal": 0.0,
+        }
+    format_reward = 0.20
+    think_bonus = 0.05 if len(order.thinking) >= 24 else 0.0
 
     sim = copy.deepcopy(env)
     sim.rng = np.random.default_rng(seed)
@@ -250,6 +260,7 @@ def run_llm_continual_grpo(
     theaters = list(THEATER_ORDER)
     T = len(theaters)
     win_matrix = np.zeros((T, T), dtype=np.float64)
+    untrained = np.zeros(T, dtype=np.float64)
     prior_theaters: list[str] = []
     history: list[dict] = []
     t0 = time.time()
@@ -258,6 +269,14 @@ def run_llm_continual_grpo(
         f"\n=== clausewitz-rl MLX-GRPO | model={model_id} | method={method} | "
         f"shape={board_shape} | corps={ckpt_path.name if ckpt_path else 'TacticalBot'} ==="
     )
+
+    if eval_games > 0:
+        for j, ev_th in enumerate(theaters):
+            ev = evaluate_staff_on_theater(
+                corps_agent, ev_th, n_games=eval_games, seed=seed + 900 + j, board_shape=board_shape
+            )
+            untrained[j] = ev["win_rate"]
+        print(f"Untrained LLM Staff win rates: {dict(zip(theaters, [round(float(x), 3) for x in untrained]))}")
 
     for stage_idx, theater in enumerate(theaters):
         print(f"\n[Stage {stage_idx + 1}/{T}] Theater: {theater}")
@@ -364,7 +383,7 @@ def run_llm_continual_grpo(
     final_adapter = output_dir / "adapters" / f"{Path(model_id).name}_{method}_seed{seed}"
     save_lora_adapter(model, final_adapter, lora_layers, lora_cfg)
 
-    cl_summary = compute_cl_metrics(win_matrix)
+    cl_summary = compute_cl_metrics(win_matrix, untrained_scores=untrained if eval_games > 0 else None)
     elapsed = round(time.time() - t0, 1)
     report = {
         "model_id": model_id,
@@ -375,6 +394,7 @@ def run_llm_continual_grpo(
         "group_size": group_size,
         "adapter_path": str(final_adapter),
         "theaters": theaters,
+        "untrained_win_rates": [round(float(x), 4) for x in untrained],
         "win_matrix": [[round(float(v), 4) for v in row] for row in win_matrix],
         "cl_metrics": cl_summary,
         "elapsed_sec": elapsed,
@@ -387,10 +407,94 @@ def run_llm_continual_grpo(
     return report
 
 
+def plot_llm_benchmark(reports: list[dict], out_path: Path) -> Path:
+    """Render side-by-side 4x4 campaign matrices and GRPO reward curves for LLM CL methods."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.rcParams.update({
+        "figure.facecolor": "#0f172a",
+        "axes.facecolor": "#1e293b",
+        "axes.edgecolor": "#475569",
+        "axes.labelcolor": "#e2e8f0",
+        "text.color": "#e2e8f0",
+        "xtick.color": "#cbd5e1",
+        "ytick.color": "#cbd5e1",
+        "grid.color": "#334155",
+        "font.size": 10,
+    })
+
+    labels = {
+        "naive_grpo": "Naive LoRA-GRPO",
+        "replay_grpo": "Replay LoRA-GRPO",
+        "kl_anchored_grpo": "KL+L2 Anchored GRPO",
+    }
+    colors = {
+        "naive_grpo": "#94a3b8",
+        "replay_grpo": "#38bdf8",
+        "kl_anchored_grpo": "#10b981",
+    }
+
+    n = len(reports)
+    fig, axes = plt.subplots(1, n + 1, figsize=(4.3 * (n + 1), 4.4), squeeze=False)
+    fig.subplots_adjust(wspace=0.32)
+    im = None
+    for idx, rep in enumerate(reports):
+        ax = axes[0, idx]
+        mat = np.asarray(rep["win_matrix"], dtype=np.float64)
+        im = ax.imshow(mat, vmin=0.0, vmax=1.0, cmap="viridis", aspect="equal")
+        for r in range(mat.shape[0]):
+            for c in range(mat.shape[1]):
+                v = mat[r, c]
+                ax.text(c, r, f"{v:.2f}", ha="center", va="center", color="#0f172a" if v > 0.62 else "#f8fafc", fontsize=9.5, fontweight="bold")
+        cm = rep["cl_metrics"]
+        m = rep["method"]
+        ax.set_title(
+            f"{labels.get(m, m)}\nFinal {cm['final_avg_win_rate']:.2f} | BWT {cm['backward_transfer']:+.2f} | FWT {cm['forward_transfer']:+.2f}",
+            fontsize=9.5,
+            pad=8,
+        )
+        ax.set_xticks(range(4))
+        ax.set_xticklabels(["C1", "C2", "C3", "C4"])
+        ax.set_xlabel("Evaluated Campaign")
+        ax.set_yticks(range(4))
+        if idx == 0:
+            ax.set_yticklabels(["After C1", "After C2", "After C3", "After C4"])
+            ax.set_ylabel("Training Stage")
+        else:
+            ax.set_yticklabels([])
+
+    # Rightmost panel: GRPO step reward curves
+    ax_r = axes[0, n]
+    for rep in reports:
+        m = rep["method"]
+        hist = rep.get("history", [])
+        if hist:
+            xs = np.arange(1, len(hist) + 1)
+            ys = np.asarray([h["mean_reward"] for h in hist], dtype=np.float64)
+            ax_r.plot(xs, ys, marker="o", markersize=3.5, linewidth=1.8, color=colors.get(m, "#f59e0b"), label=labels.get(m, m))
+    ax_r.axhline(0.0, color="#64748b", linewidth=0.9, linestyle="--")
+    ax_r.set_title("GRPO Step Mean Reward")
+    ax_r.set_xlabel("GRPO Update Step")
+    ax_r.set_ylabel("Verifiable Rollout Reward")
+    ax_r.grid(True, linestyle="--", alpha=0.35)
+    ax_r.legend(frameon=False, fontsize=8.5)
+
+    model_name = Path(reports[0]["model_id"]).name if reports else "Qwen3"
+    shape = reports[0].get("board_shape", "austerlitz") if reports else ""
+    fig.suptitle(f"clausewitz-rl — Open-Weight {model_name} MLX LoRA-GRPO Continual RL ({shape} battle sites)", fontsize=12.5, fontweight="bold", y=1.02)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=180, bbox_inches="tight", facecolor=fig.get_facecolor())
+    plt.close(fig)
+    return out_path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="MLX LoRA + GRPO Continual RL for Qwen3 General Staff.")
     parser.add_argument("--model", default="mlx-community/Qwen3-1.7B-4bit")
     parser.add_argument("--method", choices=list(LLM_CL_METHODS), default="kl_anchored_grpo")
+    parser.add_argument("--methods", nargs="+", choices=list(LLM_CL_METHODS), default=None, help="Run multiple methods and plot comparison")
     parser.add_argument(
         "--corps-checkpoint",
         type=Path,
@@ -409,22 +513,40 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=Path("results/llm"))
     args = parser.parse_args()
 
-    run_llm_continual_grpo(
-        model_id=args.model,
-        method=args.method,
-        corps_checkpoint=args.corps_checkpoint,
-        steps_per_theater=args.steps_per_theater,
-        group_size=args.group_size,
-        eval_games=args.eval_games,
-        lora_rank=args.lora_rank,
-        lora_layers=args.lora_layers,
-        lr=args.lr,
-        max_tokens=args.max_tokens,
-        temperature=args.temperature,
-        board_shape=args.board_shape,
-        seed=args.seed,
-        output_dir=args.output_dir,
-    )
+    method_list = args.methods if args.methods else [args.method]
+    reports = []
+    for m in method_list:
+        rep = run_llm_continual_grpo(
+            model_id=args.model,
+            method=m,
+            corps_checkpoint=args.corps_checkpoint,
+            steps_per_theater=args.steps_per_theater,
+            group_size=args.group_size,
+            eval_games=args.eval_games,
+            lora_rank=args.lora_rank,
+            lora_layers=args.lora_layers,
+            lr=args.lr,
+            max_tokens=args.max_tokens,
+            temperature=args.temperature,
+            board_shape=args.board_shape,
+            seed=args.seed,
+            output_dir=args.output_dir,
+        )
+        reports.append(rep)
+
+    if reports:
+        fig_path = plot_llm_benchmark(reports, args.output_dir / "figures" / "llm_grpo_comparison.png")
+        print(f"Wrote LLM Continual RL figure to {fig_path}")
+        print("\n=== Open-Weight MLX LoRA-GRPO Continual RL Leaderboard ===")
+        print(f"{'Method':<20} | {'Final WR':>8} | {'Immed WR':>8} | {'BWT':>8} | {'Forget':>8} | {'FWT':>8}")
+        print("-" * 74)
+        for rep in reports:
+            cm = rep["cl_metrics"]
+            print(
+                f"{rep['method']:<20} | {cm['final_avg_win_rate']:8.3f} | "
+                f"{cm['immediate_avg_win_rate']:8.3f} | {cm['backward_transfer']:+8.3f} | "
+                f"{cm['mean_forgetting']:8.3f} | {cm['forward_transfer']:+8.3f}"
+            )
 
 
 if __name__ == "__main__":

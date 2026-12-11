@@ -517,3 +517,46 @@ def test_llm_general_staff_briefing_parsing_and_grpo_scoring(tmp_path):
     adv = compute_group_advantages([r_good, r_bad, r_good + 0.1, r_bad - 0.1])
     assert adv.shape == (4,)
     assert abs(float(adv.mean())) < 1e-5
+
+
+def test_vision_map_renderer_and_llm_benchmark_plot(tmp_path):
+    from clausewitz.llm.commander import RuleBasedStaffBackend
+    from clausewitz.llm.grpo_cl import plot_llm_benchmark
+    from clausewitz.llm.vision import VisionStaffAgent, render_tactical_map
+
+    env = WargameEnv(doctrine="schwerpunkt", seed=42, board_shape="aspern_essling", record_history=True)
+    img_path = render_tactical_map(env, player=0, out_path=tmp_path / "aspern_fow.png", show_fog=True)
+    assert img_path.exists() and img_path.stat().st_size > 5000
+
+    class MockVLMBackend(RuleBasedStaffBackend):
+        def __init__(self):
+            super().__init__()
+            self.seen_images = []
+
+        def generate_with_image(self, system_prompt, user_prompt, image_path=None, max_tokens=200, temperature=0.5):
+            self.seen_images.append(image_path)
+            return self.generate(system_prompt, user_prompt, max_tokens=max_tokens, temperature=temperature)
+
+    vlm = MockVLMBackend()
+    agent = VisionStaffAgent(backend=vlm, use_vision=True, render_dir=tmp_path / "renders", seed=7)
+    act = agent.act(env)
+    assert env.action_mask()[act]
+    assert len(vlm.seen_images) == 1 and vlm.seen_images[0] is not None and vlm.seen_images[0].exists()
+
+    # Verify LLM Continual RL figure plotting
+    sample_reports = [
+        {
+            "model_id": "mlx-community/Qwen3-1.7B-4bit",
+            "method": m,
+            "board_shape": "random",
+            "win_matrix": [[0.5, 0.4, 0.3, 0.5], [0.5, 0.6, 0.4, 0.5], [0.4, 0.5, 0.6, 0.5], [0.6, 0.5, 0.5, 0.7]],
+            "cl_metrics": compute_cl_metrics(
+                np.array([[0.5, 0.4, 0.3, 0.5], [0.5, 0.6, 0.4, 0.5], [0.4, 0.5, 0.6, 0.5], [0.6, 0.5, 0.5, 0.7]]),
+                np.array([0.3, 0.3, 0.3, 0.3]),
+            ),
+            "history": [{"mean_reward": -0.2 + 0.1 * k} for k in range(8)],
+        }
+        for m in ("naive_grpo", "kl_anchored_grpo")
+    ]
+    fig = plot_llm_benchmark(sample_reports, tmp_path / "llm_bench.png")
+    assert fig.exists() and fig.stat().st_size > 5000

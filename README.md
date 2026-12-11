@@ -1,30 +1,40 @@
 # clausewitz-rl
 
-Continual Reinforcement Learning in a **12×12 Fog-of-War Combined-Arms Hex Wargame** across sequential operational doctrines and theater shifts.
+Continual Reinforcement Learning in a **12×12 Digital *Kriegsspiel* Hex Wargame** grounded in Carl von Clausewitz's ***On War*** (*Vom Kriege*, 1832) and Napoleonic combined-arms operational doctrine.
 
 ## Overview
 
-`clausewitz-rl` is a lean, deterministic PyTorch & NumPy benchmark designed to study **Reinforcement Learning (PPO + invalid-action masking)** and **Continual Learning (catastrophic forgetting & plasticity loss)** when operational rules, terrain, sensors, and logistics shift over time.
+`clausewitz-rl` is a deterministic PyTorch & NumPy operational wargaming environment built to study **Reinforcement Learning** (PPO with invalid-action masking) and **Continual Learning** (catastrophic forgetting & loss of plasticity) across sequential non-stationary campaigns.
 
-### The Operational Wargame (`clausewitz/`)
-- **12×12 Point-Symmetric Hex Grid (`144` hexes):** Odd-r hex geometry with precomputed neighbor/distance tables and exact 180° egocentric board rotation so policies always view their own HQ at the bottom.
-- **5 Combined-Arms Units:** `Infantry`, `Armor`, `Artillery`, `ISR Drone`, and `Air Defense / EW` operating under fog of war, terrain cover concealment, ridge elevation bonuses, EW jamming, and BFS supply lines from depots.
-- **Unit-Sequential Pointer Action Space (`145` actions):** Each ready unit chooses a target hex (`0..143`, move or attack) or `HOLD (144)` with exact boolean invalid-action masking.
-- **4 Sequential Operational Theaters (`DoctrineConfig`):**
-  1. **`open_maneuver`** — Open ground & ridges favoring armored breakthroughs and spotted artillery.
-  2. **`urban_asymmetric`** — Dense cover & ambush multipliers where frontal armor pushes fail.
-  3. **`drone_ew`** — High-lethality long-range ISR/strike drones requiring air defense and EW counterplay.
-  4. **`contested_logistics`** — Short supply range and severe out-of-supply attrition favoring depot interdiction.
+### Clausewitzian Mechanics & Napoleonic Arms (`clausewitz/`)
+- **12×12 Point-Symmetric Hex Grid (`144` hexes):** Odd-r hex geometry with precomputed distance/neighbor tables and exact 180° egocentric board rotation (`P0` south, `P1` north).
+- **5 Napoleonic Corps Arms (*On War*, Book V Ch. 4 — *Relation of the Three Arms*):**
+  - **`INF` Line Infantry:** Backbone of the army; holding position (`HOLD`) forms **Infantry Square (*Le Carré*)** — halving incoming Cavalry shock while exposing the dense formation to Gribeauval Artillery (`1.45×`) and Tirailleurs.
+  - **`CAV` Heavy Cavalry (Cuirassiers):** Open-ground shock breakthrough & **Pursuit** (`1.45×` vs. Shaken troops and exposed Artillery).
+  - **`ART` Gribeauval Field Artillery:** Mobile 4/8/12-lb guns (`2–4` hexes, ridge bonus), shatters Squares & drains Morale, requires forward spotting at long range, helpless in melee.
+  - **`HUS` Hussar Vedettes:** Fast scouting screen piercing the **Fog of War**, spotting for Artillery, and raiding enemy Magazines.
+  - **`TIR` Tirailleurs / Jäger Skirmishers:** Loose-order light infantry thriving in woods/villages with range-2 harassing fire.
+- **Core Principles from *On War* Built Directly Into the Dynamics:**
+  - **Fog of War (*Nebel des Krieges*, Bk I Ch. 6):** Double-blind imperfect information with cover concealment and Hussar vedette spotting.
+  - **Distance-Scaled Command Friction (*Reibung*, Bk I Ch. 7 & 1824 *Kriegsspiel* couriers):** Multi-hex marches suffer stochastic hesitation/fatigue that scales with courier distance from Army HQ, supply isolation, and shaken morale.
+  - **Moral Forces & Pursuit (*Moralische Größen*, Bk III Ch. 3–5, Bk IV Ch. 12):** Dual **Strength (HP) + Morale (`0–1`)**; artillery bombardment, flanking, and supply isolation push units into **Shaken** disorder (`< 0.30`), unlocking lethal Cavalry Pursuit.
+  - **Culminating Point (*Kulminationspunkt*, Bk VII Ch. 5):** Offensive power decays past friendly Magazine reach (`culmination_dist`), while severing supply lines causes winter attrition and morale collapse.
+  - **Center of Gravity (*Schwerpunkt*, Bk VI Ch. 27 / Bk VIII Ch. 4):** Capturing an enemy Magazine inflicts army-wide morale shock; holding the enemy Command HQ through a full counter-turn wins the campaign.
+- **4 Sequential Operational Campaigns (Continual Learning Regimes):**
+  1. **`schwerpunkt`** *(1805 Open Maneuver)* — Rolling plains & heights; Heavy Cavalry + Ridge Artillery concentration.
+  2. **`kleinkrieg`** *(Villages & Squares)* — Dense woods & villages where defense is the stronger form; Line Infantry + Tirailleurs dominate.
+  3. **`nebel_vedettes`** *(1806 Deep Fog)* — Restricted base vision & high morale shock; Hussar screens + spotted Artillery + flank pursuit.
+  4. **`kulminationspunkt`** *(1812 Winter Logistics)* — High courier Friction (`18%`), short Magazine reach (`4` hexes), severe winter attrition.
 
 ### Continual RL Suite (`clausewitz/rl/`, `clausewitz/cl/`)
-- **Architecture (`HexPolicyNet`):** Residual Spatial Hex-CNN + 2-layer Pre-LN Transformer over 144 hex tokens + masked pointer policy head + optional **FiLM Doctrine Conditioning** + built-in **Dormant Neuron Ratio (ReDo)** and **Effective Rank** plasticity probes.
+- **`HexPolicyNet`:** Residual Spatial Hex-CNN + 2-layer Pre-LN Transformer over 144 hex tokens + masked pointer policy head (`145` actions) + optional **FiLM Campaign Briefing Conditioning** + built-in **Dormant Neuron Ratio (`ReDo`)** and **Effective Rank** plasticity probes.
 - **5 Benchmarked Continual RL Methods:**
-  1. `naive_ppo` — Sequential PPO baseline across Theaters 1 → 4
-  2. `replay_ppo` — Episodic prior-theater experience replay
+  1. `naive_ppo` — Sequential PPO baseline across Campaigns 1 → 4
+  2. `replay_ppo` — Episodic prior-campaign experience replay
   3. `ewc_kl_ppo` — Online Elastic Weight Consolidation (diagonal Fisher) + Behavioral Policy-KL Anchoring
-  4. `cbp_ppo` — Continual Backprop selective dormant-neuron reset + Shrink-and-Perturb plasticity restoration
-  5. `doctrine_conditioned_ppo` — FiLM doctrine-briefing conditioning + replay + KL anchor
-- **Metrics:** Full 4×4 Theater Win-Rate Matrix, Final Average Win Rate, **Backward Transfer (BWT)**, **Mean Forgetting**, **Forward Transfer (FWT)**, and per-stage plasticity diagnostics.
+  4. `cbp_ppo` — Continual Backprop selective dormant-neuron reset (*Nature* 2024 / *ReDo*) + Shrink-and-Perturb
+  5. `doctrine_conditioned_ppo` — FiLM campaign-briefing conditioning + replay + KL anchor
+- **Metrics:** Full 4×4 Campaign Win-Rate Matrix, **Backward Transfer (BWT)**, **Mean Forgetting**, **Forward Transfer (FWT)**, and per-stage plasticity curves.
 
 ## Quickstart
 
@@ -34,7 +44,14 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/pytest -v
 ```
 
-Run a sequential 4-theater experiment:
+Record tactical replays and launch the digital *Kriegsspiel* viewer:
+
+```bash
+.venv/bin/python -m clausewitz.replay
+python3 -m http.server 8767 --directory docs
+```
+
+Run a sequential 4-campaign Continual RL experiment:
 
 ```bash
 .venv/bin/python -m clausewitz.train \

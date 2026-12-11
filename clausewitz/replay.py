@@ -1,4 +1,4 @@
-"""Export full turn-by-turn tactical match replays across all 4 theaters for the C2 hex viewer."""
+"""Export turn-by-turn Clausewitzian Kriegsspiel replays across all 4 operational campaigns."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from clausewitz.opponents import TacticalBot
 
 
 def record_match(theater: str, seed: int = 42, max_steps: int = 1200) -> dict:
-    """Play a full TacticalBot vs TacticalBot match and export frame-by-frame C2 telemetry."""
+    """Play a full TacticalBot vs TacticalBot campaign and export frame-by-frame telemetry."""
     env = WargameEnv(doctrine=theater, seed=seed, record_history=True)
     bot0 = TacticalBot(aggression=1.05, noise=0.14, seed=seed + 1)
     bot1 = TacticalBot(aggression=1.0, noise=0.14, seed=seed + 2)
@@ -28,6 +28,8 @@ def record_match(theater: str, seed: int = 42, max_steps: int = 1200) -> dict:
             "sup1": (env.supply_dist[1] >= 0).astype(int).tolist(),
             "hp0": round(env.hp_fraction(0), 4),
             "hp1": round(env.hp_fraction(1), 4),
+            "morale0": round(env.mean_morale(0), 4),
+            "morale1": round(env.mean_morale(1), 4),
             "nodes0": round(env.node_share(0), 4),
             "nodes1": round(env.node_share(1), 4),
             "units": [
@@ -37,6 +39,10 @@ def record_match(theater: str, seed: int = 42, max_steps: int = 1200) -> dict:
                     "type": UNIT_CODES[u.utype],
                     "hp": round(u.hp, 2),
                     "max_hp": u.max_hp,
+                    "morale": round(u.morale, 2),
+                    "shaken": bool(u.is_shaken),
+                    "square": bool(u.in_square),
+                    "entrenched": bool(u.entrenched),
                     "pos": int(u.pos),
                     "alive": bool(u.alive),
                     "in_supply": bool(u.in_supply),
@@ -51,8 +57,7 @@ def record_match(theater: str, seed: int = 42, max_steps: int = 1200) -> dict:
         act = bot0.act(env) if env.current_player == 0 else bot1.act(env)
         env.step(act)
         ev = env.history[-1] if env.history else None
-        # Keep every combat/move event (skip pure hold spam unless last frame)
-        if ev and ev.get("type") != "hold":
+        if ev and (ev.get("type") != "hold" or ev.get("square") or ev.get("rallied", 0) > 0.05):
             frames.append(_snapshot(ev))
         steps += 1
 
@@ -63,6 +68,8 @@ def record_match(theater: str, seed: int = 42, max_steps: int = 1200) -> dict:
         "theater": env.doctrine.key,
         "name": env.doctrine.name,
         "description": env.doctrine.description,
+        "friction_prob": env.doctrine.friction_prob,
+        "culmination_dist": env.doctrine.culmination_dist,
         "max_turns": env.doctrine.max_turns,
         "terrain": env.terrain.tolist(),
         "hq": list(env.layout.hq),

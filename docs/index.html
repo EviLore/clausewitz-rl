@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>clausewitz-rl — 12×12 Tactical C2 Hex Wargame Viewer</title>
+    <title>clausewitz-rl — Digital Kriegsspiel 12×12 Hex Wargame</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -23,6 +23,7 @@
         --red: #fb7185;
         --emerald: #10b981;
         --amber: #f59e0b;
+        --violet: #a78bfa;
         --mono: 'JetBrains Mono', ui-monospace, monospace;
         --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       }
@@ -41,10 +42,10 @@
       #topbar {
         position: fixed; top: 12px; left: 12px; right: 12px; height: 48px;
         display: flex; align-items: center; justify-content: space-between;
-        padding: 0 14px; z-index: 20;
+        gap: 10px; padding: 0 14px; z-index: 20;
       }
-      .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; flex-shrink: 0; }
-      .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 10px var(--blue); flex-shrink: 0; }
+      .brand { display: flex; align-items: center; gap: 9px; white-space: nowrap; flex-shrink: 0; }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); flex-shrink: 0; }
       .title { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; white-space: nowrap; }
       .pill {
         font-family: var(--mono); font-size: 10.5px; color: var(--muted);
@@ -60,16 +61,14 @@
       .tab {
         appearance: none; border: 1px solid transparent; background: transparent;
         color: var(--muted); font-family: var(--sans); font-size: 11.5px; font-weight: 500;
-        padding: 5px 11px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+        padding: 5px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap;
       }
       .tab.active { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.4); color: #e0f2fe; }
       #layout {
         position: fixed; top: 72px; left: 12px; right: 12px; bottom: 12px;
-        display: grid; grid-template-columns: 1fr 310px; gap: 12px;
+        display: grid; grid-template-columns: 1fr 324px; gap: 12px;
       }
-      #map-panel {
-        position: relative; display: flex; flex-direction: column; overflow: hidden;
-      }
+      #map-panel { position: relative; display: flex; flex-direction: column; overflow: hidden; }
       #canvas-wrap {
         flex: 1; display: flex; align-items: center; justify-content: center;
         background: radial-gradient(circle at 50% 45%, #0c1424 0%, #05080f 80%);
@@ -88,36 +87,34 @@
       .btn:hover { border-color: var(--blue); color: #e0f2fe; }
       .btn.primary { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.48); }
       #scrubber { flex: 1; accent-color: var(--blue); cursor: pointer; }
-      #sidebar {
-        padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
-      }
+      #sidebar { padding: 13px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
       .sec-lbl {
         font-size: 10px; font-weight: 600; text-transform: uppercase;
         letter-spacing: 0.06em; color: var(--dim); margin-bottom: 5px;
       }
-      .card {
-        background: rgba(4, 7, 13, 0.68); border: 1px solid var(--border);
-        border-radius: 8px; padding: 10px;
-      }
+      .card { background: rgba(4, 7, 13, 0.68); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; }
       .bar-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; margin-bottom: 4px; }
-      .bar { height: 7px; border-radius: 999px; background: rgba(251, 113, 133, 0.35); overflow: hidden; }
+      .bar { height: 6px; border-radius: 999px; background: rgba(251, 113, 133, 0.35); overflow: hidden; }
       .bar-blue { height: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8); transition: width 0.2s; }
+      .bar-morale { height: 100%; background: linear-gradient(90deg, #d97706, #fbbf24); transition: width 0.2s; }
       .toggle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
       .tbtn {
         appearance: none; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.55);
         color: var(--muted); font-size: 11px; padding: 5px 6px; border-radius: 6px; cursor: pointer;
       }
       .tbtn.active { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: #a7f3d0; }
-      .legend-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 11px; color: var(--muted); }
+      .legend-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; font-size: 11px; color: var(--muted); }
       .leg { display: flex; align-items: center; gap: 6px; }
-      .sw { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.2); }
+      .sw { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.2); }
       #log-box {
-        font-family: var(--mono); font-size: 10.5px; color: var(--muted);
-        display: flex; flex-direction: column; gap: 4px; max-height: 170px; overflow-y: auto;
+        font-family: var(--mono); font-size: 10px; color: var(--muted);
+        display: flex; flex-direction: column; gap: 4px; max-height: 155px; overflow-y: auto;
       }
       .log-item { padding: 4px 7px; border-radius: 5px; background: rgba(15, 23, 42, 0.5); border-left: 2px solid var(--border-strong); }
       .log-item.atk { border-left-color: var(--amber); color: #fde68a; }
       .log-item.kill { border-left-color: var(--red); color: #fecdd3; }
+      .log-item.fric { border-left-color: var(--violet); color: #ddd6fe; }
+      .log-item.sq { border-left-color: var(--emerald); color: #a7f3d0; }
     </style>
   </head>
   <body>
@@ -125,10 +122,10 @@
       <div class="brand">
         <span class="dot"></span>
         <span class="title">clausewitz-rl</span>
-        <span class="pill subtitle-pill">12×12 Hex Wargame</span>
+        <span class="pill subtitle-pill">Digital Kriegsspiel · On War (1832)</span>
       </div>
       <nav class="tabs" id="theater-tabs"></nav>
-      <span id="outcome-pill" class="pill" style="color: var(--emerald)">Tactical C2 Replay</span>
+      <span id="outcome-pill" class="pill" style="color: var(--emerald)">Kriegsspiel Replay</span>
     </header>
 
     <main id="layout">
@@ -137,63 +134,72 @@
           <canvas id="hex-canvas"></canvas>
         </div>
         <div id="controls">
-          <button id="btn-play" class="btn primary">▶ Play</button>
+          <button id="btn-play" class="btn primary">⏸ Pause</button>
           <button id="btn-step" class="btn">Step →</button>
           <input id="scrubber" type="range" min="0" max="1" value="0" />
-          <span id="frame-readout" style="font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 115px; text-align: right">Turn 1 · 0/0</span>
+          <span id="frame-readout" style="font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 118px; text-align: right">Turn 1 · 0/0</span>
         </div>
       </section>
 
       <aside id="sidebar" class="glass">
         <div class="card">
-          <div class="sec-lbl">Operational Theater Briefing</div>
-          <div id="th-name" style="font-weight: 700; font-size: 14px; margin-bottom: 4px">—</div>
-          <div id="th-desc" style="font-size: 11.5px; color: var(--muted); line-height: 1.45">—</div>
+          <div class="sec-lbl">Campaign Briefing (On War)</div>
+          <div id="th-name" style="font-weight: 700; font-size: 13.5px; margin-bottom: 3px">—</div>
+          <div id="th-desc" style="font-size: 11.5px; color: var(--muted); line-height: 1.4">—</div>
+          <div id="th-params" style="font-family: var(--mono); font-size: 10px; color: var(--amber); margin-top: 6px">—</div>
         </div>
 
         <div class="card">
-          <div class="sec-lbl">Force Balance &amp; Supply Control</div>
+          <div class="sec-lbl">Physical Strength &amp; Moral Forces</div>
           <div class="bar-row">
-            <span style="color: var(--blue)">BLUE (P0): <strong id="hp-blue">100%</strong></span>
-            <span style="color: var(--red)">RED (P1): <strong id="hp-red">100%</strong></span>
+            <span style="color: var(--blue)">BLUE HP: <strong id="hp-blue">100%</strong></span>
+            <span style="color: var(--red)">RED HP: <strong id="hp-red">100%</strong></span>
           </div>
           <div class="bar"><div id="hp-bar" class="bar-blue" style="width: 50%"></div></div>
-          <div class="bar-row" style="margin-top: 8px; color: var(--muted)">
-            <span>Supply Nodes: <strong id="nodes-blue" style="color: var(--blue)">0%</strong></span>
+
+          <div class="bar-row" style="margin-top: 8px">
+            <span style="color: #fbbf24">BLUE Morale: <strong id="m-blue">100%</strong></span>
+            <span style="color: #fda4af">RED Morale: <strong id="m-red">100%</strong></span>
+          </div>
+          <div class="bar"><div id="m-bar" class="bar-morale" style="width: 50%"></div></div>
+
+          <div class="bar-row" style="margin-top: 7px; color: var(--muted)">
+            <span>Magazines: <strong id="nodes-blue" style="color: var(--blue)">0%</strong></span>
             <span><strong id="nodes-red" style="color: var(--red)">0%</strong></span>
           </div>
         </div>
 
         <div class="card">
-          <div class="sec-lbl">Sensor / Fog of War Perspective</div>
+          <div class="sec-lbl">Nebel des Krieges (Fog of War)</div>
           <div class="toggle-grid" id="fog-toggles">
-            <button class="tbtn active" data-fog="omni">Omniscient</button>
+            <button class="tbtn active" data-fog="omni">Umpire</button>
             <button class="tbtn" data-fog="blue">Blue FOW</button>
             <button class="tbtn" data-fog="red">Red FOW</button>
           </div>
-          <div class="toggle-grid" style="grid-template-columns: 1fr 1fr; margin-top: 6px" id="layer-toggles">
-            <button class="tbtn active" id="btn-supply">Supply Net: ON</button>
-            <button class="tbtn active" id="btn-grid-idx">Coords: OFF</button>
+          <div class="toggle-grid" style="grid-template-columns: 1fr 1fr; margin-top: 6px">
+            <button class="tbtn active" id="btn-supply">Magazines: ON</button>
+            <button class="tbtn" id="btn-grid-idx">Coords: OFF</button>
           </div>
         </div>
 
         <div class="card">
-          <div class="sec-lbl">Terrain &amp; NATO Symbology</div>
+          <div class="sec-lbl">Three Arms &amp; Terrain</div>
           <div class="legend-grid">
-            <div class="leg"><span class="sw" style="background: #101929"></span>Open Ground</div>
-            <div class="leg"><span class="sw" style="background: #17332a"></span>Urban / Cover</div>
-            <div class="leg"><span class="sw" style="background: #2f2836"></span>High Ridge</div>
-            <div class="leg"><span class="sw" style="background: #3b2d12; border-color: #f59e0b"></span>HQ / Depot</div>
+            <div class="leg"><span class="sw" style="background: #101929"></span>Open Plains</div>
+            <div class="leg"><span class="sw" style="background: #17332a"></span>Woods / Village</div>
+            <div class="leg"><span class="sw" style="background: #2f2836"></span>Heights (Ridge)</div>
+            <div class="leg"><span class="sw" style="background: #3b2d12; border-color: #f59e0b"></span>HQ / Magazine</div>
           </div>
-          <div style="margin-top: 8px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); line-height: 1.6">
-            <strong>INF</strong> Infantry (cover) · <strong>ARM</strong> Armor (open)<br />
-            <strong>ART</strong> Artillery (3–4 hex) · <strong>ISR</strong> Drone (recon)<br />
-            <strong>ADA</strong> Air Defense / EW (jams drones)
+          <div style="margin-top: 7px; font-family: var(--mono); font-size: 10px; color: var(--muted); line-height: 1.55">
+            <strong>INF</strong> Line (□ Square on HOLD) · <strong>CAV</strong> Heavy Shock<br />
+            <strong>ART</strong> Gribeauval Guns · <strong>HUS</strong> Vedette Recon<br />
+            <strong>TIR</strong> Tirailleurs (Woods, Range 2)<br />
+            Bars: <span style="color: #10b981">Strength</span> / <span style="color: #fbbf24">Morale</span> · Dashed = Shaken
           </div>
         </div>
 
-        <div class="card" style="flex: 1; min-height: 120px">
-          <div class="sec-lbl">Tactical Action Log</div>
+        <div class="card" style="flex: 1; min-height: 115px">
+          <div class="sec-lbl">Umpire Dispatch Log</div>
           <div id="log-box"></div>
         </div>
       </aside>
@@ -213,18 +219,14 @@
 
       function hexCenter(idx, size, ox, oy) {
         const r = Math.floor(idx / COLS), c = idx % COLS;
-        return [
-          ox + size * Math.sqrt(3) * (c + 0.5 * (r & 1)),
-          oy + size * 1.5 * r,
-        ];
+        return [ox + size * Math.sqrt(3) * (c + 0.5 * (r & 1)), oy + size * 1.5 * r];
       }
 
       function drawHex(x, y, size) {
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
           const a = (Math.PI / 180) * (60 * i - 30);
-          const px = x + size * Math.cos(a);
-          const py = y + size * Math.sin(a);
+          const px = x + size * Math.cos(a), py = y + size * Math.sin(a);
           if (i === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         }
@@ -238,44 +240,72 @@
         const w = size * 1.12, h = size * 0.78;
 
         ctx.save();
-        // NATO-style tactical frame (rectangle for ground, diamond-top chevron for ISR drone)
-        if (unit.type === 'ISR') {
+        if (unit.type === 'HUS') {
           ctx.beginPath();
           ctx.moveTo(x, y - h * 0.68);
-          ctx.lineTo(x + w * 0.52, y);
+          ctx.lineTo(x + w * 0.54, y);
           ctx.lineTo(x, y + h * 0.56);
-          ctx.lineTo(x - w * 0.52, y);
+          ctx.lineTo(x - w * 0.54, y);
+          ctx.closePath();
+        } else if (unit.type === 'TIR') {
+          ctx.beginPath();
+          ctx.moveTo(x - w / 2, y - h * 0.35);
+          ctx.lineTo(x, y - h * 0.62);
+          ctx.lineTo(x + w / 2, y - h * 0.35);
+          ctx.lineTo(x + w / 2, y + h / 2);
+          ctx.lineTo(x - w / 2, y + h / 2);
           ctx.closePath();
         } else {
           ctx.beginPath();
           ctx.roundRect(x - w / 2, y - h / 2, w, h, 3);
         }
+
         ctx.fillStyle = fill;
         ctx.fill();
-        ctx.lineWidth = 1.6;
-        ctx.strokeStyle = unit.in_supply ? primary : '#f59e0b';
+        ctx.lineWidth = unit.square ? 2.4 : 1.6;
+        if (unit.shaken) ctx.setLineDash([3, 2]);
+        ctx.strokeStyle = unit.square ? '#34d399' : unit.shaken ? '#fbbf24' : unit.in_supply ? primary : '#f59e0b';
         ctx.stroke();
+        ctx.setLineDash([]);
 
-        // Unit code text
+        // Double inner square indicator for Infantry Square (Le Carré)
+        if (unit.square) {
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.7)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x - w / 2 + 3, y - h / 2 + 3, w - 6, h - 6);
+        }
+
+        // Subtle Napoleonic diagonal cavalry slash behind CAV text
+        if (unit.type === 'CAV') {
+          ctx.strokeStyle = isBlue ? 'rgba(56, 189, 248, 0.25)' : 'rgba(251, 113, 133, 0.25)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(x - w / 2 + 2, y + h / 2 - 2);
+          ctx.lineTo(x + w / 2 - 2, y - h / 2 + 2);
+          ctx.stroke();
+        }
+
         ctx.fillStyle = '#f8fafc';
-        ctx.font = `700 ${Math.max(8, Math.round(size * 0.36))}px "JetBrains Mono", monospace`;
+        ctx.font = `700 ${Math.max(8, Math.round(size * 0.34))}px "JetBrains Mono", monospace`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(unit.type, x, y - 1);
 
-        // HP bar beneath symbol
-        const bw = w * 0.92, bh = 3.2;
-        const frac = Math.max(0, Math.min(1, unit.hp / unit.max_hp));
-        ctx.fillStyle = 'rgba(0,0,0,0.75)';
-        ctx.fillRect(x - bw / 2, y + h / 2 + 2.5, bw, bh);
-        ctx.fillStyle = frac > 0.5 ? '#10b981' : frac > 0.25 ? '#f59e0b' : '#ef4444';
-        ctx.fillRect(x - bw / 2, y + h / 2 + 2.5, bw * frac, bh);
+        // Dual Strength (HP) + Morale bars beneath symbol
+        const bw = w * 0.92;
+        const hpFrac = Math.max(0, Math.min(1, unit.hp / unit.max_hp));
+        const mFrac = Math.max(0, Math.min(1, unit.morale));
+        ctx.fillStyle = 'rgba(0,0,0,0.8)';
+        ctx.fillRect(x - bw / 2, y + h / 2 + 2, bw, 5.5);
+        ctx.fillStyle = hpFrac > 0.5 ? '#10b981' : hpFrac > 0.25 ? '#f59e0b' : '#ef4444';
+        ctx.fillRect(x - bw / 2, y + h / 2 + 2, bw * hpFrac, 2.4);
+        ctx.fillStyle = unit.shaken ? '#ef4444' : '#fbbf24';
+        ctx.fillRect(x - bw / 2, y + h / 2 + 5, bw * mFrac, 2.2);
 
-        // Out-of-supply amber pip
         if (!unit.in_supply) {
           ctx.fillStyle = '#f59e0b';
           ctx.beginPath();
-          ctx.arc(x + w / 2 - 2, y - h / 2 + 2, 3, 0, Math.PI * 2);
+          ctx.arc(x + w / 2 - 2, y - h / 2 + 2, 2.8, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
@@ -301,7 +331,6 @@
         const ox = (W - gridW) / 2;
         const oy = (H - gridH) / 2;
 
-        // 1. Draw hex terrain, supply tint, and fog of war
         for (let i = 0; i < ROWS * COLS; i++) {
           const [x, y] = hexCenter(i, size, ox, oy);
           const t = match.terrain[i];
@@ -312,7 +341,6 @@
           ctx.strokeStyle = TERRAIN_STROKE[t];
           ctx.stroke();
 
-          // Supply network tint
           if (showSupply) {
             if (frame.sup0[i] && !frame.sup1[i]) {
               ctx.fillStyle = 'rgba(56, 189, 248, 0.065)';
@@ -323,7 +351,6 @@
             }
           }
 
-          // Ridge contour ring
           if (t === 2) {
             drawHex(x, y, size * 0.62);
             ctx.strokeStyle = 'rgba(167, 139, 250, 0.28)';
@@ -331,7 +358,6 @@
             ctx.stroke();
           }
 
-          // Depot / HQ marker
           if (t === 3) {
             const owner = frame.depot_owner[i];
             const isHq0 = i === match.hq[0], isHq1 = i === match.hq[1];
@@ -342,18 +368,17 @@
             ctx.stroke();
             if (!occupied) {
               ctx.fillStyle = owner === 0 ? '#38bdf8' : owner === 1 ? '#fb7185' : '#f59e0b';
-              ctx.font = `700 ${Math.max(8, Math.round(size * 0.30))}px "JetBrains Mono", monospace`;
+              ctx.font = `700 ${Math.max(8, Math.round(size * 0.29))}px "JetBrains Mono", monospace`;
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
-              ctx.fillText(isHq0 ? 'HQ-B' : isHq1 ? 'HQ-R' : 'SUP', x, y);
+              ctx.fillText(isHq0 ? 'HQ-B' : isHq1 ? 'HQ-R' : 'MAG', x, y);
             }
           }
 
-          // Fog of war shroud
           const hidden = (fogMode === 'blue' && !frame.vis0[i]) || (fogMode === 'red' && !frame.vis1[i]);
           if (hidden) {
             drawHex(x, y, size * 0.96);
-            ctx.fillStyle = 'rgba(3, 5, 10, 0.72)';
+            ctx.fillStyle = 'rgba(3, 5, 10, 0.74)';
             ctx.fill();
           }
 
@@ -365,14 +390,14 @@
           }
         }
 
-        // 2. Draw active action arrow / firing arc
+        // Action vector / artillery arc
         const ev = frame.event;
         if (ev && ev.from !== undefined && ev.to !== undefined) {
           const [x1, y1] = hexCenter(ev.from, size, ox, oy);
           const [x2, y2] = hexCenter(ev.to, size, ox, oy);
           ctx.save();
           if (ev.type === 'move') {
-            ctx.strokeStyle = ev.player === 0 ? 'rgba(56, 189, 248, 0.75)' : 'rgba(251, 113, 133, 0.75)';
+            ctx.strokeStyle = ev.friction ? '#a78bfa' : ev.player === 0 ? 'rgba(56, 189, 248, 0.78)' : 'rgba(251, 113, 133, 0.78)';
             ctx.lineWidth = 2.2;
             ctx.setLineDash([5, 4]);
             ctx.beginPath();
@@ -395,7 +420,6 @@
           ctx.restore();
         }
 
-        // 3. Draw alive units (respecting Fog of War perspective)
         for (const u of frame.units) {
           if (!u.alive) continue;
           if (fogMode === 'blue' && u.owner === 1 && !frame.vis0[u.pos]) continue;
@@ -404,14 +428,19 @@
           drawUnitSymbol(x, y, size, u);
         }
 
-        // 4. Update HUD
         scrubber.max = match.frames.length - 1;
         scrubber.value = fIdx;
         document.getElementById('frame-readout').textContent = `Turn ${frame.turn}/${match.max_turns} · ${fIdx}/${match.frames.length - 1}`;
         document.getElementById('hp-blue').textContent = `${Math.round(frame.hp0 * 100)}%`;
         document.getElementById('hp-red').textContent = `${Math.round(frame.hp1 * 100)}%`;
-        const tot = Math.max(frame.hp0 + frame.hp1, 0.01);
-        document.getElementById('hp-bar').style.width = `${((frame.hp0 / tot) * 100).toFixed(1)}%`;
+        const totHp = Math.max(frame.hp0 + frame.hp1, 0.01);
+        document.getElementById('hp-bar').style.width = `${((frame.hp0 / totHp) * 100).toFixed(1)}%`;
+
+        document.getElementById('m-blue').textContent = `${Math.round(frame.morale0 * 100)}%`;
+        document.getElementById('m-red').textContent = `${Math.round(frame.morale1 * 100)}%`;
+        const totM = Math.max(frame.morale0 + frame.morale1, 0.01);
+        document.getElementById('m-bar').style.width = `${((frame.morale0 / totM) * 100).toFixed(1)}%`;
+
         document.getElementById('nodes-blue').textContent = `${Math.round(frame.nodes0 * 100)}%`;
         document.getElementById('nodes-red').textContent = `${Math.round(frame.nodes1 * 100)}%`;
 
@@ -425,21 +454,30 @@
           const e = match.frames[k].event;
           if (!e) continue;
           const side = e.player === 0 ? 'BLUE' : 'RED';
-          const cls = e.killed ? 'kill' : e.type === 'attack' ? 'atk' : '';
-          const txt = e.type === 'attack'
-            ? `T${e.turn} ${side} ENGAGE dmg=${e.damage}${e.killed ? ' [DESTROYED]' : ''}`
-            : `T${e.turn} ${side} MOVE #${e.from}→#${e.to}`;
+          let cls = '', txt = '';
+          if (e.type === 'attack') {
+            cls = e.killed ? 'kill' : 'atk';
+            txt = `T${e.turn} ${side} ENGAGE dmg=${e.damage} mor=-${Math.round((e.morale_hit || 0) * 100)}%${e.killed ? ' [ROUTED]' : ''}`;
+          } else if (e.type === 'move') {
+            cls = e.friction ? 'fric' : '';
+            txt = `T${e.turn} ${side} MARCH #${e.from}→#${e.to}${e.friction ? ' [FRICTION]' : ''}`;
+          } else if (e.type === 'hold') {
+            cls = 'sq';
+            txt = `T${e.turn} ${side} ${e.square ? 'FORM SQUARE' : 'RALLY'}${e.rallied ? ` (+${Math.round(e.rallied * 100)}% mor)` : ''}`;
+          }
           items.push(`<div class="log-item ${cls}">${txt}</div>`);
         }
-        logBox.innerHTML = items.join('') || '<div class="log-item">Initial deployment ready.</div>';
+        logBox.innerHTML = items.join('') || '<div class="log-item">Corps deployed.</div>';
       }
 
       function selectTheater(idx) {
         rIdx = idx;
-        fIdx = Math.min(18, replays[idx].frames.length - 1);
+        fIdx = Math.min(20, replays[idx].frames.length - 1);
         document.querySelectorAll('#theater-tabs .tab').forEach((b, i) => b.classList.toggle('active', i === idx));
-        document.getElementById('th-name').textContent = replays[idx].name;
-        document.getElementById('th-desc').textContent = replays[idx].description;
+        const r = replays[idx];
+        document.getElementById('th-name').textContent = r.name;
+        document.getElementById('th-desc').textContent = r.description;
+        document.getElementById('th-params').textContent = `Base Friction: ${Math.round(r.friction_prob * 100)}% · Culmination Dist: ${r.culmination_dist} hex`;
         render();
       }
 
@@ -459,7 +497,10 @@
         .then((d) => {
           replays = d.replays;
           const tabs = document.getElementById('theater-tabs');
-          tabs.innerHTML = replays.map((r, i) => `<button class="tab ${i === 0 ? 'active' : ''}" data-i="${i}">${r.name}</button>`).join('');
+          const shortNames = ['Schwerpunkt', 'Kleinkrieg', 'Nebel & Vedettes', 'Kulminationspunkt'];
+          tabs.innerHTML = replays
+            .map((r, i) => `<button class="tab ${i === 0 ? 'active' : ''}" data-i="${i}">${shortNames[i] || r.name}</button>`)
+            .join('');
           tabs.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => selectTheater(Number(b.dataset.i))));
 
           document.getElementById('btn-play').addEventListener('click', (e) => {
@@ -488,7 +529,7 @@
           document.getElementById('btn-supply').addEventListener('click', (e) => {
             showSupply = !showSupply;
             e.target.classList.toggle('active', showSupply);
-            e.target.textContent = `Supply Net: ${showSupply ? 'ON' : 'OFF'}`;
+            e.target.textContent = `Magazines: ${showSupply ? 'ON' : 'OFF'}`;
             render();
           });
           document.getElementById('btn-grid-idx').addEventListener('click', (e) => {
@@ -500,7 +541,6 @@
 
           window.addEventListener('resize', render);
           selectTheater(0);
-          document.getElementById('btn-play').textContent = '⏸ Pause';
           startLoop();
         });
     </script>

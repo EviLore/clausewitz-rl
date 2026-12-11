@@ -1,4 +1,4 @@
-"""Rule-based tactical opponents for benchmarking RL & Continual Learning policies."""
+"""Clausewitzian heuristic opponents for benchmarking RL & Continual Learning policies."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import numpy as np
 
 from clausewitz.doctrine import Terrain, UnitType
 from clausewitz.game import HOLD, WargameEnv
-from clausewitz.hexgrid import DISTANCE, N_HEX
+from clausewitz.hexgrid import DISTANCE
 
 
 class RandomBot:
@@ -21,13 +21,14 @@ class RandomBot:
 
 
 class TacticalBot:
-    """Doctrine-aware combined-arms heuristic commander.
+    """Clausewitzian combined-arms heuristic commander.
 
-    Provides a meaningful, non-trivial benchmark across all four theaters:
-    - Evaluates expected damage, kill bonuses, and counter-attack risk when attacking.
-    - Uses drones to expand fog-of-war coverage and spot enemy forces.
-    - Positions artillery on ridges / standoff range and air defense against drones.
-    - Captures unowned supply nodes and advances on the enemy HQ while respecting supply.
+    Understands Napoleonic & *On War* operational fundamentals:
+    - Line Infantry forms Square (`HOLD`) when Heavy Cavalry threatens nearby or when Shaken.
+    - Heavy Cavalry pursues Shaken units, flanks artillery, and avoids Squares/dense woods.
+    - Gribeauval Artillery targets entrenched Squares and enemy clusters from ridges/standoff.
+    - Hussar Vedettes scout Fog of War, spot for Artillery, and raid enemy Magazines.
+    - Tirailleurs exploit woods/villages for range-2 harassment without melee exposure.
     """
 
     def __init__(self, aggression: float = 1.0, noise: float = 0.15, seed: int | None = None) -> None:
@@ -43,29 +44,45 @@ class TacticalBot:
         move_mask, atk_mask = env.legal_masks()
         player = u.owner
         enemy = 1 - player
+        own_hq = env.layout.hq[player]
         enemy_hq = env.layout.hq[enemy]
         vis_map = env.visibility_map(player)
         vis_units = env.visible_units(player)
         visible_enemies = [e for e in env.units if e.alive and e.owner == enemy and vis_units[e.uid]]
 
+        # Baseline value of HOLD (Form Square / Rally morale / Field repair)
         best_action = HOLD
-        best_score = -0.15  # mild preference for taking purposeful action over idling
+        best_score = -0.10
+        if u.is_shaken and u.in_supply:
+            best_score += 2.4  # rally disordered troops before re-engaging
+        if u.utype == UnitType.INFANTRY:
+            cav_threat = any(
+                e.utype == UnitType.CAVALRY and DISTANCE[u.pos, e.pos] <= 3 for e in visible_enemies
+            )
+            art_threat = any(
+                e.utype == UnitType.ARTILLERY and DISTANCE[u.pos, e.pos] <= 3 for e in visible_enemies
+            )
+            if cav_threat and not art_threat:
+                best_score += 2.2  # form Infantry Square against approaching Cuirassiers
 
         # 1. Evaluate legal attacks
-        own_hq = env.layout.hq[player]
         for h in np.flatnonzero(atk_mask):
             target = env.unit_at(int(h))
             if target is None:
                 continue
             dmg = env.expected_damage(u, target)
             kill_bonus = 5.5 if dmg >= target.hp * 0.92 else 0.0
-            hq_defense_bonus = 12.0 if target.pos == own_hq else (3.5 if DISTANCE[target.pos, own_hq] <= 2 else 0.0)
+            hq_def = 12.0 if target.pos == own_hq else (3.5 if DISTANCE[target.pos, own_hq] <= 2 else 0.0)
+            pursuit_bonus = 2.0 if (target.is_shaken and u.utype in (UnitType.CAVALRY, UnitType.HUSSAR)) else 0.0
+            square_bonus = 2.0 if (target.in_square and u.utype in (UnitType.ARTILLERY, UnitType.TIRAILLEUR)) else 0.0
+
             counter_pen = 0.0
-            if DISTANCE[u.pos, target.pos] == 1 and target.utype in (UnitType.INFANTRY, UnitType.ARMOR):
+            if DISTANCE[u.pos, target.pos] == 1 and target.utype in (UnitType.INFANTRY, UnitType.CAVALRY, UnitType.TIRAILLEUR):
                 if dmg < target.hp:
                     counter_pen = 0.45 * env.expected_damage(target, u)
-            priority = 1.35 if target.utype in (UnitType.ARTILLERY, UnitType.DRONE) else 1.0
-            score = self.aggression * (dmg * priority + kill_bonus + hq_defense_bonus - counter_pen)
+
+            priority = 1.35 if target.utype == UnitType.ARTILLERY else 1.0
+            score = self.aggression * (dmg * priority + kill_bonus + hq_def + pursuit_bonus + square_bonus - counter_pen)
             score += float(self.rng.normal(0.0, self.noise))
             if score > best_score:
                 best_score = score
@@ -82,62 +99,64 @@ class TacticalBot:
             h = int(h)
             score = 0.0
 
-            # Moving onto enemy HQ contests it (wins if held for 1 turn)
-            if u.utype != UnitType.DRONE and h == enemy_hq:
+            if h == enemy_hq:
                 score += 6.5
 
-            # Urgently pull back if our own HQ is contested!
-            if hq_contested and u.utype != UnitType.DRONE:
-                d_before = int(DISTANCE[u.pos, own_hq])
-                d_after = int(DISTANCE[h, own_hq])
-                score += 3.5 * (d_before - d_after)
+            if hq_contested:
+                score += 3.5 * (int(DISTANCE[u.pos, own_hq]) - int(DISTANCE[h, own_hq]))
 
-            # Capture unowned supply nodes (weighted heavily in contested logistics)
-            if u.utype != UnitType.DRONE and h in unowned_nodes:
-                score += 4.5 if cfg.out_of_supply_attrition >= 1.5 else 2.8
+            if h in unowned_nodes:
+                score += 4.8 if cfg.out_of_supply_attrition >= 1.2 else 3.0
 
-            # Progress toward enemy HQ or nearest unowned node
             target_hex = enemy_hq
-            if u.utype != UnitType.DRONE and unowned_nodes:
+            if unowned_nodes:
                 nearest_node = min(unowned_nodes, key=lambda n: DISTANCE[u.pos, n])
                 if DISTANCE[u.pos, nearest_node] <= cur_hq_dist:
                     target_hex = nearest_node
-            delta_d = int(DISTANCE[u.pos, target_hex]) - int(DISTANCE[h, target_hex])
-            score += 0.55 * delta_d
+            score += 0.52 * (int(DISTANCE[u.pos, target_hex]) - int(DISTANCE[h, target_hex]))
 
-            # Unit-specific doctrine positioning
             terr = Terrain(env.terrain[h])
             if u.utype == UnitType.INFANTRY:
                 if terr == Terrain.COVER:
-                    score += 1.2 * (1.0 / max(cfg.cover_defense, 0.25))
-            elif u.utype == UnitType.ARMOR:
-                if terr == Terrain.COVER and cfg.armor_cover_attack_mult < 0.65:
-                    score -= 1.6  # avoid urban ambush traps
+                    score += 1.1 / max(cfg.cover_defense, 0.3)
+            elif u.utype == UnitType.CAVALRY:
+                if terr == Terrain.COVER and cfg.cavalry_cover_attack_mult < 0.65:
+                    score -= 1.8
                 elif terr == Terrain.OPEN:
                     score += 0.35
+                shaken_enemies = [e for e in visible_enemies if e.is_shaken]
+                if shaken_enemies:
+                    ns = min(shaken_enemies, key=lambda e: DISTANCE[h, e.pos])
+                    score += 0.8 * (int(DISTANCE[u.pos, ns.pos]) - int(DISTANCE[h, ns.pos]))
             elif u.utype == UnitType.ARTILLERY:
                 if terr == Terrain.RIDGE:
-                    score += 1.4
+                    score += 1.6
                 if visible_enemies:
                     min_e = min(int(DISTANCE[h, e.pos]) for e in visible_enemies)
                     if min_e <= 1:
-                        score -= 2.5  # stay out of melee
+                        score -= 2.8
                     elif 2 <= min_e <= env.stats(u.utype).attack_range:
                         score += 1.3
-            elif u.utype == UnitType.DRONE:
-                # Maximize newly revealed fog-of-war hexes
+            elif u.utype == UnitType.HUSSAR:
                 unseen = np.logical_and(DISTANCE[h] <= env.vision_range(u), ~vis_map)
                 score += 0.14 * float(unseen.sum())
-            elif u.utype == UnitType.AIR_DEFENSE:
-                enemy_drones = [e for e in visible_enemies if e.utype == UnitType.DRONE]
-                if enemy_drones:
-                    nd = min(int(DISTANCE[h, e.pos]) for e in enemy_drones)
-                    if nd <= env.stats(u.utype).attack_range:
-                        score += 1.6
+            elif u.utype == UnitType.TIRAILLEUR:
+                if terr == Terrain.COVER:
+                    score += 1.4
+                if visible_enemies:
+                    min_e = min(int(DISTANCE[h, e.pos]) for e in visible_enemies)
+                    if min_e == 2:
+                        score += 1.1  # ideal skirmish standoff range
+                    elif min_e == 1 and terr != Terrain.COVER:
+                        score -= 1.2
 
-            # Supply awareness
-            if u.utype != UnitType.DRONE and env.supply_dist[player][h] < 0:
-                score -= 0.9 * (1.0 + cfg.out_of_supply_attrition)
+            # Respect Culminating Point & Supply Reach
+            sd = int(env.supply_dist[player][h])
+            if u.utype != UnitType.HUSSAR:
+                if sd < 0:
+                    score -= 1.0 * (1.0 + cfg.out_of_supply_attrition)
+                elif sd > cfg.culmination_dist:
+                    score -= 0.25 * (sd - cfg.culmination_dist)
 
             score += float(self.rng.normal(0.0, self.noise))
             if score > best_score:

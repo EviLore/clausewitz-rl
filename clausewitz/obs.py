@@ -1,8 +1,7 @@
-"""Canonical egocentric observation encoding for the 12x12 hex wargame.
+"""Canonical egocentric observation encoding for the 12x12 Clausewitzian hex wargame.
 
 Player 1's view is rotated 180 degrees (`h -> 143 - h`) so every policy always sees its
-own HQ at the bottom and the opponent's HQ at the top. Action indices map cleanly via the
-same involution (`HOLD` is invariant).
+own Command HQ at the bottom and the opponent's HQ at the top.
 """
 
 from __future__ import annotations
@@ -15,22 +14,26 @@ from clausewitz.doctrine import DOCTRINE_DIM, N_TERRAIN, N_UNIT_TYPES
 from clausewitz.game import HOLD, N_ACTIONS, WargameEnv
 from clausewitz.hexgrid import COLS, N_HEX, ROWS, rotate_180
 
-# Grid channels (26 total):
+# Grid channels (31 total):
 #   0..3   : terrain one-hot (OPEN, COVER, RIDGE, DEPOT)
-#   4..5   : depot owner (friendly, enemy)
-#   6..7   : HQ markers (friendly HQ, enemy HQ)
-#   8      : sensor visibility mask (fog of war)
-#   9      : friendly supply network (reachable from friendly depots)
+#   4..5   : magazine/depot owner (friendly, enemy)
+#   6..7   : Command HQ markers (friendly HQ, enemy HQ)
+#   8      : sensor visibility mask (Fog of War)
+#   9      : friendly magazine supply network
 #  10      : active unit location (one-hot)
-#  11..15  : friendly unit type one-hot
+#  11..15  : friendly unit arm one-hot (INF, CAV, ART, HUS, TIR)
 #  16      : friendly unit HP fraction
-#  17      : friendly unit ready-to-act flag
-#  18      : friendly unit in-supply flag
-#  19..23  : visible enemy unit type one-hot
-#  24      : visible enemy unit HP fraction
-#  25..26  : legal move mask, legal attack mask
-OBS_CHANNELS = 27
-GLOBAL_DIM = 8 + N_UNIT_TYPES  # turn, hp fracs, node shares, active unit info
+#  17      : friendly unit Morale [0, 1]
+#  18      : friendly unit entrenched / Infantry Square flag
+#  19      : friendly unit ready-to-act flag
+#  20      : friendly unit in-supply flag
+#  21..25  : visible enemy unit arm one-hot
+#  26      : visible enemy unit HP fraction
+#  27      : visible enemy unit Morale [0, 1]
+#  28      : visible enemy entrenched / Square flag
+#  29..30  : legal move mask, legal attack mask
+OBS_CHANNELS = 31
+GLOBAL_DIM = 11 + N_UNIT_TYPES
 
 
 @dataclass(frozen=True)
@@ -52,21 +55,16 @@ def to_canonical_action(action: int, player: int) -> int:
 
 
 def from_canonical_action(action: int, player: int) -> int:
-    # 180-degree rotation is its own inverse
     return to_canonical_action(action, player)
 
 
 def encode_observation(env: WargameEnv, player: int | None = None) -> CanonicalObs:
-    """Encode the game state from ``player``'s fog-of-war canonical perspective."""
+    """Encode the battlefield from ``player``'s Fog-of-War canonical perspective."""
     p = env.current_player if player is None else int(player)
     other = 1 - p
     flat = np.zeros((OBS_CHANNELS, N_HEX), dtype=np.float32)
 
-    # Map indexing: canonical idx c corresponds to absolute idx abs_idx[c]
-    if p == 0:
-        perm = np.arange(N_HEX, dtype=np.int64)
-    else:
-        perm = np.arange(N_HEX - 1, -1, -1, dtype=np.int64)
+    perm = np.arange(N_HEX, dtype=np.int64) if p == 0 else np.arange(N_HEX - 1, -1, -1, dtype=np.int64)
 
     terrain_c = env.terrain[perm]
     for t in range(N_TERRAIN):
@@ -94,11 +92,15 @@ def encode_observation(env: WargameEnv, player: int | None = None) -> CanonicalO
         if u.owner == p:
             flat[11 + int(u.utype), ch] = 1.0
             flat[16, ch] = u.hp_frac
-            flat[17, ch] = 1.0 if u.ready else 0.0
-            flat[18, ch] = 1.0 if u.in_supply else 0.0
+            flat[17, ch] = u.morale
+            flat[18, ch] = 1.0 if u.entrenched else 0.0
+            flat[19, ch] = 1.0 if u.ready else 0.0
+            flat[20, ch] = 1.0 if u.in_supply else 0.0
         elif vis_units[u.uid]:
-            flat[19 + int(u.utype), ch] = 1.0
-            flat[24, ch] = u.hp_frac
+            flat[21 + int(u.utype), ch] = 1.0
+            flat[26, ch] = u.hp_frac
+            flat[27, ch] = u.morale
+            flat[28, ch] = 1.0 if u.entrenched else 0.0
 
     move_abs, atk_abs = env.legal_masks() if p == env.current_player else (
         np.zeros(N_HEX, dtype=bool),
@@ -106,8 +108,8 @@ def encode_observation(env: WargameEnv, player: int | None = None) -> CanonicalO
     )
     move_c = move_abs[perm]
     atk_c = atk_abs[perm]
-    flat[25] = move_c.astype(np.float32)
-    flat[26] = atk_c.astype(np.float32)
+    flat[29] = move_c.astype(np.float32)
+    flat[30] = atk_c.astype(np.float32)
 
     mask = np.zeros(N_ACTIONS, dtype=bool)
     mask[:N_HEX] = move_c | atk_c
@@ -115,22 +117,29 @@ def encode_observation(env: WargameEnv, player: int | None = None) -> CanonicalO
 
     active_onehot = np.zeros(N_UNIT_TYPES, dtype=np.float32)
     active_hp = 0.0
+    active_morale = 0.0
     active_sup = 0.0
+    active_friction = 0.0
     if active is not None:
         active_onehot[int(active.utype)] = 1.0
         active_hp = active.hp_frac
+        active_morale = active.morale
         active_sup = 1.0 if active.in_supply else 0.0
+        active_friction = env.command_friction_prob(active)
 
     g_scalars = np.array(
         [
             env.turn / max(env.doctrine.max_turns, 1),
             env.hp_fraction(p),
             env.hp_fraction(other),
+            env.mean_morale(p),
+            env.mean_morale(other),
             env.node_share(p),
             env.node_share(other),
             float(vis_map.mean()),
             active_hp,
-            active_sup,
+            active_morale,
+            active_sup - active_friction,
         ],
         dtype=np.float32,
     )

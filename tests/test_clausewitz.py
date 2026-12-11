@@ -1,4 +1,4 @@
-"""Unit and integration tests for clausewitz-rl hex wargame, PPO, and Continual RL."""
+"""Unit and integration tests for clausewitz-rl (On War mechanics, PPO, and Continual RL)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from clausewitz.cl.methods import (
     reset_dormant_ffn_neurons,
 )
 from clausewitz.cl.metrics import compute_cl_metrics
-from clausewitz.doctrine import DOCTRINE_DIM, THEATER_ORDER, THEATERS, Terrain, UnitType
+from clausewitz.doctrine import DOCTRINE_DIM, THEATER_ORDER, DoctrineConfig, Terrain, UnitType
 from clausewitz.game import HOLD, N_ACTIONS, WargameEnv
 from clausewitz.hexgrid import DISTANCE, N_HEX, NEIGHBORS, rotate_180, to_index
 from clausewitz.obs import (
@@ -33,17 +33,15 @@ def test_hexgrid_symmetry_and_distances():
     assert DISTANCE.shape == (N_HEX, N_HEX)
     assert np.array_equal(DISTANCE, DISTANCE.T)
     assert np.all(np.diag(DISTANCE) == 0)
-    # 180-degree rotation is an involution preserving distances
     for i in (0, 17, 71, 72, 143):
         assert rotate_180(rotate_180(i)) == i
         for nb in NEIGHBORS[i]:
             assert DISTANCE[rotate_180(i), rotate_180(nb)] == 1
 
 
-@pytest.mark.parametrize("theater", THEATER_ORDER)
-def test_map_symmetry_and_full_game_completion(theater: str):
-    env = WargameEnv(doctrine=theater, seed=123)
-    # Terrain must be exactly 180-degree symmetric
+@pytest.mark.parametrize("campaign", THEATER_ORDER)
+def test_map_symmetry_and_full_campaign_completion(campaign: str):
+    env = WargameEnv(doctrine=campaign, seed=123)
     for h in range(N_HEX):
         assert env.terrain[h] == env.terrain[rotate_180(h)]
     assert env.layout.hq[0] == rotate_180(env.layout.hq[1])
@@ -60,9 +58,8 @@ def test_map_symmetry_and_full_game_completion(theater: str):
     assert env.end_reason is not None
 
 
-def test_fog_of_war_cover_concealment_and_ew_jamming():
-    env = WargameEnv(doctrine="drone_ew", seed=7)
-    # Place P0 infantry at (6, 4), P1 infantry in COVER at distance 2: concealed unless adjacent or drone
+def test_fog_of_war_cover_and_hussar_vedette_scouting():
+    env = WargameEnv(doctrine="nebel_vedettes", seed=7)
     p0_inf = to_index(6, 4)
     p1_inf = to_index(6, 6)
     assert DISTANCE[p0_inf, p1_inf] == 2
@@ -70,37 +67,104 @@ def test_fog_of_war_cover_concealment_and_ew_jamming():
         [(0, UnitType.INFANTRY, p0_inf), (1, UnitType.INFANTRY, p1_inf)],
         terrain_overrides={p1_inf: Terrain.COVER},
     )
-    vis = env.visible_units(0)
-    assert vis[0] and not vis[1], "Ground unit in COVER at distance 2 should be concealed from infantry"
+    assert env.visible_units(0)[0] and not env.visible_units(0)[1]
 
-    # Now add a P0 drone nearby (within vision) -> reveals covered unit
-    p0_drone = to_index(5, 5)
+    p0_hus = to_index(5, 5)
     env.setup_scenario(
-        [(0, UnitType.INFANTRY, p0_inf), (0, UnitType.DRONE, p0_drone), (1, UnitType.INFANTRY, p1_inf)],
+        [(0, UnitType.INFANTRY, p0_inf), (0, UnitType.HUSSAR, p0_hus), (1, UnitType.INFANTRY, p1_inf)],
         terrain_overrides={p1_inf: Terrain.COVER},
     )
-    assert env.visible_units(0)[2], "ISR drone should spot concealed enemy unit in cover"
+    assert env.visible_units(0)[2], "Hussar vedette within 2 hexes should spot covered enemy"
 
-    # Enemy ADA within ew_radius jams drone vision
-    p1_ada = to_index(4, 5)
+
+def test_infantry_square_triangle_and_morale_pursuit():
+    env = WargameEnv(doctrine="schwerpunkt", seed=5)
+    h_inf = to_index(6, 5)
+    h_cav = NEIGHBORS[h_inf][0]
+    h_art = to_index(6, 8)
     env.setup_scenario(
-        [(0, UnitType.DRONE, p0_drone), (1, UnitType.AIR_DEFENSE, p1_ada)],
+        [(0, UnitType.INFANTRY, h_inf), (1, UnitType.CAVALRY, h_cav), (1, UnitType.ARTILLERY, h_art)],
+        terrain_overrides={h_inf: Terrain.OPEN, h_cav: Terrain.OPEN, h_art: Terrain.OPEN},
     )
-    assert env.vision_range(env.units[0]) < env.doctrine.drone_vision
+    inf, cav, art = env.units[0], env.units[1], env.units[2]
+    cav_dmg_open = env.expected_damage(cav, inf)
+    art_dmg_open = env.expected_damage(art, inf)
+
+    # Infantry holds -> forms Square (Le Carré): halves cavalry shock, vulnerable to artillery!
+    env.step(HOLD)
+    assert inf.in_square
+    assert env.expected_damage(cav, inf) < cav_dmg_open * 0.55
+    assert env.expected_damage(art, inf) > art_dmg_open * 1.35
+
+    # Morale shock & Cavalry Pursuit: Shaken unit suffers heavy cavalry pursuit bonus
+    inf.entrenched = False
+    inf.morale = 0.20
+    assert inf.is_shaken
+    assert env.expected_damage(cav, inf) > cav_dmg_open * 1.35
 
 
-def test_bfs_supply_interdiction():
-    env = WargameEnv(doctrine="contested_logistics", seed=11)
+def test_culminating_point_and_distance_friction():
+    env = WargameEnv(doctrine="kulminationspunkt", seed=11)
     hq0 = env.layout.hq[0]
-    # Place P0 infantry far from HQ (beyond supply_range=5) with no intermediate depots
+    near_hex = NEIGHBORS[hq0][0]
     far_hex = to_index(0, 0)
     assert DISTANCE[hq0, far_hex] > env.doctrine.supply_range
-    env.setup_scenario([(0, UnitType.INFANTRY, far_hex), (1, UnitType.INFANTRY, to_index(0, 11))])
-    assert not env.units[0].in_supply
+    env.setup_scenario(
+        [(0, UnitType.INFANTRY, near_hex), (0, UnitType.CAVALRY, far_hex), (1, UnitType.INFANTRY, to_index(0, 11))]
+    )
+    near_u, far_u = env.units[0], env.units[1]
+    assert near_u.in_supply and not far_u.in_supply
+    assert env.culmination_factor(near_u) > env.culmination_factor(far_u)
+    assert env.command_friction_prob(far_u) > env.command_friction_prob(near_u)
+
+
+def test_hq_requires_one_full_turn_hold():
+    env = WargameEnv(doctrine="schwerpunkt", seed=3)
+    hq1 = env.layout.hq[1]
+    adj = NEIGHBORS[hq1][0]
+    p1_far = to_index(6, 6)
+    env.setup_scenario([(0, UnitType.INFANTRY, adj), (1, UnitType.INFANTRY, p1_far)])
+    env.step(hq1)
+    assert not env.done
+    env.step(HOLD)
+    assert env.done
+    assert env.winner == 0
+    assert env.end_reason == "hq_captured"
+
+
+def test_artillery_spotting_tirailleur_range_and_rally():
+    env = WargameEnv(doctrine="schwerpunkt", seed=9)
+    art_pos = to_index(6, 3)
+    target_pos = to_index(6, 6)
+    assert DISTANCE[art_pos, target_pos] == 3
+    env.setup_scenario([(0, UnitType.ARTILLERY, art_pos), (1, UnitType.INFANTRY, target_pos)])
+    dmg_unspotted = env.expected_damage(env.units[0], env.units[1])
+    env.setup_scenario(
+        [(0, UnitType.ARTILLERY, art_pos), (0, UnitType.HUSSAR, to_index(5, 5)), (1, UnitType.INFANTRY, target_pos)]
+    )
+    assert env.expected_damage(env.units[0], env.units[2]) > dmg_unspotted * 1.6
+
+    # Tirailleur fires at range 2 from cover
+    tir_pos = to_index(6, 4)
+    env.setup_scenario(
+        [(0, UnitType.TIRAILLEUR, tir_pos), (1, UnitType.INFANTRY, target_pos)],
+        terrain_overrides={tir_pos: Terrain.COVER, target_pos: Terrain.OPEN},
+    )
+    _, atk_mask = env.legal_masks()
+    assert atk_mask[target_pos]
+
+    # Holding on friendly HQ rallies morale and repairs HP
+    hq0 = env.layout.hq[0]
+    env.setup_scenario([(0, UnitType.INFANTRY, hq0), (1, UnitType.INFANTRY, to_index(5, 5))])
+    env.units[0].hp = 5.0
+    env.units[0].morale = 0.25
+    env.step(HOLD)
+    assert env.units[0].hp > 5.0
+    assert env.units[0].morale > 0.25
 
 
 def test_canonical_observation_and_action_roundtrip():
-    env = WargameEnv(doctrine="open_maneuver", seed=5)
+    env = WargameEnv(doctrine="schwerpunkt", seed=5)
     for player in (0, 1):
         obs = encode_observation(env, player=player)
         assert obs.grid.shape == (OBS_CHANNELS, 12, 12)
@@ -113,7 +177,7 @@ def test_canonical_observation_and_action_roundtrip():
 
 
 def test_policy_net_masking_conditioning_and_plasticity():
-    env = WargameEnv(doctrine="urban_asymmetric", seed=19)
+    env = WargameEnv(doctrine="kleinkrieg", seed=19)
     obs = encode_observation(env, player=0)
     g = torch.from_numpy(obs.grid).unsqueeze(0).repeat(4, 1, 1, 1)
     gv = torch.from_numpy(obs.globals).unsqueeze(0).repeat(4, 1)
@@ -126,7 +190,6 @@ def test_policy_net_masking_conditioning_and_plasticity():
         assert logits.shape == (4, N_ACTIONS)
         assert val.shape == (4,)
         assert pooled.shape == (4, 64)
-        # Illegal actions must be masked to -1e4
         illegal = ~m
         if illegal.any():
             assert torch.all(logits[illegal] <= -1e3)
@@ -148,7 +211,7 @@ def test_ppo_update_and_all_cl_mechanisms():
 
     batch = collect_rollout(
         model=net,
-        theater="open_maneuver",
+        theater="schwerpunkt",
         prior_theaters=[],
         replay_prob=0.0,
         rollout_steps=64,
@@ -183,7 +246,7 @@ def test_ppo_update_and_all_cl_mechanisms():
     apply_shrink_and_perturb(net, shrink=0.95, perturb=0.02)
     reset_dormant_ffn_neurons(net, batch.grids, batch.globals_v, batch.doctrines)
 
-    ev = evaluate_on_theater(net, "open_maneuver", n_games=2, device=device, seed=0, opponent_kind="random")
+    ev = evaluate_on_theater(net, "schwerpunkt", n_games=2, device=device, seed=0, opponent_kind="random")
     assert 0.0 <= ev["win_rate"] <= 1.0
 
 
@@ -199,47 +262,5 @@ def test_cl_metrics_math():
     untrained = np.array([0.10, 0.10, 0.10, 0.10])
     m = compute_cl_metrics(mat, untrained)
     assert m["final_avg_win_rate"] == pytest.approx(0.6875)
-    # BWT = mean((0.40-0.80), (0.65-0.85), (0.80-0.90)) = mean(-0.4, -0.2, -0.1) = -0.2333
     assert m["backward_transfer"] == pytest.approx(-0.2333, abs=1e-4)
-    # FWT = mean((0.20-0.10), (0.30-0.10), (0.35-0.10)) = mean(0.10, 0.20, 0.25) = 0.1833
     assert m["forward_transfer"] == pytest.approx(0.1833, abs=1e-4)
-
-
-def test_hq_requires_one_full_turn_hold():
-    env = WargameEnv(doctrine="open_maneuver", seed=3)
-    hq1 = env.layout.hq[1]
-    adj = NEIGHBORS[hq1][0]
-    p1_far = to_index(6, 6)
-    env.setup_scenario([(0, UnitType.INFANTRY, adj), (1, UnitType.INFANTRY, p1_far)])
-    # Stepping onto enemy HQ contests it without ending the game immediately
-    env.step(hq1)
-    assert not env.done
-    # After P1's turn completes without killing the occupying unit, P0 wins on next turn start
-    env.step(HOLD)
-    assert env.done
-    assert env.winner == 0
-    assert env.end_reason == "hq_captured"
-
-
-def test_artillery_forward_observer_and_supply_hold_repair():
-    env = WargameEnv(doctrine="open_maneuver", seed=9)
-    art_pos = to_index(6, 3)
-    target_pos = to_index(6, 6)
-    assert DISTANCE[art_pos, target_pos] == 3
-    # Unspotted long-range artillery
-    env.setup_scenario([(0, UnitType.ARTILLERY, art_pos), (1, UnitType.INFANTRY, target_pos)])
-    dmg_unspotted = env.expected_damage(env.units[0], env.units[1])
-    # Spotted by ISR drone
-    env.setup_scenario(
-        [(0, UnitType.ARTILLERY, art_pos), (0, UnitType.DRONE, to_index(5, 5)), (1, UnitType.INFANTRY, target_pos)]
-    )
-    dmg_spotted = env.expected_damage(env.units[0], env.units[2])
-    assert dmg_spotted > dmg_unspotted * 1.6
-
-    # Damaged in-supply unit holding on friendly HQ recovers HP
-    hq0 = env.layout.hq[0]
-    env.setup_scenario([(0, UnitType.INFANTRY, hq0), (1, UnitType.INFANTRY, env.layout.hq[1])])
-    env.units[0].hp = 5.0
-    env.step(HOLD)
-    assert env.units[0].hp > 5.0
-

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass
 
 import numpy as np
@@ -54,6 +55,43 @@ class RolloutBatch:
     mean_return: float
 
 
+class FrozenPolicyOpponent:
+    """Lightweight frozen copy of a ``HexPolicyNet`` for batched Self-Play League rollouts."""
+
+    def __init__(self, model: HexPolicyNet, device: torch.device | None = None, deterministic: bool = False) -> None:
+        self.device = device or torch.device("cpu")
+        self.model = copy.deepcopy(model).to(self.device)
+        self.model.eval()
+        self.deterministic = deterministic
+
+    @torch.no_grad()
+    def act(self, env: WargameEnv) -> int:
+        return self.act_batch([env], [env.current_player])[0]
+
+    @torch.no_grad()
+    def act_batch(self, envs: list[WargameEnv], sides: list[int]) -> list[int]:
+        k = len(envs)
+        b_g = np.empty((k, OBS_CHANNELS, ROWS, COLS), dtype=np.float32)
+        b_gv = np.empty((k, GLOBAL_DIM), dtype=np.float32)
+        b_d = np.empty((k, DOCTRINE_DIM), dtype=np.float32)
+        b_m = np.empty((k, N_ACTIONS), dtype=bool)
+        for idx, (env, side) in enumerate(zip(envs, sides)):
+            obs = encode_observation(env, player=side)
+            b_g[idx] = obs.grid
+            b_gv[idx] = obs.globals
+            b_d[idx] = obs.doctrine
+            b_m[idx] = obs.action_mask
+        act_c, _, _ = self.model.act(
+            torch.from_numpy(b_g).to(self.device),
+            torch.from_numpy(b_gv).to(self.device),
+            torch.from_numpy(b_m).to(self.device),
+            torch.from_numpy(b_d).to(self.device),
+            deterministic=self.deterministic,
+        )
+        act_np = act_c.cpu().numpy()
+        return [from_canonical_action(int(a), side) for a, side in zip(act_np, sides)]
+
+
 @torch.no_grad()
 def collect_rollout(
     model: HexPolicyNet,
@@ -69,6 +107,8 @@ def collect_rollout(
     opponent_kind: str = "tactical",
     num_envs: int = 32,
     board_shape: str = "austerlitz",
+    league_pool: list[object] | None = None,
+    league_self_play_prob: float = 0.50,
 ) -> RolloutBatch:
     """Collect ``rollout_steps`` canonical agent decisions across ``num_envs`` batched environments."""
     model.eval()
@@ -85,9 +125,33 @@ def collect_rollout(
     rewards_buf = np.empty((steps_per_env, n_envs), dtype=np.float32)
     dones_buf = np.empty((steps_per_env, n_envs), dtype=np.float32)
 
-    def _play_opponent_turns(env: WargameEnv, agent_side: int, opp: object) -> None:
-        while not env.done and env.current_player != agent_side:
-            env.step(opp.act(env))
+    def _advance_all_opponents(indices: list[int]) -> None:
+        """Advance opponent turns across ``indices``, batching FrozenPolicyOpponent calls on GPU/MPS."""
+        while True:
+            neural_groups: dict[int, tuple[FrozenPolicyOpponent, list[int]]] = {}
+            any_step = False
+            for idx in indices:
+                env = envs[idx]
+                side = agent_sides[idx]
+                opp = opps[idx]
+                if isinstance(opp, FrozenPolicyOpponent):
+                    if not env.done and env.current_player != side:
+                        oid = id(opp)
+                        if oid not in neural_groups:
+                            neural_groups[oid] = (opp, [])
+                        neural_groups[oid][1].append(idx)
+                        any_step = True
+                else:
+                    while not env.done and env.current_player != side:
+                        env.step(opp.act(env))
+            if not any_step:
+                break
+            for opp_obj, grp_indices in neural_groups.values():
+                grp_envs = [envs[idx] for idx in grp_indices]
+                grp_sides = [envs[idx].current_player for idx in grp_indices]
+                acts = opp_obj.act_batch(grp_envs, grp_sides)
+                for idx, a in zip(grp_indices, acts):
+                    envs[idx].step(a)
 
     def _new_episode() -> tuple[WargameEnv, int, object, float]:
         while True:
@@ -99,9 +163,13 @@ def collect_rollout(
             agent_side = int(rng.integers(2))
             if opponent_kind == "random":
                 opp: object = RandomBot(seed=int(rng.integers(1 << 30)))
+            elif opponent_kind == "league" and league_pool and float(rng.random()) < league_self_play_prob:
+                opp = league_pool[int(rng.integers(len(league_pool)))]
             else:
-                opp = TacticalBot(aggression=1.0, noise=0.20, seed=int(rng.integers(1 << 30)))
-            _play_opponent_turns(env, agent_side, opp)
+                noise = 0.14 if opponent_kind == "league" else 0.20
+                opp = TacticalBot(aggression=1.05 if opponent_kind == "league" else 1.0, noise=noise, seed=int(rng.integers(1 << 30)))
+            while not env.done and env.current_player != agent_side:
+                env.step(opp.act(env))
             if not env.done:
                 return env, agent_side, opp, env.potential(agent_side)
 
@@ -147,12 +215,14 @@ def collect_rollout(
         values_buf[t] = val_np
 
         for i in range(n_envs):
+            abs_action = from_canonical_action(int(act_np[i]), agent_sides[i])
+            envs[i].step(abs_action)
+
+        _advance_all_opponents(list(range(n_envs)))
+
+        for i in range(n_envs):
             env = envs[i]
             side = agent_sides[i]
-            abs_action = from_canonical_action(int(act_np[i]), side)
-            env.step(abs_action)
-            _play_opponent_turns(env, side, opps[i])
-
             cur_pot = env.potential(side)
             reward = shaping_coef * (cur_pot - float(prev_pots[i]))
             prev_pots[i] = cur_pot

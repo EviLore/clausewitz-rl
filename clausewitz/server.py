@@ -148,11 +148,15 @@ class AgentRegistry:
             stem = path.stem
             # Pretty label: e.g. doctrine_conditioned_ppo_seed42 -> Doctrine-FiLM PPO (seed 42)
             label = stem
-            for method_key, pretty in METHOD_LABELS.items():
-                if stem.startswith(method_key):
-                    suffix = stem[len(method_key):].lstrip("_")
-                    label = f"{pretty} ({suffix})" if suffix else pretty
-                    break
+            if stem.startswith("doctrine_conditioned_ppo_league"):
+                suffix = stem[len("doctrine_conditioned_ppo_league"):].lstrip("_")
+                label = f"Doctrine-FiLM PPO League ({suffix})" if suffix else "Doctrine-FiLM PPO League"
+            else:
+                for method_key, pretty in METHOD_LABELS.items():
+                    if stem.startswith(method_key):
+                        suffix = stem[len(method_key):].lstrip("_")
+                        label = f"{pretty} ({suffix})" if suffix else pretty
+                        break
             agent_id = f"ckpt:{stem}"
 
             def _make(p: Path) -> AgentFactory:
@@ -221,12 +225,20 @@ def _snapshot_series_point(env: WargameEnv) -> dict:
 def load_research_summary(results_dir: Path = Path("results")) -> dict:
     """Load real experimental benchmark summaries from ``results/`` for the Arena Research Lab."""
     out: dict = {
+        "elo_leaderboard": None,
         "neural_cl": None,
         "llm_1_7b": [],
         "llm_4b": [],
         "vision_ablation": None,
         "multishape": None,
     }
+
+    elo_path = results_dir / "elo_leaderboard.json"
+    if elo_path.exists():
+        try:
+            out["elo_leaderboard"] = json.loads(elo_path.read_text(encoding="utf-8"))
+        except Exception:
+            pass
 
     bench_path = results_dir / "benchmark_summary.json"
     if bench_path.exists():

@@ -4,7 +4,10 @@ Continual Reinforcement Learning in a **12×12 Digital *Kriegsspiel* Hex Wargame
 
 ## Overview
 
-`clausewitz-rl` is a deterministic PyTorch & NumPy operational wargaming environment built to study **Reinforcement Learning** (PPO with invalid-action masking) and **Continual Learning** (catastrophic forgetting & loss of plasticity) across sequential non-stationary campaigns.
+`clausewitz-rl` is a deterministic PyTorch, Apple MLX, & NumPy operational wargaming environment built to study **Reinforcement Learning** (PPO with invalid-action masking + LoRA-GRPO), **Continual Learning** (catastrophic forgetting & loss of plasticity), and **Multimodal Vision-Language Strategy** across sequential non-stationary campaigns.
+
+![Digital Kriegsspiel Live Arena — 1824 Prussian Map, Napoleonic Unit Counters & Tactical Hover Tooltips](docs/figures/arena_showcase.png)
+![Digital Kriegsspiel Scientific Research Lab — Live RL Telemetry, Doctrine Vector & Benchmarks](docs/figures/arena_research_lab.png)
 
 ### Clausewitzian Mechanics & Napoleonic Arms (`clausewitz/`)
 - **12×12 Point-Symmetric Hex Grid (`144` hexes):** Odd-r hex geometry with precomputed distance/neighbor tables and exact 180° egocentric board rotation (`P0` south, `P1` north).
@@ -92,6 +95,28 @@ Comparing **Text-Only Briefing** vs. **Rendered Fog-of-War Tactical Map PNG + Te
 | **All 6 Sites Mean (120 games)** | **0.317** | **0.367** | **+0.050 (+15.8% rel.)** |
 
 ![Qwen3.5-4B Vision vs Text-Only Ablation](docs/figures/vision_ablation.png)
+
+### Cross-Paradigm Round-Robin Elo Tournament (11 Commanders · 364 Games · All 10 Sites)
+
+All 11 commanders (heuristics, 5 neural CL methods, multi-shape & cold-start self-play league PPO, `Qwen3-4B GRPO`, and zero-shot `Qwen3.5-4B Vision VLM`) competed in a balanced round-robin tournament across all 4 Clausewitzian campaigns and 10 randomized historical battle sites, rated via L2-regularized Bradley-Terry MLE (`TacticalBot = 1000 Elo`):
+
+| Rank | Commander | Paradigm | Bradley-Terry Elo | Overall WR | Record (W-D-L) |
+| :---: | :--- | :--- | :---: | :---: | :---: |
+| **1** | `TacticalBot` | Heuristic Anchor | **1000.0** | 75.0% | 54-0-18 |
+| **2** | **`Qwen3-4B GRPO (Base-KL)`** | **Hierarchical LLM Staff → PPO** | **968.1** | **70.0%** | **28-0-12** |
+| **3** | **`Doctrine-FiLM PPO`** | **Neural Continual RL (FiLM)** | **932.2** | **66.7%** | **48-0-24** |
+| 4 | `CBP / S&P PPO` | Neural Continual RL (ReDo) | 859.1 | 56.9% | 41-0-31 |
+| 5 | `Doctrine-FiLM PPO (10-Sites)` | Multi-Shape Continual RL | 859.1 | 56.9% | 41-0-31 |
+| 6 | `Qwen3.5-4B Vision VLM` | Zero-Shot Multimodal VLM Staff | 835.7 | 52.5% | 21-0-19 |
+| 7 | `Replay PPO` | Neural Continual RL (Replay) | 828.3 | 52.8% | 38-0-34 |
+| 8 | `Naive PPO` | Sequential PPO Baseline | 818.0 | 51.4% | 37-0-35 |
+| 9 | `EWC + KL PPO` | Neural Continual RL (EWC) | 732.5 | 40.3% | 29-0-43 |
+| 10 | `Doctrine-FiLM PPO (League)` | Cold-Start Self-Play League | 709.6 | 37.5% | 27-0-45 |
+| 11 | `RandomBot` | Uniform Legal Random | -390.4 | 0.0% | 0-0-72 |
+
+**Key takeaway:** Hierarchical **`Qwen3-4B GRPO (Base-KL)`** emerges as the **#1 learned commander overall (`968.1 Elo`, `70.0%` WR)** — outperforming its own underlying `Doctrine-FiLM PPO` Corps executor by **+36 Elo**, while `Doctrine-FiLM PPO` leads all pure neural CL baselines by **+73 to +200 Elo**. Cold-start self-play league (`709.6 Elo`) confirms that injecting weak early snapshots (`upd 15`) dilutes tactical signal relative to warm-start self-play.
+
+![Round-Robin Bradley-Terry Elo Leaderboard](docs/figures/elo_leaderboard.png)
 
 ## Quickstart
 

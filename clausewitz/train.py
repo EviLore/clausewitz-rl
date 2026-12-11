@@ -20,7 +20,13 @@ from clausewitz.cl.metrics import compute_cl_metrics
 from clausewitz.doctrine import THEATER_ORDER
 from clausewitz.maps import BOARD_SHAPE_ORDER, DEFAULT_BOARD_SHAPE
 from clausewitz.rl.models import HexPolicyNet
-from clausewitz.rl.ppo import PPOConfig, collect_rollout, evaluate_on_theater, ppo_update
+from clausewitz.rl.ppo import (
+    FrozenPolicyOpponent,
+    PPOConfig,
+    collect_rollout,
+    evaluate_on_theater,
+    ppo_update,
+)
 
 
 def get_device(requested: str = "auto") -> torch.device:
@@ -49,6 +55,8 @@ def run_continual_experiment(
     opponent: str = "tactical",
     board_shape: str = DEFAULT_BOARD_SHAPE,
     output_dir: Path = Path("results"),
+    save_suffix: str = "",
+    league_self_play_prob: float = 0.50,
 ) -> dict:
     """Train sequentially across all 4 theaters and log the 4x4 continual learning matrix."""
     if method not in CL_METHODS:
@@ -84,11 +92,12 @@ def run_continual_experiment(
     win_matrix = np.zeros((T, T), dtype=np.float64)
 
     # Zero-shot untrained baseline for Forward Transfer (FWT)
-    print(f"\n=== clausewitz-rl | method={method} | device={device} | num_envs={num_envs} | seed={seed} ===")
+    eval_opponent = "random" if opponent == "random" else "tactical"
+    print(f"\n=== clausewitz-rl | method={method} | opp={opponent} | shape={board_shape} | device={device} | num_envs={num_envs} | seed={seed} ===")
     untrained = np.zeros(T, dtype=np.float64)
     for j, th in enumerate(theaters):
         ev = evaluate_on_theater(
-            model, th, n_games=eval_games, device=device, seed=seed + 900 + j, opponent_kind=opponent, board_shape=board_shape
+            model, th, n_games=eval_games, device=device, seed=seed + 900 + j, opponent_kind=eval_opponent, board_shape=board_shape
         )
         untrained[j] = ev["win_rate"]
     print(f"Untrained win rates: {dict(zip(theaters, [round(float(x), 3) for x in untrained]))}")
@@ -96,6 +105,7 @@ def run_continual_experiment(
     history: list[dict] = []
     plasticity_log: list[dict] = []
     prior_theaters: list[str] = []
+    league_pool: list[object] = []
     global_update = 0
     t0 = time.time()
 
@@ -103,7 +113,7 @@ def run_continual_experiment(
         if stage_idx > 0 and (cl_cfg.shrink_factor < 1.0 or cl_cfg.perturb_scale > 0.0):
             apply_shrink_and_perturb(model, shrink=cl_cfg.shrink_factor, perturb=cl_cfg.perturb_scale)
 
-        print(f"\n[Stage {stage_idx + 1}/{T}] Theater: {theater}")
+        print(f"\n[Stage {stage_idx + 1}/{T}] Theater: {theater} (league_pool={len(league_pool)})")
         last_batch = None
         for u in range(1, updates_per_theater + 1):
             global_update += 1
@@ -121,6 +131,8 @@ def run_continual_experiment(
                 opponent_kind=opponent,
                 num_envs=ppo_cfg.num_envs,
                 board_shape=board_shape,
+                league_pool=league_pool,
+                league_self_play_prob=league_self_play_prob,
             )
             stats = ppo_update(
                 model=model,
@@ -132,6 +144,10 @@ def run_continual_experiment(
                 kl_anchor=kl_anchor,
                 update_step=global_update,
             )
+            if opponent == "league" and u % 15 == 0:
+                league_pool.append(FrozenPolicyOpponent(model, device=device, deterministic=False))
+                if len(league_pool) > 4:
+                    league_pool.pop(0)
             last_batch = batch
             rec = {
                 "stage": stage_idx,
@@ -169,7 +185,7 @@ def run_continual_experiment(
                 n_games=eval_games,
                 device=device,
                 seed=seed + 1000 * (stage_idx + 1) + j,
-                opponent_kind=opponent,
+                opponent_kind=eval_opponent,
                 board_shape=board_shape,
             )
             win_matrix[stage_idx, j] = ev["win_rate"]
@@ -204,20 +220,21 @@ def run_continual_experiment(
         "elapsed_sec": elapsed,
         "history": history,
     }
-    out_json = output_dir / f"run_{method}_seed{seed}.json"
+    sfx = f"_{save_suffix}" if save_suffix else ""
+    out_json = output_dir / f"run_{method}{sfx}_seed{seed}.json"
     out_json.write_text(json.dumps(report, indent=2))
 
     ckpt_dir = output_dir / "checkpoints"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     torch.save(
         {
-            "method": method,
+            "method": f"{method}{sfx}",
             "d_model": d_model,
             "condition_on_doctrine": cl_cfg.condition_on_doctrine,
             "state_dict": model.state_dict(),
             "cl_metrics": cl_summary,
         },
-        ckpt_dir / f"{method}_seed{seed}.pt",
+        ckpt_dir / f"{method}{sfx}_seed{seed}.pt",
     )
     return report
 
@@ -236,9 +253,11 @@ def main() -> None:
     parser.add_argument("--d-model", type=int, default=96)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", default="auto")
-    parser.add_argument("--opponent", choices=["tactical", "random"], default="tactical")
+    parser.add_argument("--opponent", choices=["tactical", "random", "league"], default="tactical")
     parser.add_argument("--board-shape", choices=[*BOARD_SHAPE_ORDER, "random"], default=DEFAULT_BOARD_SHAPE)
     parser.add_argument("--output-dir", type=Path, default=Path("results"))
+    parser.add_argument("--save-suffix", default="", help="Optional suffix appended to run JSON and checkpoint names (e.g. 'league')")
+    parser.add_argument("--league-self-play-prob", type=float, default=0.50)
     args = parser.parse_args()
 
     run_continual_experiment(
@@ -257,6 +276,8 @@ def main() -> None:
         opponent=args.opponent,
         board_shape=args.board_shape,
         output_dir=args.output_dir,
+        save_suffix=args.save_suffix,
+        league_self_play_prob=args.league_self_play_prob,
     )
 
 

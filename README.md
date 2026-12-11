@@ -53,17 +53,41 @@ All 5 methods trained sequentially (`schwerpunkt` → `kleinkrieg` → `nebel_ve
 ![Continual RL Metrics Comparison](docs/figures/cl_metrics_comparison.png)
 ![Sequential Learning and Neural Plasticity](docs/figures/plasticity_and_learning.png)
 
-### Open-Weight LLM General Staff (`Qwen3-1.7B-4bit`, MLX LoRA-GRPO, Randomized 10 Battle Sites)
+### Open-Weight LLM General Staff (`Qwen3-1.7B` vs. `Qwen3-4B`, MLX LoRA-GRPO, 10 Battle Sites)
 
-Zero-shot spatial generalization of `doctrine_conditioned_ppo` (trained only on 12×12 *Austerlitz*) drops from **`0.600`** to **`0.395` mean** across all 10 battle sites (`0.150` on *Aspern-Essling* Twin Bridges). Pairing it with a once-per-turn **`Qwen3-1.7B-4bit` General Staff** post-trained via Apple Silicon MLX LoRA-GRPO (`8` steps/campaign × `G=4` rollouts across randomized battle sites, untrained Staff baseline `0.250`):
+Zero-shot spatial generalization of `doctrine_conditioned_ppo` (trained only on 12×12 *Austerlitz*) drops from **`0.80` (`Austerlitz`)** to **`0.445` mean** across all 10 battle sites on *Schwerpunkt* (`0.35` on *Aspern-Essling*, `0.25` on *Berezina*). Training multi-shape (`--board-shape random`) reaches **`0.500` final avg WR** across all 4 campaigns with only `0.017` forgetting (`0.65` on *Kulminationspunkt*), though fixed 60-update budgets trade single-campaign density for cross-campaign breadth:
 
-| LLM Continual RL Method | Final Avg WR (10 Sites) | Immediate WR | BWT | Mean Forgetting | Forward Transfer |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `naive_grpo` | **0.458** | 0.417 | **+0.056** | 0.167 | **+0.167** |
-| `replay_grpo` | 0.375 | **0.458** | -0.111 | 0.167 | +0.111 |
-| `kl_anchored_grpo` | 0.375 | **0.458** | -0.111 | **0.111** | **+0.167** |
+![Spatial Generalization Across 10 Historical Battle Sites](docs/figures/spatial_generalization_10sites.png)
+
+Pairing the Corps executor with a once-per-turn **Qwen3 General Staff** post-trained via Apple Silicon **MLX LoRA-GRPO** (`8` steps/campaign × `G=4` rollouts across randomized 10 battle sites) reveals a clear scale-dependent **RL plasticity vs. alignment-tax** trade-off:
+- **`Qwen3-1.7B-4bit`** starts weak zero-shot (**`0.250`**) and surges **+20.8% (`0.250 → 0.458`)** under online LoRA-GRPO.
+- **`Qwen3-4B-4bit`** already hits **`0.500` zero-shot** (`0.67 / 0.33 / 0.67 / 0.33`) out of the box; aggressive short-horizon GRPO (`lr=2e-5`) erodes general transfer (`0.500 → 0.333`) even with strict format gating (`~98%+` valid orders), while `kl_anchored_grpo` raises immediate mastery over `naive_grpo` (`0.417` vs. `0.292`, peaking at `0.83` on *Kulminationspunkt* and `0.67` on *Kleinkrieg*).
+
+| Open-Weight Model & Method | Zero-Shot WR | Final Avg WR (10 Sites) | Immediate WR | BWT | Mean Forgetting | Forward Transfer |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Qwen3-1.7B-4bit` (`naive_grpo`) | 0.250 | **0.458** | 0.417 | **+0.056** | 0.167 | **+0.167** |
+| `Qwen3-1.7B-4bit` (`replay_grpo`) | 0.250 | 0.375 | **0.458** | -0.111 | 0.167 | +0.111 |
+| `Qwen3-1.7B-4bit` (`kl_anchored_grpo`) | 0.250 | 0.375 | **0.458** | -0.111 | **0.111** | **+0.167** |
+| `Qwen3-4B-4bit` (`zero-shot base`) | **0.500** | **0.500** | — | — | — | — |
+| `Qwen3-4B-4bit` (`naive_grpo`, gated) | 0.500 | 0.333 | 0.292 | +0.056 | 0.167 | -0.278 |
+| `Qwen3-4B-4bit` (`kl_anchored_grpo`, gated) | 0.500 | 0.333 | 0.417 | -0.111 | 0.278 | -0.278 |
 
 ![Qwen3-1.7B MLX LoRA-GRPO Continual RL](docs/figures/llm_grpo_comparison.png)
+![Qwen3-4B MLX LoRA-GRPO Continual RL](docs/figures/qwen3_4b_grpo_comparison.png)
+
+### Vision-Language Ablation (`Qwen3.5-4B-MLX-4bit` via `mlx-vlm`)
+
+Comparing **Text-Only Briefing** vs. **Rendered Fog-of-War Tactical Map PNG + Text** on the exact same `Qwen3.5-4B-MLX-4bit` weights (`6` balanced games/site on *Schwerpunkt*, `100%` valid orders):
+
+| Battle Site Topology | Text-Only WR | Vision (Hex Map) + Text WR | Delta |
+| :--- | :---: | :---: | :---: |
+| *Aspern-Essling* (Danube Twin Bridges) | 0.333 | **0.500** | **+0.167** |
+| *Friedland* (Alle River Hourglass) | 0.000 | **0.333** | **+0.333** |
+| *Berezina* (Single Central Causeway) | **0.500** | 0.167 | -0.333 |
+| *Jena-Auerstedt* (Twin Valleys Escarpment) | 0.167 | **0.500** | **+0.333** |
+| **4-Site Mean** | **0.250** | **0.375** | **+0.125 (+50% rel.)** |
+
+![Qwen3.5-4B Vision vs Text-Only Ablation](docs/figures/vision_ablation.png)
 
 ## Quickstart
 

@@ -211,12 +211,21 @@ class MLXVLMStaffBackend:
 
         images = [str(image_path)] if (self.use_vision and image_path is not None) else []
         prompt_text = f"{system_prompt}\n\n{user_prompt}"
-        formatted = apply_chat_template(
-            self.processor,
-            self.config,
-            prompt_text,
-            num_images=len(images),
-        )
+        try:
+            formatted = apply_chat_template(
+                self.processor,
+                self.config,
+                prompt_text,
+                num_images=len(images),
+                enable_thinking=False,
+            )
+        except TypeError:
+            formatted = apply_chat_template(
+                self.processor,
+                self.config,
+                prompt_text,
+                num_images=len(images),
+            )
         out = generate(
             self.model,
             self.processor,
@@ -370,7 +379,56 @@ def run_vision_ablation(
     out_json = output_dir / "vision_ablation.json"
     out_json.write_text(json.dumps(results, indent=2))
     print(f"\nSaved vision ablation report to {out_json}")
+    fig_path = plot_vision_ablation(results, output_dir / "vision_ablation.png")
+    print(f"Wrote vision ablation figure to {fig_path}")
     return results
+
+
+def plot_vision_ablation(results: dict, out_path: Path) -> Path:
+    """Plot Text-Only vs. Vision+Text win rates per choke-point battle site."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.rcParams.update({
+        "figure.facecolor": "#0f172a",
+        "axes.facecolor": "#1e293b",
+        "axes.edgecolor": "#475569",
+        "axes.labelcolor": "#e2e8f0",
+        "text.color": "#e2e8f0",
+        "xtick.color": "#cbd5e1",
+        "ytick.color": "#cbd5e1",
+        "grid.color": "#334155",
+        "font.size": 10,
+    })
+
+    sites = results["sites"]
+    txt_wrs = [results["modes"]["text_only"]["per_site"][s]["win_rate"] for s in sites]
+    vis_wrs = [results["modes"]["vision_plus_text"]["per_site"][s]["win_rate"] for s in sites]
+    labels = [BOARD_SHAPES[s].name.split("(")[0].strip() if s in BOARD_SHAPES else s for s in sites] + ["Mean"]
+    txt_wrs.append(results["modes"]["text_only"]["mean_win_rate"])
+    vis_wrs.append(results["modes"]["vision_plus_text"]["mean_win_rate"])
+
+    x = np.arange(len(labels))
+    w = 0.36
+    fig, ax = plt.subplots(figsize=(9.5, 4.4))
+    b1 = ax.bar(x - w / 2, txt_wrs, w, label="Text-Only Briefing", color="#38bdf8")
+    b2 = ax.bar(x + w / 2, vis_wrs, w, label="Vision (Rendered Hex Map) + Text", color="#10b981")
+    for bars in (b1, b2):
+        for bar in bars:
+            h = bar.get_height()
+            ax.text(bar.get_x() + bar.get_width() / 2, h + 0.02, f"{h:.2f}", ha="center", va="bottom", fontsize=9, fontweight="bold")
+    ax.set_ylim(0.0, 1.08)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels)
+    ax.set_ylabel("Win Rate vs. TacticalBot")
+    ax.set_title(f"clausewitz-rl — Vision Ablation on {Path(results['model_id']).name} ({results['theater']})", fontsize=12, fontweight="bold")
+    ax.grid(axis="y", linestyle="--", alpha=0.4)
+    ax.legend(frameon=False, loc="upper right")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=180, bbox_inches="tight", facecolor=fig.get_facecolor())
+    plt.close(fig)
+    return out_path
 
 
 def main() -> None:

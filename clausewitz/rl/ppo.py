@@ -15,25 +15,28 @@ from clausewitz.cl.methods import (
     PolicyKLAnchor,
     reset_dormant_ffn_neurons,
 )
-from clausewitz.game import WargameEnv
-from clausewitz.obs import encode_observation, from_canonical_action
+from clausewitz.doctrine import DOCTRINE_DIM
+from clausewitz.game import N_ACTIONS, WargameEnv
+from clausewitz.hexgrid import COLS, ROWS
+from clausewitz.obs import GLOBAL_DIM, OBS_CHANNELS, encode_observation, from_canonical_action
 from clausewitz.opponents import RandomBot, TacticalBot
 from clausewitz.rl.models import HexPolicyNet
 
 
 @dataclass
 class PPOConfig:
-    rollout_steps: int = 1024
+    rollout_steps: int = 2048
+    num_envs: int = 32
     gamma: float = 0.99
     gae_lambda: float = 0.95
     clip_eps: float = 0.20
     vf_coef: float = 0.50
-    ent_coef: float = 0.015
-    lr: float = 3e-4
+    ent_coef: float = 0.010
+    lr: float = 5e-4
     max_grad_norm: float = 0.5
     ppo_epochs: int = 4
-    minibatch_size: int = 128
-    shaping_coef: float = 0.25
+    minibatch_size: int = 256
+    shaping_coef: float = 1.00
 
 
 @dataclass
@@ -64,115 +67,152 @@ def collect_rollout(
     device: torch.device,
     rng: np.random.Generator,
     opponent_kind: str = "tactical",
+    num_envs: int = 32,
 ) -> RolloutBatch:
-    """Collect ``rollout_steps`` agent decisions in canonical perspective with potential shaping."""
+    """Collect ``rollout_steps`` canonical agent decisions across ``num_envs`` batched environments."""
     model.eval()
-    grids_l, globals_l, doctrines_l, masks_l = [], [], [], []
-    actions_l, logp_l, values_l, rewards_l, dones_l = [], [], [], [], []
+    n_envs = max(1, min(int(num_envs), int(rollout_steps)))
+    steps_per_env = (rollout_steps + n_envs - 1) // n_envs
 
-    def _new_episode() -> tuple[WargameEnv, int, object]:
-        if prior_theaters and replay_prob > 0.0 and float(rng.random()) < replay_prob:
-            th = prior_theaters[int(rng.integers(len(prior_theaters)))]
-        else:
-            th = theater
-        env = WargameEnv(doctrine=th, seed=int(rng.integers(1 << 30)))
-        agent_side = int(rng.integers(2))
-        if opponent_kind == "random":
-            opp = RandomBot(seed=int(rng.integers(1 << 30)))
-        else:
-            opp = TacticalBot(aggression=1.0, noise=0.20, seed=int(rng.integers(1 << 30)))
-        return env, agent_side, opp
+    grids_buf = np.empty((steps_per_env, n_envs, OBS_CHANNELS, ROWS, COLS), dtype=np.float32)
+    globals_buf = np.empty((steps_per_env, n_envs, GLOBAL_DIM), dtype=np.float32)
+    doctrines_buf = np.empty((steps_per_env, n_envs, DOCTRINE_DIM), dtype=np.float32)
+    masks_buf = np.empty((steps_per_env, n_envs, N_ACTIONS), dtype=bool)
+    actions_buf = np.empty((steps_per_env, n_envs), dtype=np.int64)
+    logp_buf = np.empty((steps_per_env, n_envs), dtype=np.float32)
+    values_buf = np.empty((steps_per_env, n_envs), dtype=np.float32)
+    rewards_buf = np.empty((steps_per_env, n_envs), dtype=np.float32)
+    dones_buf = np.empty((steps_per_env, n_envs), dtype=np.float32)
 
-    env, agent_side, opp = _new_episode()
-    wins = 0.0
-    episodes = 0
-    ep_returns = []
-    cur_ep_ret = 0.0
-
-    def _play_opponent_turns() -> None:
+    def _play_opponent_turns(env: WargameEnv, agent_side: int, opp: object) -> None:
         while not env.done and env.current_player != agent_side:
             env.step(opp.act(env))
 
-    _play_opponent_turns()
-    prev_pot = env.potential(agent_side)
+    def _new_episode() -> tuple[WargameEnv, int, object, float]:
+        while True:
+            if prior_theaters and replay_prob > 0.0 and float(rng.random()) < replay_prob:
+                th = prior_theaters[int(rng.integers(len(prior_theaters)))]
+            else:
+                th = theater
+            env = WargameEnv(doctrine=th, seed=int(rng.integers(1 << 30)))
+            agent_side = int(rng.integers(2))
+            if opponent_kind == "random":
+                opp: object = RandomBot(seed=int(rng.integers(1 << 30)))
+            else:
+                opp = TacticalBot(aggression=1.0, noise=0.20, seed=int(rng.integers(1 << 30)))
+            _play_opponent_turns(env, agent_side, opp)
+            if not env.done:
+                return env, agent_side, opp, env.potential(agent_side)
 
-    for _ in range(rollout_steps):
-        if env.done:
-            env, agent_side, opp = _new_episode()
-            _play_opponent_turns()
-            prev_pot = env.potential(agent_side)
-            cur_ep_ret = 0.0
+    envs: list[WargameEnv] = []
+    agent_sides: list[int] = []
+    opps: list[object] = []
+    prev_pots = np.zeros(n_envs, dtype=np.float32)
+    cur_ep_rets = np.zeros(n_envs, dtype=np.float32)
+    for _ in range(n_envs):
+        e, s, o, pot = _new_episode()
+        envs.append(e)
+        agent_sides.append(s)
+        opps.append(o)
+        prev_pots[len(envs) - 1] = pot
 
-        obs = encode_observation(env, player=agent_side)
-        g_t = torch.from_numpy(obs.grid).unsqueeze(0).to(device)
-        gv_t = torch.from_numpy(obs.globals).unsqueeze(0).to(device)
-        d_t = torch.from_numpy(obs.doctrine).unsqueeze(0).to(device)
-        m_t = torch.from_numpy(obs.action_mask).unsqueeze(0).to(device)
+    wins = 0.0
+    episodes = 0
+    ep_returns: list[float] = []
+
+    for t in range(steps_per_env):
+        for i in range(n_envs):
+            if envs[i].done:
+                envs[i], agent_sides[i], opps[i], prev_pots[i] = _new_episode()
+                cur_ep_rets[i] = 0.0
+            obs = encode_observation(envs[i], player=agent_sides[i])
+            grids_buf[t, i] = obs.grid
+            globals_buf[t, i] = obs.globals
+            doctrines_buf[t, i] = obs.doctrine
+            masks_buf[t, i] = obs.action_mask
+
+        g_t = torch.from_numpy(grids_buf[t]).to(device)
+        gv_t = torch.from_numpy(globals_buf[t]).to(device)
+        d_t = torch.from_numpy(doctrines_buf[t]).to(device)
+        m_t = torch.from_numpy(masks_buf[t]).to(device)
 
         act_c, lp_t, val_t = model.act(g_t, gv_t, m_t, d_t, deterministic=False)
-        abs_action = from_canonical_action(int(act_c.item()), agent_side)
+        act_np = act_c.cpu().numpy()
+        lp_np = lp_t.cpu().numpy()
+        val_np = val_t.cpu().numpy()
 
-        env.step(abs_action)
-        _play_opponent_turns()
+        actions_buf[t] = act_np
+        logp_buf[t] = lp_np
+        values_buf[t] = val_np
 
-        cur_pot = env.potential(agent_side)
-        reward = shaping_coef * (cur_pot - prev_pot)
-        prev_pot = cur_pot
-        done = env.done
-        if done:
-            out = env.outcome(agent_side)
-            reward += out
-            wins += 1.0 if out > 0 else (0.5 if out == 0 else 0.0)
-            episodes += 1
-            ep_returns.append(cur_ep_ret + reward)
-            cur_ep_ret = 0.0
-        else:
-            cur_ep_ret += reward
+        for i in range(n_envs):
+            env = envs[i]
+            side = agent_sides[i]
+            abs_action = from_canonical_action(int(act_np[i]), side)
+            env.step(abs_action)
+            _play_opponent_turns(env, side, opps[i])
 
-        grids_l.append(obs.grid)
-        globals_l.append(obs.globals)
-        doctrines_l.append(obs.doctrine)
-        masks_l.append(obs.action_mask)
-        actions_l.append(int(act_c.item()))
-        logp_l.append(float(lp_t.item()))
-        values_l.append(float(val_t.item()))
-        rewards_l.append(float(reward))
-        dones_l.append(1.0 if done else 0.0)
+            cur_pot = env.potential(side)
+            reward = shaping_coef * (cur_pot - float(prev_pots[i]))
+            prev_pots[i] = cur_pot
+            done = env.done
+            if done:
+                out = env.outcome(side)
+                reward += out
+                wins += 1.0 if out > 0 else (0.5 if out == 0 else 0.0)
+                episodes += 1
+                ep_returns.append(float(cur_ep_rets[i]) + reward)
+                cur_ep_rets[i] = 0.0
+            else:
+                cur_ep_rets[i] += reward
 
-    # Bootstrap final non-terminal state value
-    if not env.done:
-        obs = encode_observation(env, player=agent_side)
+            rewards_buf[t, i] = reward
+            dones_buf[t, i] = 1.0 if done else 0.0
+
+    # Batched bootstrap for final non-terminal environment states
+    next_vals = np.zeros(n_envs, dtype=np.float32)
+    alive_idx = [i for i in range(n_envs) if not envs[i].done]
+    if alive_idx:
+        b_g = np.empty((len(alive_idx), OBS_CHANNELS, ROWS, COLS), dtype=np.float32)
+        b_gv = np.empty((len(alive_idx), GLOBAL_DIM), dtype=np.float32)
+        b_d = np.empty((len(alive_idx), DOCTRINE_DIM), dtype=np.float32)
+        b_m = np.empty((len(alive_idx), N_ACTIONS), dtype=bool)
+        for k, i in enumerate(alive_idx):
+            obs = encode_observation(envs[i], player=agent_sides[i])
+            b_g[k] = obs.grid
+            b_gv[k] = obs.globals
+            b_d[k] = obs.doctrine
+            b_m[k] = obs.action_mask
         _, _, next_v_t = model.act(
-            torch.from_numpy(obs.grid).unsqueeze(0).to(device),
-            torch.from_numpy(obs.globals).unsqueeze(0).to(device),
-            torch.from_numpy(obs.action_mask).unsqueeze(0).to(device),
-            torch.from_numpy(obs.doctrine).unsqueeze(0).to(device),
+            torch.from_numpy(b_g).to(device),
+            torch.from_numpy(b_gv).to(device),
+            torch.from_numpy(b_m).to(device),
+            torch.from_numpy(b_d).to(device),
         )
-        next_val = float(next_v_t.item())
-    else:
-        next_val = 0.0
+        next_vals[alive_idx] = next_v_t.cpu().numpy()
 
-    # Generalized Advantage Estimation (GAE)
-    T = len(rewards_l)
-    advantages = np.zeros(T, dtype=np.float32)
-    last_gae = 0.0
-    for t in reversed(range(T)):
-        non_term = 1.0 - dones_l[t]
-        next_v = next_val if t == T - 1 else values_l[t + 1]
-        delta = rewards_l[t] + gamma * next_v * non_term - values_l[t]
+    # Vectorized per-environment Generalized Advantage Estimation (GAE)
+    advantages = np.zeros((steps_per_env, n_envs), dtype=np.float32)
+    last_gae = np.zeros(n_envs, dtype=np.float32)
+    for t in reversed(range(steps_per_env)):
+        non_term = 1.0 - dones_buf[t]
+        next_v = next_vals if t == steps_per_env - 1 else values_buf[t + 1]
+        delta = rewards_buf[t] + gamma * next_v * non_term - values_buf[t]
         last_gae = delta + gamma * gae_lambda * non_term * last_gae
         advantages[t] = last_gae
-    returns = advantages + np.asarray(values_l, dtype=np.float32)
+    returns = advantages + values_buf
 
+    total = steps_per_env * n_envs
+    keep = rollout_steps
     return RolloutBatch(
-        grids=torch.from_numpy(np.stack(grids_l)).to(device),
-        globals_v=torch.from_numpy(np.stack(globals_l)).to(device),
-        doctrines=torch.from_numpy(np.stack(doctrines_l)).to(device),
-        masks=torch.from_numpy(np.stack(masks_l)).to(device),
-        actions=torch.tensor(actions_l, dtype=torch.long, device=device),
-        old_log_probs=torch.tensor(logp_l, dtype=torch.float32, device=device),
-        advantages=torch.from_numpy(advantages).to(device),
-        returns=torch.from_numpy(returns).to(device),
+        grids=torch.from_numpy(grids_buf.reshape(total, OBS_CHANNELS, ROWS, COLS)[:keep]).to(device),
+        globals_v=torch.from_numpy(globals_buf.reshape(total, GLOBAL_DIM)[:keep]).to(device),
+        doctrines=torch.from_numpy(doctrines_buf.reshape(total, DOCTRINE_DIM)[:keep]).to(device),
+        masks=torch.from_numpy(masks_buf.reshape(total, N_ACTIONS)[:keep]).to(device),
+        actions=torch.from_numpy(actions_buf.reshape(total)[:keep]).to(device),
+        old_log_probs=torch.from_numpy(logp_buf.reshape(total)[:keep]).to(device),
+        advantages=torch.from_numpy(advantages.reshape(total)[:keep]).to(device),
+        returns=torch.from_numpy(returns.reshape(total)[:keep]).to(device),
         episodes_completed=episodes,
         win_rate=wins / max(episodes, 1),
         mean_return=float(np.mean(ep_returns)) if ep_returns else 0.0,
@@ -275,51 +315,91 @@ def evaluate_on_theater(
     device: torch.device = torch.device("cpu"),
     seed: int = 0,
     opponent_kind: str = "tactical",
+    eval_batch_size: int = 32,
 ) -> dict[str, float]:
-    """Evaluate a policy on a theater across balanced P0/P1 sides against a fixed opponent."""
+    """Evaluate a policy on a theater across balanced P0/P1 sides using batched inference."""
     model.eval()
     rng = np.random.default_rng(seed)
     score_sum = 0.0
     wins = 0
     draws = 0
     losses = 0
-    sample_grids, sample_globals, sample_doctrines = [], [], []
+    sample_grids: list[np.ndarray] = []
+    sample_globals: list[np.ndarray] = []
+    sample_doctrines: list[np.ndarray] = []
 
-    for g_idx in range(n_games):
-        env = WargameEnv(doctrine=theater, seed=int(rng.integers(1 << 30)))
-        agent_side = g_idx % 2
-        opp = (
-            RandomBot(seed=int(rng.integers(1 << 30)))
-            if opponent_kind == "random"
-            else TacticalBot(aggression=1.0, noise=0.10, seed=int(rng.integers(1 << 30)))
-        )
-        while not env.done:
-            if env.current_player == agent_side:
-                obs = encode_observation(env, player=agent_side)
+    batch_sz = max(1, min(int(eval_batch_size), max(n_games, 1)))
+    for chunk_start in range(0, n_games, batch_sz):
+        chunk_end = min(chunk_start + batch_sz, n_games)
+        envs: list[WargameEnv] = []
+        agent_sides: list[int] = []
+        opps: list[object] = []
+        for g_idx in range(chunk_start, chunk_end):
+            envs.append(WargameEnv(doctrine=theater, seed=int(rng.integers(1 << 30))))
+            agent_sides.append(g_idx % 2)
+            opps.append(
+                RandomBot(seed=int(rng.integers(1 << 30)))
+                if opponent_kind == "random"
+                else TacticalBot(aggression=1.0, noise=0.10, seed=int(rng.integers(1 << 30)))
+            )
+
+        active = list(range(len(envs)))
+        while active:
+            # Advance opponent turns first
+            next_active: list[int] = []
+            for i in active:
+                env = envs[i]
+                side = agent_sides[i]
+                opp = opps[i]
+                while not env.done and env.current_player != side:
+                    env.step(opp.act(env))
+                if not env.done:
+                    next_active.append(i)
+            active = next_active
+            if not active:
+                break
+
+            k_n = len(active)
+            b_g = np.empty((k_n, OBS_CHANNELS, ROWS, COLS), dtype=np.float32)
+            b_gv = np.empty((k_n, GLOBAL_DIM), dtype=np.float32)
+            b_d = np.empty((k_n, DOCTRINE_DIM), dtype=np.float32)
+            b_m = np.empty((k_n, N_ACTIONS), dtype=bool)
+            for k, i in enumerate(active):
+                obs = encode_observation(envs[i], player=agent_sides[i])
+                b_g[k] = obs.grid
+                b_gv[k] = obs.globals
+                b_d[k] = obs.doctrine
+                b_m[k] = obs.action_mask
                 if len(sample_grids) < 128:
                     sample_grids.append(obs.grid)
                     sample_globals.append(obs.globals)
                     sample_doctrines.append(obs.doctrine)
-                act_c, _, _ = model.act(
-                    torch.from_numpy(obs.grid).unsqueeze(0).to(device),
-                    torch.from_numpy(obs.globals).unsqueeze(0).to(device),
-                    torch.from_numpy(obs.action_mask).unsqueeze(0).to(device),
-                    torch.from_numpy(obs.doctrine).unsqueeze(0).to(device),
-                    deterministic=False,
-                )
-                env.step(from_canonical_action(int(act_c.item()), agent_side))
-            else:
-                env.step(opp.act(env))
 
-        out = env.outcome(agent_side)
-        if out > 0:
-            wins += 1
-            score_sum += 1.0
-        elif out == 0:
-            draws += 1
-            score_sum += 0.5
-        else:
-            losses += 1
+            act_c, _, _ = model.act(
+                torch.from_numpy(b_g).to(device),
+                torch.from_numpy(b_gv).to(device),
+                torch.from_numpy(b_m).to(device),
+                torch.from_numpy(b_d).to(device),
+                deterministic=False,
+            )
+            act_np = act_c.cpu().numpy()
+            still_active: list[int] = []
+            for k, i in enumerate(active):
+                envs[i].step(from_canonical_action(int(act_np[k]), agent_sides[i]))
+                if not envs[i].done:
+                    still_active.append(i)
+            active = still_active
+
+        for env, side in zip(envs, agent_sides):
+            out = env.outcome(side)
+            if out > 0:
+                wins += 1
+                score_sum += 1.0
+            elif out == 0:
+                draws += 1
+                score_sum += 0.5
+            else:
+                losses += 1
 
     plasticity = {}
     if sample_grids:

@@ -35,6 +35,9 @@ from clausewitz.hexgrid import COLS, N_HEX, ROWS, rotate_180
 OBS_CHANNELS = 31
 GLOBAL_DIM = 11 + N_UNIT_TYPES
 
+_PERM_P0 = np.arange(N_HEX, dtype=np.int64)
+_PERM_P1 = np.arange(N_HEX - 1, -1, -1, dtype=np.int64)
+
 
 @dataclass(frozen=True)
 class CanonicalObs:
@@ -64,7 +67,7 @@ def encode_observation(env: WargameEnv, player: int | None = None) -> CanonicalO
     other = 1 - p
     flat = np.zeros((OBS_CHANNELS, N_HEX), dtype=np.float32)
 
-    perm = np.arange(N_HEX, dtype=np.int64) if p == 0 else np.arange(N_HEX - 1, -1, -1, dtype=np.int64)
+    perm = _PERM_P0 if p == 0 else _PERM_P1
 
     terrain_c = env.terrain[perm]
     for t in range(N_TERRAIN):

@@ -146,7 +146,8 @@
           <div class="sec-lbl">Campaign Briefing (On War)</div>
           <div id="th-name" style="font-weight: 700; font-size: 13.5px; margin-bottom: 3px">—</div>
           <div id="th-desc" style="font-size: 11.5px; color: var(--muted); line-height: 1.4">—</div>
-          <div id="th-params" style="font-family: var(--mono); font-size: 10px; color: var(--amber); margin-top: 6px">—</div>
+          <div id="th-matchup" style="font-family: var(--mono); font-size: 10.5px; color: var(--text); margin-top: 6px">—</div>
+          <div id="th-params" style="font-family: var(--mono); font-size: 10px; color: var(--amber); margin-top: 4px">—</div>
         </div>
 
         <div class="card">
@@ -477,6 +478,10 @@
         const r = replays[idx];
         document.getElementById('th-name').textContent = r.name;
         document.getElementById('th-desc').textContent = r.description;
+        const p0 = r.p0_label || 'TacticalBot';
+        const p1 = r.p1_label || 'TacticalBot';
+        document.getElementById('th-matchup').innerHTML =
+          `<span style="color: var(--blue)">BLUE: ${p0}</span> <span style="color: var(--dim)">vs.</span> <span style="color: var(--red)">RED: ${p1}</span>`;
         document.getElementById('th-params').textContent = `Base Friction: ${Math.round(r.friction_prob * 100)}% · Culmination Dist: ${r.culmination_dist} hex`;
         render();
       }

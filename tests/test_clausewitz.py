@@ -250,6 +250,51 @@ def test_ppo_update_and_all_cl_mechanisms():
     assert 0.0 <= ev["win_rate"] <= 1.0
 
 
+def test_vectorized_rollout_eval_and_kl_cache():
+    torch.manual_seed(7)
+    rng = np.random.default_rng(7)
+    device = torch.device("cpu")
+    net = HexPolicyNet(d_model=32, n_transformer_layers=1, n_heads=4, condition_on_doctrine=True)
+
+    # Non-divisible rollout_steps with num_envs > 1 should return exact length and finite GAE
+    batch = collect_rollout(
+        model=net,
+        theater="kleinkrieg",
+        prior_theaters=["schwerpunkt"],
+        replay_prob=0.25,
+        rollout_steps=50,
+        gamma=0.99,
+        gae_lambda=0.95,
+        shaping_coef=0.25,
+        device=device,
+        rng=rng,
+        opponent_kind="random",
+        num_envs=8,
+    )
+    assert batch.grids.shape == (50, OBS_CHANNELS, 12, 12)
+    assert batch.actions.shape == (50,)
+    assert torch.isfinite(batch.advantages).all()
+    assert torch.isfinite(batch.returns).all()
+
+    # Verify KL anchor device cache refreshes cleanly after recording a second theater
+    kl_anchor = PolicyKLAnchor(max_per_theater=16)
+    kl_anchor.record_theater(net, batch.grids, batch.globals_v, batch.masks, batch.doctrines)
+    kl1 = kl_anchor.kl_loss(net, device=device, batch_size=16)
+    assert torch.isfinite(kl1)
+    assert kl_anchor._dev_grids is not None and kl_anchor._dev_grids.shape[0] == 16
+
+    kl_anchor.record_theater(net, batch.grids, batch.globals_v, batch.masks, batch.doctrines)
+    kl2 = kl_anchor.kl_loss(net, device=device, batch_size=32)
+    assert torch.isfinite(kl2)
+    assert kl_anchor._dev_grids is not None and kl_anchor._dev_grids.shape[0] == 32
+
+    ev = evaluate_on_theater(
+        net, "kleinkrieg", n_games=6, device=device, seed=3, opponent_kind="random", eval_batch_size=4
+    )
+    assert ev["wins"] + ev["draws"] + ev["losses"] == 6
+    assert 0.0 <= ev["win_rate"] <= 1.0
+
+
 def test_cl_metrics_math():
     mat = np.array(
         [
@@ -264,3 +309,59 @@ def test_cl_metrics_math():
     assert m["final_avg_win_rate"] == pytest.approx(0.6875)
     assert m["backward_transfer"] == pytest.approx(-0.2333, abs=1e-4)
     assert m["forward_transfer"] == pytest.approx(0.1833, abs=1e-4)
+
+
+def test_benchmark_aggregation_plotting_and_checkpoint_replay(tmp_path):
+    import json
+    from clausewitz.benchmark import aggregate_reports, generate_figures, load_reports
+    from clausewitz.replay import PolicyAgent, record_match
+
+    # Build two synthetic reports across two methods and verify aggregation + PNG plots
+    for method, boost in (("naive_ppo", 0.0), ("doctrine_conditioned_ppo", 0.2)):
+        for seed in (42, 43):
+            mat = [
+                [0.6 + boost, 0.2, 0.2, 0.1],
+                [0.4 + boost, 0.65 + boost, 0.25, 0.15],
+                [0.35 + boost, 0.5 + boost, 0.7 + boost, 0.2],
+                [0.3 + boost, 0.45 + boost, 0.6 + boost, 0.7 + boost],
+            ]
+            rep = {
+                "method": method,
+                "seed": seed,
+                "updates_per_theater": 2,
+                "win_matrix": mat,
+                "cl_metrics": compute_cl_metrics(np.asarray(mat), np.array([0.1, 0.1, 0.1, 0.1])),
+                "plasticity": [
+                    {"stage": s, "theater": th, "dormant_neuron_ratio": 0.1 + 0.02 * s, "effective_rank": 12.0 - s}
+                    for s, th in enumerate(THEATER_ORDER)
+                ],
+                "elapsed_sec": 12.3,
+                "history": [{"update": u, "rollout_wr": min(1.0, 0.1 * u)} for u in range(1, 9)],
+            }
+            (tmp_path / f"run_{method}_seed{seed}.json").write_text(json.dumps(rep))
+
+    loaded = load_reports(tmp_path)
+    assert set(loaded) == {"naive_ppo", "doctrine_conditioned_ppo"}
+    summary = aggregate_reports(loaded)
+    assert summary["methods"]["doctrine_conditioned_ppo"]["n_seeds"] == 2
+    figs = generate_figures(loaded, summary, tmp_path / "figures")
+    assert len(figs) == 3
+    for p in figs:
+        assert p.exists() and p.stat().st_size > 1000
+
+    # Save a tiny HexPolicyNet checkpoint and replay it via PolicyAgent
+    net = HexPolicyNet(d_model=32, n_transformer_layers=2, n_heads=4, condition_on_doctrine=True)
+    ckpt_path = tmp_path / "test_ckpt.pt"
+    torch.save(
+        {
+            "method": "doctrine_conditioned_ppo",
+            "d_model": 32,
+            "condition_on_doctrine": True,
+            "state_dict": net.state_dict(),
+        },
+        ckpt_path,
+    )
+    agent = PolicyAgent(ckpt_path, deterministic=True)
+    match = record_match("schwerpunkt", seed=5, max_steps=40, agent0=agent, p0_label=agent.method)
+    assert match["p0_label"] == "doctrine_conditioned_ppo"
+    assert len(match["frames"]) >= 1

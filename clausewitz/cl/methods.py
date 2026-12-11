@@ -131,6 +131,13 @@ class PolicyKLAnchor:
         self.masks: list[torch.Tensor] = []
         self.doctrines: list[torch.Tensor] = []
         self.teacher_logits: list[torch.Tensor] = []
+        self._cached_device: torch.device | None = None
+        self._dev_grids: torch.Tensor | None = None
+        self._dev_globals_v: torch.Tensor | None = None
+        self._dev_masks: torch.Tensor | None = None
+        self._dev_doctrines: torch.Tensor | None = None
+        self._dev_t_probs: torch.Tensor | None = None
+        self._dev_t_logp: torch.Tensor | None = None
 
     @torch.no_grad()
     def record_theater(
@@ -152,27 +159,41 @@ class PolicyKLAnchor:
         self.masks.append(m.cpu())
         self.doctrines.append(d.cpu())
         self.teacher_logits.append(logits.cpu())
+        self._cached_device = None
+
+    def _ensure_device_cache(self, device: torch.device) -> None:
+        if self._cached_device == device and self._dev_grids is not None:
+            return
+        self._dev_grids = torch.cat(self.grids, dim=0).to(device)
+        self._dev_globals_v = torch.cat(self.globals_v, dim=0).to(device)
+        self._dev_masks = torch.cat(self.masks, dim=0).to(device)
+        self._dev_doctrines = torch.cat(self.doctrines, dim=0).to(device)
+        t_logits = torch.cat(self.teacher_logits, dim=0).to(device)
+        self._dev_t_probs = F.softmax(t_logits, dim=-1)
+        self._dev_t_logp = F.log_softmax(t_logits, dim=-1)
+        self._cached_device = device
 
     def kl_loss(self, model: HexPolicyNet, device: torch.device, batch_size: int = 64) -> torch.Tensor:
         if not self.grids:
             return next(model.parameters()).new_zeros(())
-        all_g = torch.cat(self.grids, dim=0)
-        all_gv = torch.cat(self.globals_v, dim=0)
-        all_m = torch.cat(self.masks, dim=0)
-        all_d = torch.cat(self.doctrines, dim=0)
-        all_t = torch.cat(self.teacher_logits, dim=0)
+        self._ensure_device_cache(device)
+        assert self._dev_grids is not None
+        assert self._dev_globals_v is not None
+        assert self._dev_masks is not None
+        assert self._dev_doctrines is not None
+        assert self._dev_t_probs is not None
+        assert self._dev_t_logp is not None
 
-        n = all_g.size(0)
-        idx = torch.randint(0, n, (min(batch_size, n),))
-        g = all_g[idx].to(device)
-        gv = all_gv[idx].to(device)
-        m = all_m[idx].to(device)
-        d = all_d[idx].to(device)
-        t_logits = all_t[idx].to(device)
+        n = self._dev_grids.size(0)
+        idx = torch.randint(0, n, (min(batch_size, n),), device=device)
+        g = self._dev_grids[idx]
+        gv = self._dev_globals_v[idx]
+        m = self._dev_masks[idx]
+        d = self._dev_doctrines[idx]
+        t_probs = self._dev_t_probs[idx]
+        t_logp = self._dev_t_logp[idx]
 
         cur_logits, _, _ = model(g, gv, m, d)
-        t_probs = F.softmax(t_logits, dim=-1)
-        t_logp = F.log_softmax(t_logits, dim=-1)
         c_logp = F.log_softmax(cur_logits, dim=-1)
         # KL(teacher || current) masked over legal actions
         kl = (t_probs * (t_logp - c_logp)).sum(dim=-1).mean()

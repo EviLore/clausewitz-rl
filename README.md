@@ -36,6 +36,22 @@ Continual Reinforcement Learning in a **12×12 Digital *Kriegsspiel* Hex Wargame
   5. `doctrine_conditioned_ppo` — FiLM campaign-briefing conditioning + replay + KL anchor
 - **Metrics:** Full 4×4 Campaign Win-Rate Matrix, **Backward Transfer (BWT)**, **Mean Forgetting**, **Forward Transfer (FWT)**, and per-stage plasticity curves.
 
+## Benchmark Results (Apple M1 Max MPS, 4 Sequential Campaigns vs. `TacticalBot`)
+
+All 5 methods trained sequentially (`schwerpunkt` → `kleinkrieg` → `nebel_vedettes` → `kulminationspunkt`) for `60` PPO updates × `2,048` steps per campaign (`~491k` steps/method, `num_envs=32`, `d_model=96`, `seed=42`, evaluated over 20 balanced games per campaign):
+
+| Method | Final Avg WR | Immediate WR | BWT | Mean Forgetting | Forward Transfer | Dormant (C4) | Eff. Rank (C4) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`doctrine_conditioned_ppo`** | **0.538** | **0.450** | +0.117 | 0.067 | **+0.550** | 31.4% | 61.1 |
+| `naive_ppo` | 0.475 | 0.312 | +0.217 | 0.017 | +0.267 | 43.4% | 61.6 |
+| `replay_ppo` | 0.425 | 0.312 | +0.150 | 0.000 | +0.267 | 39.6% | 47.4 |
+| `cbp_ppo` | 0.412 | 0.388 | +0.033 | 0.100 | +0.300 | 38.0% | 56.6 |
+| `ewc_kl_ppo` | 0.312 | 0.375 | -0.083 | 0.083 | +0.217 | 31.1% | 66.7 |
+
+![4x4 Campaign Win-Rate Matrices](docs/figures/win_rate_matrices.png)
+![Continual RL Metrics Comparison](docs/figures/cl_metrics_comparison.png)
+![Sequential Learning and Neural Plasticity](docs/figures/plasticity_and_learning.png)
+
 ## Quickstart
 
 ```bash
@@ -44,20 +60,28 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/pytest -v
 ```
 
-Record tactical replays and launch the digital *Kriegsspiel* viewer:
+Record tactical replays (bot-vs-bot or from a trained `.pt` checkpoint) and launch the digital *Kriegsspiel* viewer:
 
 ```bash
-.venv/bin/python -m clausewitz.replay
+.venv/bin/python -m clausewitz.replay --checkpoint results/checkpoints/doctrine_conditioned_ppo_seed42.pt
 python3 -m http.server 8767 --directory docs
 ```
 
-Run a sequential 4-campaign Continual RL experiment:
+Run a single sequential 4-campaign Continual RL experiment or the full 5-method benchmark + figure suite (vectorized for Apple Silicon MPS / CUDA):
 
 ```bash
 .venv/bin/python -m clausewitz.train \
   --method doctrine_conditioned_ppo \
-  --updates-per-theater 25 \
-  --rollout-steps 1024 \
+  --updates-per-theater 60 \
+  --rollout-steps 2048 \
+  --num-envs 32 \
+  --eval-games 20
+
+.venv/bin/python -m clausewitz.benchmark \
+  --seeds 42 \
+  --updates-per-theater 60 \
+  --rollout-steps 2048 \
+  --num-envs 32 \
   --eval-games 20
 ```
 

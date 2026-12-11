@@ -34,8 +34,13 @@ def get_device(requested: str = "auto") -> torch.device:
 
 def run_continual_experiment(
     method: str = "naive_ppo",
-    updates_per_theater: int = 20,
-    rollout_steps: int = 1024,
+    updates_per_theater: int = 60,
+    rollout_steps: int = 2048,
+    num_envs: int = 32,
+    minibatch_size: int = 256,
+    lr: float = 5e-4,
+    shaping_coef: float = 1.0,
+    ent_coef: float = 0.01,
     eval_games: int = 20,
     d_model: int = 96,
     seed: int = 42,
@@ -52,7 +57,14 @@ def run_continual_experiment(
     rng = np.random.default_rng(seed)
     device = get_device(device_str)
     cl_cfg = CL_METHODS[method]
-    ppo_cfg = PPOConfig(rollout_steps=rollout_steps)
+    ppo_cfg = PPOConfig(
+        rollout_steps=rollout_steps,
+        num_envs=num_envs,
+        minibatch_size=minibatch_size,
+        lr=lr,
+        shaping_coef=shaping_coef,
+        ent_coef=ent_coef,
+    )
 
     model = HexPolicyNet(
         d_model=d_model,
@@ -70,7 +82,7 @@ def run_continual_experiment(
     win_matrix = np.zeros((T, T), dtype=np.float64)
 
     # Zero-shot untrained baseline for Forward Transfer (FWT)
-    print(f"\n=== clausewitz-rl | method={method} | device={device} | seed={seed} ===")
+    print(f"\n=== clausewitz-rl | method={method} | device={device} | num_envs={num_envs} | seed={seed} ===")
     untrained = np.zeros(T, dtype=np.float64)
     for j, th in enumerate(theaters):
         ev = evaluate_on_theater(model, th, n_games=eval_games, device=device, seed=seed + 900 + j, opponent_kind=opponent)
@@ -103,6 +115,7 @@ def run_continual_experiment(
                 device=device,
                 rng=rng,
                 opponent_kind=opponent,
+                num_envs=ppo_cfg.num_envs,
             )
             stats = ppo_update(
                 model=model,
@@ -206,8 +219,13 @@ def run_continual_experiment(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run sequential 4-theater Continual RL experiments.")
     parser.add_argument("--method", choices=list(CL_METHODS), default="naive_ppo")
-    parser.add_argument("--updates-per-theater", type=int, default=25)
-    parser.add_argument("--rollout-steps", type=int, default=1024)
+    parser.add_argument("--updates-per-theater", type=int, default=60)
+    parser.add_argument("--rollout-steps", type=int, default=2048)
+    parser.add_argument("--num-envs", type=int, default=32)
+    parser.add_argument("--minibatch-size", type=int, default=256)
+    parser.add_argument("--lr", type=float, default=5e-4)
+    parser.add_argument("--shaping-coef", type=float, default=1.0)
+    parser.add_argument("--ent-coef", type=float, default=0.01)
     parser.add_argument("--eval-games", type=int, default=20)
     parser.add_argument("--d-model", type=int, default=96)
     parser.add_argument("--seed", type=int, default=42)
@@ -220,6 +238,11 @@ def main() -> None:
         method=args.method,
         updates_per_theater=args.updates_per_theater,
         rollout_steps=args.rollout_steps,
+        num_envs=args.num_envs,
+        minibatch_size=args.minibatch_size,
+        lr=args.lr,
+        shaping_coef=args.shaping_coef,
+        ent_coef=args.ent_coef,
         eval_games=args.eval_games,
         d_model=args.d_model,
         seed=args.seed,

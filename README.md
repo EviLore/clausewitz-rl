@@ -60,11 +60,17 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/pytest -v
 ```
 
-Record tactical replays (bot-vs-bot or from a trained `.pt` checkpoint) and launch the digital *Kriegsspiel* viewer:
+Launch the **Live Interactive *Kriegsspiel* Arena** (play as Human vs. any trained RL checkpoint / `TacticalBot`, or spectate live AI vs. AI matches):
+
+```bash
+.venv/bin/python -m clausewitz.server --port 8767
+# Open http://127.0.0.1:8767/arena.html  (Replay viewer: http://127.0.0.1:8767/)
+```
+
+Or export static replays (bot-vs-bot or from a trained `.pt` checkpoint):
 
 ```bash
 .venv/bin/python -m clausewitz.replay --checkpoint results/checkpoints/doctrine_conditioned_ppo_seed42.pt
-python3 -m http.server 8767 --directory docs
 ```
 
 Run a single sequential 4-campaign Continual RL experiment or the full 5-method benchmark + figure suite (vectorized for Apple Silicon MPS / CUDA):

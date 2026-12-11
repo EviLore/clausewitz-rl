@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>clausewitz-rl — Live Digital Kriegsspiel Arena</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #05080f;
+        --panel: rgba(11, 17, 29, 0.90);
+        --border: rgba(148, 163, 184, 0.16);
+        --border-strong: rgba(148, 163, 184, 0.30);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --dim: #64748b;
+        --blue: #38bdf8;
+        --red: #fb7185;
+        --emerald: #10b981;
+        --amber: #f59e0b;
+        --violet: #a78bfa;
+        --mono: 'JetBrains Mono', ui-monospace, monospace;
+        --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 100%; height: 100%; overflow: hidden;
+        background: var(--bg); color: var(--text);
+        font-family: var(--sans); font-size: 13px;
+      }
+      .glass {
+        background: var(--panel);
+        backdrop-filter: blur(16px);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      #topbar {
+        position: fixed; top: 12px; left: 12px; right: 12px; height: 48px;
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 10px; padding: 0 14px; z-index: 20;
+      }
+      .brand { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+      .title { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+      .pill {
+        font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+        border: 1px solid var(--border); padding: 3px 9px; border-radius: 999px;
+        white-space: nowrap; text-decoration: none;
+      }
+      a.pill:hover { border-color: var(--blue); color: #e0f2fe; }
+      #layout {
+        position: fixed; top: 72px; left: 12px; right: 12px; bottom: 12px;
+        display: grid; grid-template-columns: 1fr 348px; gap: 12px;
+      }
+      #map-panel { position: relative; display: flex; flex-direction: column; overflow: hidden; }
+      #canvas-wrap {
+        flex: 1; display: flex; align-items: center; justify-content: center;
+        background: radial-gradient(circle at 50% 45%, #0c1424 0%, #05080f 80%);
+        position: relative; overflow: hidden;
+      }
+      #hex-canvas { display: block; cursor: default; }
+      #hover-banner {
+        position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+        background: rgba(5, 8, 15, 0.9); border: 1px solid var(--border-strong);
+        border-radius: 8px; padding: 6px 12px; font-family: var(--mono); font-size: 11px;
+        color: var(--text); pointer-events: none; white-space: nowrap; display: none;
+      }
+      #controls {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 9px 14px; border-top: 1px solid var(--border); background: rgba(4, 7, 13, 0.78);
+      }
+      .ctrl-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+      .btn {
+        appearance: none; border: 1px solid var(--border-strong); background: rgba(15, 23, 42, 0.78);
+        color: var(--text); font-family: var(--mono); font-size: 11px; font-weight: 600;
+        padding: 6px 11px; border-radius: 6px; cursor: pointer;
+      }
+      .btn:hover:not(:disabled) { border-color: var(--blue); color: #e0f2fe; }
+      .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+      .btn.primary { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.48); }
+      .btn.hold { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.5); color: #a7f3d0; }
+      .btn.launch { width: 100%; background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.55); color: #e0f2fe; padding: 7px 10px; }
+      #sidebar { padding: 12px; display: flex; flex-direction: column; gap: 9px; overflow-y: auto; }
+      .sec-lbl {
+        font-size: 10px; font-weight: 600; text-transform: uppercase;
+        letter-spacing: 0.06em; color: var(--dim); margin-bottom: 5px;
+      }
+      .card { background: rgba(4, 7, 13, 0.68); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; }
+      .form-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 7px; }
+      .form-row label { font-size: 10.5px; color: var(--muted); font-family: var(--mono); }
+      select, input[type="number"] {
+        background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border-strong);
+        color: var(--text); font-family: var(--sans); font-size: 12px;
+        padding: 5px 8px; border-radius: 6px; outline: none;
+      }
+      select:focus, input[type="number"]:focus { border-color: var(--blue); }
+      .inline-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; }
+      .bar-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; margin-bottom: 4px; }
+      .bar { height: 6px; border-radius: 999px; background: rgba(251, 113, 133, 0.35); overflow: hidden; }
+      .bar-blue { height: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8); transition: width 0.2s; }
+      .bar-morale { height: 100%; background: linear-gradient(90deg, #d97706, #fbbf24); transition: width 0.2s; }
+      .toggle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+      .tbtn {
+        appearance: none; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.55);
+        color: var(--muted); font-size: 11px; padding: 5px 6px; border-radius: 6px; cursor: pointer;
+      }
+      .tbtn.active { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: #a7f3d0; }
+      #active-unit-box { font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--text); }
+      #log-box {
+        font-family: var(--mono); font-size: 10px; color: var(--muted);
+        display: flex; flex-direction: column; gap: 4px; max-height: 165px; overflow-y: auto;
+      }
+      .log-item { padding: 4px 7px; border-radius: 5px; background: rgba(15, 23, 42, 0.5); border-left: 2px solid var(--border-strong); }
+      .log-item.atk { border-left-color: var(--amber); color: #fde68a; }
+      .log-item.kill { border-left-color: var(--red); color: #fecdd3; }
+      .log-item.fric { border-left-color: var(--violet); color: #ddd6fe; }
+      .log-item.sq { border-left-color: var(--emerald); color: #a7f3d0; }
+      #error-banner {
+        display: none; position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+        background: rgba(127, 29, 29, 0.95); border: 1px solid #f87171; color: #fecaca;
+        padding: 8px 14px; border-radius: 8px; font-family: var(--mono); font-size: 11.5px; z-index: 50;
+      }
+    </style>
+  </head>
+  <body>
+    <header id="topbar" class="glass">
+      <div class="brand">
+        <span class="dot"></span>
+        <span class="title">clausewitz-rl · Live Arena</span>
+        <a class="pill" href="./index.html">← Replays</a>
+      </div>
+      <div id="turn-pill" class="pill" style="color: var(--blue)">Configure &amp; Start Match</div>
+      <span id="status-pill" class="pill" style="color: var(--emerald)">Ready</span>
+    </header>
+
+    <div id="error-banner"></div>
+
+    <main id="layout">
+      <section id="map-panel" class="glass">
+        <div id="canvas-wrap">
+          <canvas id="hex-canvas"></canvas>
+          <div id="hover-banner"></div>
+        </div>
+        <div id="controls">
+          <div class="ctrl-group">
+            <button id="btn-hold" class="btn hold" disabled title="Shortcut: Space or H">HOLD / Square / Rally [H]</button>
+            <button id="btn-ai-toggle" class="btn primary" disabled>⏸ Pause AI</button>
+            <button id="btn-ai-step" class="btn" disabled>Step AI →</button>
+          </div>
+          <div class="ctrl-group">
+            <label for="speed-select" style="font-family: var(--mono); font-size: 10.5px; color: var(--muted)">AI Speed</label>
+            <select id="speed-select" style="font-size: 11px; padding: 4px 7px">
+              <option value="650">Slow</option>
+              <option value="280" selected>Normal</option>
+              <option value="90">Fast</option>
+              <option value="20">Blitz</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <aside id="sidebar" class="glass">
+        <div class="card">
+          <div class="sec-lbl">Match Setup (Human vs. AI or AI vs. AI)</div>
+          <div class="form-row">
+            <label for="sel-theater">Campaign Theater</label>
+            <select id="sel-theater"></select>
+          </div>
+          <div class="form-row">
+            <label for="sel-p0" style="color: var(--blue)">BLUE Commander (South · P0)</label>
+            <select id="sel-p0"></select>
+          </div>
+          <div class="form-row">
+            <label for="sel-p1" style="color: var(--red)">RED Commander (North · P1)</label>
+            <select id="sel-p1"></select>
+          </div>
+          <div class="inline-row" style="margin-bottom: 8px">
+            <div class="form-row" style="margin-bottom: 0">
+              <label for="inp-seed">Seed (blank = random)</label>
+              <input id="inp-seed" type="number" placeholder="e.g. 42" />
+            </div>
+            <button id="btn-swap" class="btn" title="Swap Blue and Red commanders">⇅ Swap</button>
+          </div>
+          <button id="btn-start" class="btn launch">▶ Start Live Match</button>
+        </div>
+
+        <div class="card">
+          <div class="sec-lbl">Active Unit Orders</div>
+          <div id="active-unit-box" style="color: var(--muted)">Start a match to deploy forces.</div>
+        </div>
+
+        <div class="card">
+          <div class="sec-lbl">Physical Strength &amp; Moral Forces</div>
+          <div class="bar-row">
+            <span style="color: var(--blue)">BLUE HP: <strong id="hp-blue">100%</strong></span>
+            <span style="color: var(--red)">RED HP: <strong id="hp-red">100%</strong></span>
+          </div>
+          <div class="bar"><div id="hp-bar" class="bar-blue" style="width: 50%"></div></div>
+
+          <div class="bar-row" style="margin-top: 8px">
+            <span style="color: #fbbf24">BLUE Morale: <strong id="m-blue">100%</strong></span>
+            <span style="color: #fda4af">RED Morale: <strong id="m-red">100%</strong></span>
+          </div>
+          <div class="bar"><div id="m-bar" class="bar-morale" style="width: 50%"></div></div>
+
+          <div class="bar-row" style="margin-top: 7px; color: var(--muted)">
+            <span>Magazines: <strong id="nodes-blue" style="color: var(--blue)">0%</strong></span>
+            <span><strong id="nodes-red" style="color: var(--red)">0%</strong></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="sec-lbl">Nebel des Krieges (Fog of War)</div>
+          <div class="toggle-grid" id="fog-toggles">
+            <button class="tbtn active" data-fog="omni">Umpire</button>
+            <button class="tbtn" data-fog="blue">Blue FOW</button>
+            <button class="tbtn" data-fog="red">Red FOW</button>
+          </div>
+          <div class="toggle-grid" style="grid-template-columns: 1fr 1fr; margin-top: 6px">
+            <button class="tbtn active" id="btn-supply">Magazines: ON</button>
+            <button class="tbtn" id="btn-grid-idx">Coords: OFF</button>
+          </div>
+        </div>
+
+        <div class="card" style="flex: 1; min-height: 110px">
+          <div class="sec-lbl">Live Dispatch Log</div>
+          <div id="log-box"><div class="log-item">Waiting for deployment.</div></div>
+        </div>
+      </aside>
+    </main>
+
+    <script>
+      const ROWS = 12, COLS = 12;
+      const TERRAIN_FILL = ['#0f1726', '#163029', '#2b2538', '#332712'];
+      const TERRAIN_STROKE = ['#1e2d45', '#1f5143', '#524468', '#b45309'];
+      const TERRAIN_NAMES = ['Open Plains', 'Woods / Village', 'Heights (Ridge)', 'Magazine / HQ'];
+
+      let state = null;
+      let gameId = null;
+      let fogMode = 'omni';
+      let showSupply = true;
+      let showCoords = false;
+      let aiPlaying = true;
+      let aiTimer = null;
+      let busy = false;
+      let hoverHex = -1;
+      let geom = { size: 24, ox: 0, oy: 0 };
+
+      const canvas = document.getElementById('hex-canvas');
+      const ctx = canvas.getContext('2d');
+      const wrap = document.getElementById('canvas-wrap');
+      const hoverBanner = document.getElementById('hover-banner');
+      const errorBanner = document.getElementById('error-banner');
+
+      function showError(msg) {
+        errorBanner.textContent = msg;
+        errorBanner.style.display = 'block';
+        setTimeout(() => { errorBanner.style.display = 'none'; }, 5000);
+      }
+
+      function hexCenter(idx, size, ox, oy) {
+        const r = Math.floor(idx / COLS), c = idx % COLS;
+        return [ox + size * Math.sqrt(3) * (c + 0.5 * (r & 1)), oy + size * 1.5 * r];
+      }
+
+      function pixelToHex(px, py) {
+        let best = -1, bestD2 = (geom.size * 0.92) ** 2;
+        for (let i = 0; i < ROWS * COLS; i++) {
+          const [cx, cy] = hexCenter(i, geom.size, geom.ox, geom.oy);
+          const d2 = (px - cx) ** 2 + (py - cy) ** 2;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            best = i;
+          }
+        }
+        return best;
+      }
+
+      function drawHex(x, y, size) {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI / 180) * (60 * i - 30);
+          const px = x + size * Math.cos(a), py = y + size * Math.sin(a);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      }
+
+      function drawUnitSymbol(x, y, size, unit, isActive) {
+        const isBlue = unit.owner === 0;
+        const primary = isBlue ? '#38bdf8' : '#fb7185';
+        const fill = isBlue ? 'rgba(8, 47, 73, 0.95)' : 'rgba(76, 5, 25, 0.95)';
+        const w = size * 1.12, h = size * 0.78;
+
+        ctx.save();
+        if (isActive) {
+          ctx.beginPath();
+          ctx.arc(x, y, size * 0.84, 0, Math.PI * 2);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+        }
+
+        if (unit.type === 'HUS') {
+          ctx.beginPath();
+          ctx.moveTo(x, y - h * 0.68);
+          ctx.lineTo(x + w * 0.54, y);
+          ctx.lineTo(x, y + h * 0.56);
+          ctx.lineTo(x - w * 0.54, y);
+          ctx.closePath();
+        } else if (unit.type === 'TIR') {
+          ctx.beginPath();
+          ctx.moveTo(x - w / 2, y - h * 0.35);
+          ctx.lineTo(x, y - h * 0.62);
+          ctx.lineTo(x + w / 2, y - h * 0.35);
+          ctx.lineTo(x + w / 2, y + h / 2);
+          ctx.lineTo(x - w / 2, y + h / 2);
+          ctx.closePath();
+        } else {
+          ctx.beginPath();
+          ctx.roundRect(x - w / 2, y - h / 2, w, h, 3);
+        }
+
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.lineWidth = unit.square ? 2.4 : 1.6;
+        if (unit.shaken) ctx.setLineDash([3, 2]);
+        ctx.strokeStyle = unit.square ? '#34d399' : unit.shaken ? '#fbbf24' : unit.in_supply ? primary : '#f59e0b';
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (unit.square) {
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.7)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x - w / 2 + 3, y - h / 2 + 3, w - 6, h - 6);
+        }
+
+        if (unit.type === 'CAV') {
+          ctx.strokeStyle = isBlue ? 'rgba(56, 189, 248, 0.25)' : 'rgba(251, 113, 133, 0.25)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(x - w / 2 + 2, y + h / 2 - 2);
+          ctx.lineTo(x + w / 2 - 2, y - h / 2 + 2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `700 ${Math.max(8, Math.round(size * 0.34))}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(unit.type, x, y - 1);
+
+        const bw = w * 0.92;
+        const hpFrac = Math.max(0, Math.min(1, unit.hp / unit.max_hp));
+        const mFrac = Math.max(0, Math.min(1, unit.morale));
+        ctx.fillStyle = 'rgba(0,0,0,0.8)';
+        ctx.fillRect(x - bw / 2, y + h / 2 + 2, bw, 5.5);
+        ctx.fillStyle = hpFrac > 0.5 ? '#10b981' : hpFrac > 0.25 ? '#f59e0b' : '#ef4444';
+        ctx.fillRect(x - bw / 2, y + h / 2 + 2, bw * hpFrac, 2.4);
+        ctx.fillStyle = unit.shaken ? '#ef4444' : '#fbbf24';
+        ctx.fillRect(x - bw / 2, y + h / 2 + 5, bw * mFrac, 2.2);
+
+        if (!unit.in_supply) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(x + w / 2 - 2, y - h / 2 + 2, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function setFogMode(mode) {
+        fogMode = mode;
+        document.querySelectorAll('#fog-toggles .tbtn').forEach((b) =>
+          b.classList.toggle('active', b.dataset.fog === mode)
+        );
+        render();
+      }
+
+      function render() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = wrap.clientWidth, H = wrap.clientHeight;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        canvas.style.width = `${W}px`;
+        canvas.style.height = `${H}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        if (!state) return;
+
+        const size = Math.min((W - 60) / ((COLS + 0.5) * Math.sqrt(3)), (H - 56) / (ROWS * 1.5 + 0.5));
+        const gridW = (COLS - 0.5) * size * Math.sqrt(3);
+        const gridH = (ROWS - 1) * size * 1.5;
+        const ox = (W - gridW) / 2;
+        const oy = (H - gridH) / 2;
+        geom = { size, ox, oy };
+
+        const moveSet = new Set(state.awaiting_human ? state.legal_moves : []);
+        const atkMap = new Map();
+        if (state.awaiting_human) {
+          for (const a of state.legal_attacks) atkMap.set(a.hex, a);
+        }
+
+        for (let i = 0; i < ROWS * COLS; i++) {
+          const [x, y] = hexCenter(i, size, ox, oy);
+          const t = state.terrain[i];
+          drawHex(x, y, size * 0.96);
+          ctx.fillStyle = TERRAIN_FILL[t];
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = TERRAIN_STROKE[t];
+          ctx.stroke();
+
+          if (showSupply) {
+            if (state.sup0[i] && !state.sup1[i]) {
+              ctx.fillStyle = 'rgba(56, 189, 248, 0.065)';
+              ctx.fill();
+            } else if (state.sup1[i] && !state.sup0[i]) {
+              ctx.fillStyle = 'rgba(251, 113, 133, 0.065)';
+              ctx.fill();
+            }
+          }
+
+          if (t === 2) {
+            drawHex(x, y, size * 0.62);
+            ctx.strokeStyle = 'rgba(167, 139, 250, 0.28)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+
+          if (t === 3) {
+            const owner = state.depot_owner[i];
+            const isHq0 = i === state.hq[0], isHq1 = i === state.hq[1];
+            const occupied = state.units.some((u) => u.alive && u.pos === i);
+            drawHex(x, y, size * 0.82);
+            ctx.strokeStyle = owner === 0 ? '#38bdf8' : owner === 1 ? '#fb7185' : '#f59e0b';
+            ctx.lineWidth = isHq0 || isHq1 ? 2.2 : 1.4;
+            ctx.stroke();
+            if (!occupied) {
+              ctx.fillStyle = owner === 0 ? '#38bdf8' : owner === 1 ? '#fb7185' : '#f59e0b';
+              ctx.font = `700 ${Math.max(8, Math.round(size * 0.29))}px "JetBrains Mono", monospace`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(isHq0 ? 'HQ-B' : isHq1 ? 'HQ-R' : 'MAG', x, y);
+            }
+          }
+
+          const hidden = (fogMode === 'blue' && !state.vis0[i]) || (fogMode === 'red' && !state.vis1[i]);
+          if (hidden) {
+            drawHex(x, y, size * 0.96);
+            ctx.fillStyle = 'rgba(3, 5, 10, 0.74)';
+            ctx.fill();
+          }
+
+          // Interactive human order overlays
+          if (moveSet.has(i)) {
+            drawHex(x, y, size * 0.90);
+            ctx.fillStyle = hoverHex === i ? 'rgba(56, 189, 248, 0.36)' : 'rgba(56, 189, 248, 0.17)';
+            ctx.fill();
+            ctx.strokeStyle = hoverHex === i ? '#7dd3fc' : 'rgba(56, 189, 248, 0.75)';
+            ctx.lineWidth = hoverHex === i ? 2.2 : 1.3;
+            ctx.stroke();
+          } else if (atkMap.has(i)) {
+            drawHex(x, y, size * 0.92);
+            ctx.fillStyle = hoverHex === i ? 'rgba(245, 158, 11, 0.42)' : 'rgba(251, 113, 133, 0.22)';
+            ctx.fill();
+            ctx.strokeStyle = hoverHex === i ? '#fde68a' : '#f59e0b';
+            ctx.lineWidth = hoverHex === i ? 2.8 : 2.0;
+            ctx.stroke();
+          }
+
+          if (showCoords) {
+            ctx.fillStyle = 'rgba(148,163,184,0.38)';
+            ctx.font = `400 8px "JetBrains Mono", monospace`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`${Math.floor(i / COLS)},${i % COLS}`, x, y - size * 0.56);
+          }
+        }
+
+        // Last action vector
+        const ev = state.events && state.events.length ? state.events[state.events.length - 1] : null;
+        if (ev && ev.from !== undefined && ev.to !== undefined) {
+          const [x1, y1] = hexCenter(ev.from, size, ox, oy);
+          const [x2, y2] = hexCenter(ev.to, size, ox, oy);
+          ctx.save();
+          if (ev.type === 'move') {
+            ctx.strokeStyle = ev.friction ? '#a78bfa' : ev.player === 0 ? 'rgba(56, 189, 248, 0.78)' : 'rgba(251, 113, 133, 0.78)';
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          } else if (ev.type === 'attack') {
+            ctx.strokeStyle = ev.killed ? '#fb7185' : '#f59e0b';
+            ctx.lineWidth = 2.6;
+            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 22;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.quadraticCurveTo(mx, my, x2, y2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        for (const u of state.units) {
+          if (!u.alive) continue;
+          if (fogMode === 'blue' && u.owner === 1 && !state.vis0[u.pos]) continue;
+          if (fogMode === 'red' && u.owner === 0 && !state.vis1[u.pos]) continue;
+          const [x, y] = hexCenter(u.pos, size, ox, oy);
+          drawUnitSymbol(x, y, size, u, u.uid === state.active_uid && !state.done);
+        }
+
+        updateHUD(moveSet, atkMap);
+      }
+
+      function updateHUD(moveSet, atkMap) {
+        if (!state) return;
+        document.getElementById('hp-blue').textContent = `${Math.round(state.hp0 * 100)}%`;
+        document.getElementById('hp-red').textContent = `${Math.round(state.hp1 * 100)}%`;
+        const totHp = Math.max(state.hp0 + state.hp1, 0.01);
+        document.getElementById('hp-bar').style.width = `${((state.hp0 / totHp) * 100).toFixed(1)}%`;
+
+        document.getElementById('m-blue').textContent = `${Math.round(state.morale0 * 100)}%`;
+        document.getElementById('m-red').textContent = `${Math.round(state.morale1 * 100)}%`;
+        const totM = Math.max(state.morale0 + state.morale1, 0.01);
+        document.getElementById('m-bar').style.width = `${((state.morale0 / totM) * 100).toFixed(1)}%`;
+
+        document.getElementById('nodes-blue').textContent = `${Math.round(state.nodes0 * 100)}%`;
+        document.getElementById('nodes-red').textContent = `${Math.round(state.nodes1 * 100)}%`;
+
+        const turnPill = document.getElementById('turn-pill');
+        const statusPill = document.getElementById('status-pill');
+        turnPill.textContent = `${state.name} · Turn ${state.turn}/${state.max_turns}`;
+
+        if (state.done) {
+          const win = state.winner === 0 ? `BLUE (${state.p0_label}) WINS` : state.winner === 1 ? `RED (${state.p1_label}) WINS` : 'DRAW';
+          statusPill.textContent = `${win} · ${state.end_reason}`;
+          statusPill.style.color = state.winner === 0 ? 'var(--blue)' : state.winner === 1 ? 'var(--red)' : 'var(--amber)';
+        } else if (state.awaiting_human) {
+          const side = state.current_player === 0 ? 'BLUE' : 'RED';
+          statusPill.textContent = `YOUR TURN (${side}) — Click hex or HOLD`;
+          statusPill.style.color = state.current_player === 0 ? 'var(--blue)' : 'var(--red)';
+        } else {
+          const lbl = state.current_player === 0 ? state.p0_label : state.p1_label;
+          statusPill.textContent = `AI Thinking: ${lbl}`;
+          statusPill.style.color = 'var(--amber)';
+        }
+
+        const active = state.units.find((u) => u.uid === state.active_uid);
+        const activeBox = document.getElementById('active-unit-box');
+        if (state.done) {
+          activeBox.innerHTML = `<strong style="color: var(--emerald)">Campaign concluded (${state.end_reason}).</strong><br/>Click <em>Start Live Match</em> to run another engagement.`;
+        } else if (active) {
+          const sideCol = active.owner === 0 ? 'var(--blue)' : 'var(--red)';
+          const sideTxt = active.owner === 0 ? `BLUE · ${state.p0_label}` : `RED · ${state.p1_label}`;
+          const tags = [
+            active.in_supply ? 'IN SUPPLY' : 'ISOLATED',
+            active.shaken ? 'SHAKEN' : null,
+            active.square ? 'IN SQUARE' : null,
+          ].filter(Boolean).join(' · ');
+          activeBox.innerHTML =
+            `<div style="color:${sideCol};font-weight:700">${sideTxt}</div>` +
+            `<div>Active: <strong>${active.type}</strong> @ #${active.pos} (${TERRAIN_NAMES[state.terrain[active.pos]]})</div>` +
+            `<div>HP ${active.hp}/${active.max_hp} · Morale ${Math.round(active.morale * 100)}% · Friction ${Math.round(state.active_friction * 100)}%</div>` +
+            `<div style="color:var(--muted)">${tags} · ${state.legal_moves.length} moves, ${state.legal_attacks.length} targets</div>`;
+        }
+
+        document.getElementById('btn-hold').disabled = !state.awaiting_human || busy;
+        document.getElementById('btn-ai-toggle').disabled = state.done || state.awaiting_human;
+        document.getElementById('btn-ai-step').disabled = state.done || state.awaiting_human || busy;
+
+        // Hover tooltip
+        if (state.awaiting_human && hoverHex >= 0) {
+          if (atkMap.has(hoverHex)) {
+            const a = atkMap.get(hoverHex);
+            const flags = [
+              a.flanked ? 'FLANKED' : null,
+              a.target_shaken ? 'PURSUIT (SHAKEN)' : null,
+              a.target_square ? 'VS SQUARE' : null,
+              !a.spotted ? 'UNSPOTTED (0.55×)' : null,
+            ].filter(Boolean).join(' · ');
+            hoverBanner.textContent = `ENGAGE ${a.target_type} @ #${hoverHex} · Exp. Dmg ${a.expected_damage}${flags ? ' · ' + flags : ''}`;
+            hoverBanner.style.display = 'block';
+            canvas.style.cursor = 'pointer';
+          } else if (moveSet.has(hoverHex)) {
+            hoverBanner.textContent = `MARCH to #${hoverHex} (${TERRAIN_NAMES[state.terrain[hoverHex]]}) · Courier Friction ${Math.round(state.active_friction * 100)}%`;
+            hoverBanner.style.display = 'block';
+            canvas.style.cursor = 'pointer';
+          } else {
+            hoverBanner.style.display = 'none';
+            canvas.style.cursor = 'default';
+          }
+        } else {
+          hoverBanner.style.display = 'none';
+          canvas.style.cursor = 'default';
+        }
+
+        // Dispatch log
+        const logBox = document.getElementById('log-box');
+        const items = [];
+        for (let k = (state.events || []).length - 1; k >= 0; k--) {
+          const e = state.events[k];
+          const side = e.player === 0 ? 'BLUE' : 'RED';
+          let cls = '', txt = '';
+          if (e.type === 'attack') {
+            cls = e.killed ? 'kill' : 'atk';
+            txt = `T${e.turn} ${side} ENGAGE dmg=${e.damage} mor=-${Math.round((e.morale_hit || 0) * 100)}%${e.killed ? ' [ROUTED]' : ''}`;
+          } else if (e.type === 'move') {
+            cls = e.friction ? 'fric' : '';
+            txt = `T${e.turn} ${side} MARCH #${e.from}→#${e.to}${e.friction ? ' [FRICTION]' : ''}`;
+          } else if (e.type === 'hold') {
+            cls = 'sq';
+            txt = `T${e.turn} ${side} ${e.square ? 'FORM SQUARE' : 'RALLY'}${e.rallied ? ` (+${Math.round(e.rallied * 100)}% mor)` : ''}`;
+          }
+          if (txt) items.push(`<div class="log-item ${cls}">${txt}</div>`);
+        }
+        logBox.innerHTML = items.join('') || '<div class="log-item">Corps deployed.</div>';
+      }
+
+      function scheduleAI() {
+        clearTimeout(aiTimer);
+        if (!state || state.done || state.awaiting_human || !aiPlaying) return;
+        const delay = Number(document.getElementById('speed-select').value || 280);
+        aiTimer = setTimeout(() => stepAI(1), delay);
+      }
+
+      async function stepAI(steps = 1) {
+        if (!gameId || busy || !state || state.done || state.awaiting_human) return;
+        busy = true;
+        try {
+          const res = await fetch(`/api/games/${gameId}/step`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ steps }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Step failed');
+          state = data;
+          render();
+        } catch (err) {
+          showError(err.message);
+          aiPlaying = false;
+        } finally {
+          busy = false;
+          scheduleAI();
+        }
+      }
+
+      async function submitHumanAction(action) {
+        if (!gameId || busy || !state || !state.awaiting_human) return;
+        busy = true;
+        try {
+          const res = await fetch(`/api/games/${gameId}/action`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Invalid action');
+          state = data;
+          hoverHex = -1;
+          render();
+        } catch (err) {
+          showError(err.message);
+        } finally {
+          busy = false;
+          scheduleAI();
+        }
+      }
+
+      async function startMatch() {
+        clearTimeout(aiTimer);
+        const theater = document.getElementById('sel-theater').value;
+        const p0_agent = document.getElementById('sel-p0').value;
+        const p1_agent = document.getElementById('sel-p1').value;
+        const seedVal = document.getElementById('inp-seed').value.trim();
+        const payload = { theater, p0_agent, p1_agent };
+        if (seedVal !== '') payload.seed = Number(seedVal);
+
+        busy = true;
+        try {
+          const res = await fetch('/api/games', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to start match');
+          gameId = data.game_id;
+          state = data.state;
+          aiPlaying = true;
+          document.getElementById('btn-ai-toggle').textContent = '⏸ Pause AI';
+
+          // Smart default FOW perspective: player's own FOW for Human vs AI, Umpire for AI vs AI
+          if (p0_agent === 'human' && p1_agent !== 'human') setFogMode('blue');
+          else if (p1_agent === 'human' && p0_agent !== 'human') setFogMode('red');
+          else setFogMode('omni');
+
+          render();
+        } catch (err) {
+          showError(err.message);
+        } finally {
+          busy = false;
+          scheduleAI();
+        }
+      }
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (!state || !state.awaiting_human) return;
+        const rect = canvas.getBoundingClientRect();
+        const h = pixelToHex(e.clientX - rect.left, e.clientY - rect.top);
+        if (h !== hoverHex) {
+          hoverHex = h;
+          render();
+        }
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        if (hoverHex !== -1) {
+          hoverHex = -1;
+          render();
+        }
+      });
+
+      canvas.addEventListener('click', (e) => {
+        if (!state || !state.awaiting_human || busy) return;
+        const rect = canvas.getBoundingClientRect();
+        const h = pixelToHex(e.clientX - rect.left, e.clientY - rect.top);
+        if (h < 0) return;
+        const legal = state.legal_moves.includes(h) || state.legal_attacks.some((a) => a.hex === h);
+        if (legal) submitHumanAction(h);
+      });
+
+      document.getElementById('btn-hold').addEventListener('click', () => {
+        if (state && state.awaiting_human) submitHumanAction(state.hold_action);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if ((e.code === 'Space' || e.key === 'h' || e.key === 'H') && state && state.awaiting_human) {
+          e.preventDefault();
+          submitHumanAction(state.hold_action);
+        }
+      });
+
+      document.getElementById('btn-ai-toggle').addEventListener('click', (e) => {
+        aiPlaying = !aiPlaying;
+        e.target.textContent = aiPlaying ? '⏸ Pause AI' : '▶ Resume AI';
+        scheduleAI();
+      });
+
+      document.getElementById('btn-ai-step').addEventListener('click', () => {
+        aiPlaying = false;
+        document.getElementById('btn-ai-toggle').textContent = '▶ Resume AI';
+        clearTimeout(aiTimer);
+        stepAI(1);
+      });
+
+      document.getElementById('btn-start').addEventListener('click', startMatch);
+      document.getElementById('btn-swap').addEventListener('click', () => {
+        const s0 = document.getElementById('sel-p0');
+        const s1 = document.getElementById('sel-p1');
+        const tmp = s0.value;
+        s0.value = s1.value;
+        s1.value = tmp;
+      });
+
+      document.querySelectorAll('#fog-toggles .tbtn').forEach((b) =>
+        b.addEventListener('click', () => setFogMode(b.dataset.fog))
+      );
+      document.getElementById('btn-supply').addEventListener('click', (e) => {
+        showSupply = !showSupply;
+        e.target.classList.toggle('active', showSupply);
+        e.target.textContent = `Magazines: ${showSupply ? 'ON' : 'OFF'}`;
+        render();
+      });
+      document.getElementById('btn-grid-idx').addEventListener('click', (e) => {
+        showCoords = !showCoords;
+        e.target.classList.toggle('active', showCoords);
+        e.target.textContent = `Coords: ${showCoords ? 'ON' : 'OFF'}`;
+        render();
+      });
+      window.addEventListener('resize', render);
+
+      // Load theaters & discovered agents from the live server
+      fetch('/api/meta')
+        .then((r) => {
+          if (!r.ok) throw new Error('Arena API unavailable. Launch via: python -m clausewitz.server');
+          return r.json();
+        })
+        .then((meta) => {
+          const selTh = document.getElementById('sel-theater');
+          selTh.innerHTML = meta.theaters
+            .map((t) => `<option value="${t.key}">${t.name}</option>`)
+            .join('');
+
+          const opts = meta.agents
+            .map((a) => `<option value="${a.id}">${a.label}</option>`)
+            .join('');
+          const selP0 = document.getElementById('sel-p0');
+          const selP1 = document.getElementById('sel-p1');
+          selP0.innerHTML = opts;
+          selP1.innerHTML = opts;
+
+          // Default: Human (Blue) vs strongest discovered checkpoint (or TacticalBot)
+          selP0.value = 'human';
+          const preferred = meta.agents.find((a) => a.id.includes('doctrine_conditioned_ppo'))
+            || meta.agents.find((a) => a.kind === 'checkpoint')
+            || meta.agents.find((a) => a.id === 'tactical');
+          if (preferred) selP1.value = preferred.id;
+
+          startMatch();
+        })
+        .catch((err) => {
+          showError(err.message);
+        });
+    </script>
+  </body>
+</html>

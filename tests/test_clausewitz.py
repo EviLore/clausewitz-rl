@@ -365,3 +365,68 @@ def test_benchmark_aggregation_plotting_and_checkpoint_replay(tmp_path):
     match = record_match("schwerpunkt", seed=5, max_steps=40, agent0=agent, p0_label=agent.method)
     assert match["p0_label"] == "doctrine_conditioned_ppo"
     assert len(match["frames"]) >= 1
+
+
+def test_arena_manager_human_vs_ai_and_ai_vs_ai(tmp_path):
+    from clausewitz.server import AgentRegistry, ArenaManager
+
+    net = HexPolicyNet(d_model=32, n_transformer_layers=2, n_heads=4, condition_on_doctrine=True)
+    ckpt_dir = tmp_path / "checkpoints"
+    ckpt_dir.mkdir()
+    torch.save(
+        {
+            "method": "doctrine_conditioned_ppo",
+            "d_model": 32,
+            "condition_on_doctrine": True,
+            "state_dict": net.state_dict(),
+        },
+        ckpt_dir / "doctrine_conditioned_ppo_seed42.pt",
+    )
+
+    registry = AgentRegistry(checkpoints_dir=ckpt_dir)
+    manager = ArenaManager(registry=registry)
+    meta = manager.list_meta()
+    agent_ids = {a["id"] for a in meta["agents"]}
+    assert {"human", "tactical", "random", "ckpt:doctrine_conditioned_ppo_seed42"} <= agent_ids
+
+    # 1. Human (Blue) vs Checkpoint AI (Red)
+    created = manager.create_game(
+        theater="schwerpunkt",
+        p0_agent="human",
+        p1_agent="ckpt:doctrine_conditioned_ppo_seed42",
+        seed=11,
+        deterministic=True,
+    )
+    gid = created["game_id"]
+    st = created["state"]
+    assert st["awaiting_human"] is True
+    assert st["current_player"] == 0
+    assert len(st["legal_moves"]) > 0
+
+    # Illegal action should be rejected cleanly
+    illegal_hex = next(h for h in range(144) if h not in st["legal_moves"] and all(a["hex"] != h for a in st["legal_attacks"]))
+    with pytest.raises(ValueError):
+        manager.submit_human_action(gid, illegal_hex)
+
+    # Legal human move + HOLD through Blue's turn, then step Red AI back to Blue
+    st = manager.submit_human_action(gid, st["legal_moves"][0])
+    while st["awaiting_human"] and not st["done"]:
+        st = manager.submit_human_action(gid, HOLD)
+    if not st["done"]:
+        assert st["current_player"] == 1
+        st = manager.step_ai(gid, until_human=True)
+        assert st["steps_executed"] >= 1
+        assert st["done"] or st["awaiting_human"]
+
+    # 2. AI vs AI spectate mode (Checkpoint vs TacticalBot)
+    ai_match = manager.create_game(
+        theater="kleinkrieg",
+        p0_agent="ckpt:doctrine_conditioned_ppo_seed42",
+        p1_agent="tactical",
+        seed=12,
+    )
+    ai_gid = ai_match["game_id"]
+    assert ai_match["state"]["awaiting_human"] is False
+    st_ai = manager.step_ai(ai_gid, steps=5)
+    assert st_ai["steps_executed"] == 5
+    assert len(st_ai["events"]) >= 1

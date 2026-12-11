@@ -1,56 +1,64 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="parchment">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>clausewitz-rl — Live Digital Kriegsspiel Arena</title>
+    <title>CLAUSEWITZ-RL — Digital Kriegsspiel</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <style>
       :root,
       [data-theme='dark'] {
-        --bg: #05080f;
-        --bg-canvas: radial-gradient(circle at 50% 44%, #0e182b 0%, #05080f 82%);
-        --panel: rgba(11, 17, 29, 0.92);
-        --card-bg: rgba(5, 9, 18, 0.72);
-        --ctrl-bg: rgba(5, 9, 18, 0.86);
-        --input-bg: rgba(15, 23, 42, 0.92);
-        --border: rgba(148, 163, 184, 0.16);
-        --border-strong: rgba(148, 163, 184, 0.30);
+        --bg: #070b14;
+        --table-bg: radial-gradient(ellipse at 50% 48%, #121e33 0%, #09101d 58%, #04070e 100%);
+        --hud-bg: rgba(10, 16, 28, 0.90);
+        --hud-sub: rgba(6, 10, 20, 0.78);
+        --input-bg: rgba(16, 25, 43, 0.92);
+        --brass: #d4a657;
+        --brass-dim: rgba(212, 166, 87, 0.34);
+        --border: rgba(148, 163, 184, 0.18);
+        --border-strong: rgba(212, 166, 87, 0.42);
         --text: #f1f5f9;
         --muted: #94a3b8;
         --dim: #64748b;
         --blue: #38bdf8;
+        --blue-bg: rgba(14, 165, 233, 0.18);
         --red: #fb7185;
+        --red-bg: rgba(244, 63, 94, 0.18);
         --emerald: #10b981;
         --amber: #f59e0b;
         --violet: #a78bfa;
+        --shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
         --mono: 'JetBrains Mono', ui-monospace, monospace;
         --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
         --serif: 'Cinzel', Georgia, serif;
       }
 
       [data-theme='parchment'] {
-        --bg: #e7decb;
-        --bg-canvas: radial-gradient(circle at 50% 45%, #f5eedc 0%, #dfd3b8 85%);
-        --panel: rgba(246, 239, 224, 0.94);
-        --card-bg: rgba(235, 225, 204, 0.72);
-        --ctrl-bg: rgba(232, 222, 200, 0.92);
-        --input-bg: rgba(250, 245, 233, 0.96);
-        --border: rgba(92, 72, 46, 0.22);
-        --border-strong: rgba(92, 72, 46, 0.38);
-        --text: #271e14;
-        --muted: #5c4b37;
-        --dim: #7c6951;
+        --bg: #d9ceb7;
+        --table-bg: radial-gradient(ellipse at 50% 48%, #f6efe0 0%, #e5d8bc 62%, #cbba98 100%);
+        --hud-bg: rgba(247, 240, 224, 0.93);
+        --hud-sub: rgba(232, 221, 198, 0.84);
+        --input-bg: rgba(252, 248, 238, 0.96);
+        --brass: #9a6b25;
+        --brass-dim: rgba(154, 107, 37, 0.34);
+        --border: rgba(94, 72, 42, 0.22);
+        --border-strong: rgba(154, 107, 37, 0.52);
+        --text: #241a10;
+        --muted: #5a4833;
+        --dim: #7f6b51;
         --blue: #0369a1;
+        --blue-bg: rgba(3, 105, 161, 0.14);
         --red: #be123c;
+        --red-bg: rgba(190, 18, 60, 0.14);
         --emerald: #047857;
         --amber: #b45309;
         --violet: #6d28d9;
+        --shadow: 0 12px 32px rgba(45, 32, 16, 0.24);
       }
 
       * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -58,390 +66,645 @@
         width: 100%; height: 100%; overflow: hidden;
         background: var(--bg); color: var(--text);
         font-family: var(--sans); font-size: 13px;
-        transition: background 0.25s ease, color 0.25s ease;
-      }
-      .glass {
-        background: var(--panel);
-        backdrop-filter: blur(16px);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+        user-select: none;
       }
 
-      #topbar {
-        position: fixed; top: 10px; left: 10px; right: 10px; height: 48px;
-        display: flex; align-items: center; justify-content: space-between;
-        gap: 10px; padding: 0 14px; z-index: 25;
+      /* Full-bleed War Table Canvas */
+      #viewport {
+        position: fixed; inset: 0;
+        background: var(--table-bg);
+        overflow: hidden;
       }
-      .brand { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
-      .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
-      .title { font-family: var(--serif); font-weight: 700; font-size: 14.5px; letter-spacing: 0.03em; }
-      .pill {
-        font-family: var(--mono); font-size: 10.5px; color: var(--muted);
-        border: 1px solid var(--border); padding: 3px 9px; border-radius: 999px;
-        white-space: nowrap; text-decoration: none; background: transparent;
-      }
-      a.pill:hover, button.pill:hover { border-color: var(--blue); color: var(--text); cursor: pointer; }
-      .top-right { display: flex; align-items: center; gap: 8px; }
+      #hex-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-      #layout {
-        position: fixed; top: 68px; left: 10px; right: 10px; bottom: 10px;
-        display: grid; grid-template-columns: 1fr 358px; gap: 10px;
+      /* Subtle corner brass map frame */
+      .corner-ornament {
+        position: fixed; width: 22px; height: 22px; pointer-events: none; z-index: 12;
+        border-color: var(--brass-dim); border-style: solid; border-width: 0;
       }
-      #map-panel { position: relative; display: flex; flex-direction: column; overflow: hidden; }
-      #canvas-wrap {
-        flex: 1; display: flex; align-items: center; justify-content: center;
-        background: var(--bg-canvas); position: relative; overflow: hidden;
-      }
-      #hex-canvas { display: block; cursor: default; }
+      .c-tl { top: 6px; left: 6px; border-top-width: 2px; border-left-width: 2px; }
+      .c-tr { top: 6px; right: 6px; border-top-width: 2px; border-right-width: 2px; }
+      .c-bl { bottom: 6px; left: 6px; border-bottom-width: 2px; border-left-width: 2px; }
+      .c-br { bottom: 6px; right: 6px; border-bottom-width: 2px; border-right-width: 2px; }
 
-      /* Floating on-map HUD cards */
-      #hover-banner {
-        position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-        background: var(--panel); border: 1px solid var(--border-strong);
-        border-radius: 999px; padding: 6px 14px; font-family: var(--mono); font-size: 11px;
-        color: var(--text); pointer-events: none; white-space: nowrap; display: none;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); z-index: 10;
-      }
-      #unit-inspector {
-        position: absolute; bottom: 14px; left: 14px; width: 238px;
-        background: var(--panel); border: 1px solid var(--border-strong);
-        border-radius: 10px; padding: 9px 11px; pointer-events: none; display: none;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32); z-index: 10;
-      }
-      .ui-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-      .ui-title { font-weight: 700; font-size: 12px; }
-      .ui-tag { font-family: var(--mono); font-size: 9.5px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); }
-      .ui-stats { font-family: var(--mono); font-size: 10.5px; color: var(--text); margin-bottom: 4px; }
-      .ui-role { font-size: 10.5px; color: var(--muted); line-height: 1.38; }
-
-      #hq-alert-banner {
-        position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-        background: rgba(153, 27, 27, 0.92); border: 1px solid #fb7185; color: #ffe4e6;
-        border-radius: 999px; padding: 5px 14px; font-family: var(--mono); font-size: 11px;
-        font-weight: 700; letter-spacing: 0.03em; display: none; z-index: 12;
-        box-shadow: 0 0 18px rgba(251, 113, 133, 0.45);
+      .hud-panel {
+        background: var(--hud-bg);
+        backdrop-filter: blur(18px);
+        border: 1px solid var(--border-strong);
+        box-shadow: var(--shadow);
       }
 
-      /* Victory overlay */
-      #victory-overlay {
-        position: absolute; inset: 0; background: rgba(4, 7, 15, 0.62);
-        backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 18;
+      /* TOP COMMAND HUD */
+      #top-hud {
+        position: fixed; top: 10px; left: 14px; right: 14px; height: 60px;
+        display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+        gap: 12px; z-index: 25; pointer-events: none;
       }
-      .victory-card {
-        width: 360px; background: var(--panel); border: 1px solid var(--border-strong);
-        border-radius: 14px; padding: 20px 22px; text-align: center;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      .hud-wing {
+        pointer-events: auto;
+        display: flex; align-items: center; gap: 10px;
+        padding: 7px 12px; border-radius: 12px; height: 54px;
       }
-      .victory-title { font-family: var(--serif); font-size: 20px; font-weight: 700; margin-bottom: 6px; }
-      .victory-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 14px; }
-      .victory-stats {
-        display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px;
-        background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
-        font-family: var(--mono); font-size: 11px;
+      .hud-wing.blue { justify-content: flex-start; border-left: 3px solid var(--blue); }
+      .hud-wing.red { justify-content: flex-end; border-right: 3px solid var(--red); }
+
+      .crest {
+        width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-family: var(--serif); font-weight: 800; font-size: 13px;
+      }
+      .crest.blue { background: var(--blue-bg); border: 1.5px solid var(--blue); color: var(--blue); }
+      .crest.red { background: var(--red-bg); border: 1.5px solid var(--red); color: var(--red); }
+
+      .force-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; max-width: 250px; }
+      .force-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .force-name { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .force-mags { font-family: var(--mono); font-size: 10px; color: var(--amber); white-space: nowrap; }
+      .meter-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .meter { display: flex; flex-direction: column; gap: 2px; }
+      .meter-lbl { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+      .meter-track { height: 5px; border-radius: 999px; background: var(--border); overflow: hidden; }
+      .meter-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+      .meter-fill.hp-b { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+      .meter-fill.hp-r { background: linear-gradient(90deg, #be123c, #fb7185); }
+      .meter-fill.mor { background: linear-gradient(90deg, #d97706, #fbbf24); }
+
+      /* Center Campaign Medallion */
+      #center-medallion {
+        pointer-events: auto;
+        display: flex; align-items: center; gap: 14px;
+        padding: 7px 18px; border-radius: 14px; height: 58px;
+      }
+      .med-title-wrap { text-align: center; }
+      .med-site { font-family: var(--serif); font-weight: 700; font-size: 13.5px; letter-spacing: 0.05em; color: var(--text); white-space: nowrap; }
+      .med-sub { font-family: var(--mono); font-size: 9.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; }
+      .turn-badge {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 4px 10px; border-radius: 8px; background: var(--hud-sub); border: 1px solid var(--border-strong);
+        min-width: 68px;
+      }
+      .turn-num { font-family: var(--serif); font-weight: 800; font-size: 14px; color: var(--brass); line-height: 1.05; }
+      .turn-lbl { font-family: var(--mono); font-size: 8.5px; color: var(--muted); letter-spacing: 0.08em; }
+      .status-dot-pill {
+        font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+        padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-strong);
+        background: var(--hud-sub); white-space: nowrap;
       }
 
-      #controls {
-        display: flex; align-items: center; justify-content: space-between; gap: 8px;
-        padding: 9px 14px; border-top: 1px solid var(--border); background: var(--ctrl-bg);
+      /* Top Utility Strip */
+      .util-strip { display: flex; align-items: center; gap: 5px; margin-left: 4px; }
+      .icon-btn {
+        appearance: none; border: 1px solid var(--border-strong); background: var(--hud-sub);
+        color: var(--text); font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+        padding: 6px 9px; border-radius: 8px; cursor: pointer; text-decoration: none;
+        display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+        transition: all 0.15s ease;
       }
-      .ctrl-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-      .btn {
+      .icon-btn:hover { border-color: var(--brass); transform: translateY(-1px); }
+      .icon-btn.accent {
+        background: linear-gradient(135deg, rgba(212, 166, 87, 0.25), rgba(16, 185, 129, 0.16));
+        border-color: var(--brass);
+      }
+
+      /* BOTTOM FLOATING COMMAND DOCK */
+      #bottom-dock {
+        position: fixed; bottom: 12px; left: 14px; right: 14px;
+        display: grid; grid-template-columns: 315px 1fr 315px; align-items: end;
+        gap: 12px; z-index: 25; pointer-events: none;
+      }
+      .dock-card {
+        pointer-events: auto; border-radius: 13px; padding: 9px 12px;
+      }
+
+      /* Active Unit Portrait Card (Bottom-Left) */
+      #unit-dock { display: flex; align-items: center; gap: 10px; min-height: 70px; }
+      .unit-emblem {
+        width: 48px; height: 48px; border-radius: 10px; flex-shrink: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-family: var(--mono); font-weight: 800; font-size: 12px;
+        border: 2px solid var(--border-strong); background: var(--hud-sub);
+      }
+      .unit-dock-info { flex: 1; min-width: 0; }
+      .unit-dock-name { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .unit-dock-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
+      .trait-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+      .trait {
+        font-family: var(--mono); font-size: 9px; font-weight: 700; padding: 1px 6px;
+        border-radius: 4px; background: var(--hud-sub); border: 1px solid var(--border); color: var(--muted);
+      }
+      .trait.good { color: var(--emerald); border-color: rgba(16, 185, 129, 0.4); }
+      .trait.warn { color: var(--amber); border-color: rgba(245, 158, 11, 0.45); }
+      .trait.bad { color: var(--red); border-color: rgba(251, 113, 133, 0.45); }
+
+      /* Center Tactical Order Bar */
+      #order-dock {
+        justify-self: center;
+        display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+      }
+      .cmd-btn {
         appearance: none; border: 1px solid var(--border-strong); background: var(--input-bg);
-        color: var(--text); font-family: var(--mono); font-size: 11px; font-weight: 600;
-        padding: 6px 11px; border-radius: 7px; cursor: pointer; transition: all 0.15s ease;
+        color: var(--text); font-family: var(--mono); font-size: 11px; font-weight: 700;
+        padding: 8px 14px; border-radius: 8px; cursor: pointer; transition: all 0.14s ease;
+        display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
       }
-      .btn:hover:not(:disabled) { border-color: var(--blue); transform: translateY(-0.5px); }
-      .btn:disabled { opacity: 0.40; cursor: not-allowed; }
-      .btn.primary { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.5); }
-      .btn.hold { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.52); color: var(--emerald); }
-      .btn.launch {
-        width: 100%; background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(16, 185, 129, 0.24));
-        border-color: rgba(56, 189, 248, 0.55); padding: 8px 10px; font-size: 11.5px;
+      .cmd-btn:hover:not(:disabled) { border-color: var(--brass); transform: translateY(-1px); }
+      .cmd-btn:disabled { opacity: 0.36; cursor: not-allowed; }
+      .cmd-btn.hold {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(16, 185, 129, 0.10));
+        border-color: var(--emerald); color: var(--emerald);
+      }
+      .cmd-btn.primary {
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(56, 189, 248, 0.10));
+        border-color: var(--blue); color: var(--blue);
+      }
+      .speed-group {
+        display: inline-flex; background: var(--hud-sub); border: 1px solid var(--border);
+        border-radius: 7px; padding: 2px; gap: 2px;
+      }
+      .spd-btn {
+        appearance: none; border: none; background: transparent; color: var(--muted);
+        font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 5px 7px;
+        border-radius: 5px; cursor: pointer;
+      }
+      .spd-btn.active { background: var(--brass-dim); color: var(--text); }
+
+      /* Right Map Controls Dock */
+      #map-dock {
+        display: flex; flex-direction: column; gap: 6px;
+      }
+      .dock-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+      .seg-pill {
+        flex: 1; appearance: none; border: 1px solid var(--border); background: var(--hud-sub);
+        color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 600;
+        padding: 5px 6px; border-radius: 6px; cursor: pointer; text-align: center;
+      }
+      .seg-pill.active { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: var(--emerald); }
+
+      /* Floating Combat Preview & Alerts */
+      #hover-banner {
+        position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%);
+        background: var(--hud-bg); border: 1px solid var(--brass);
+        border-radius: 999px; padding: 6px 15px; font-family: var(--mono); font-size: 11px; font-weight: 600;
+        color: var(--text); pointer-events: none; white-space: nowrap; display: none;
+        box-shadow: var(--shadow); z-index: 22;
+      }
+      #unit-tooltip {
+        position: fixed; bottom: 96px; left: 16px; width: 264px;
+        background: var(--hud-bg); border: 1px solid var(--border-strong);
+        border-radius: 10px; padding: 9px 11px; pointer-events: none; display: none;
+        box-shadow: var(--shadow); z-index: 22;
+      }
+      #hq-alert {
+        position: fixed; top: 78px; left: 50%; transform: translateX(-50%);
+        background: rgba(153, 27, 27, 0.94); border: 1px solid #fb7185; color: #ffe4e6;
+        border-radius: 999px; padding: 6px 16px; font-family: var(--mono); font-size: 11px; font-weight: 700;
+        display: none; z-index: 26; box-shadow: 0 0 22px rgba(251, 113, 133, 0.5);
       }
 
-      #sidebar { padding: 11px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
-      .sec-lbl {
-        font-size: 9.5px; font-weight: 700; text-transform: uppercase;
-        letter-spacing: 0.08em; color: var(--dim); margin-bottom: 5px;
-        display: flex; justify-content: space-between; align-items: center;
+      /* Floating General Staff Dispatch Toast (Top-Right below HUD) */
+      #staff-toast {
+        position: fixed; top: 80px; right: 16px; width: 320px;
+        border-radius: 12px; padding: 10px 12px; display: none; z-index: 24;
       }
-      .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; }
-      .preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin-bottom: 8px; }
-      .preset-btn {
-        appearance: none; border: 1px solid var(--border); background: var(--input-bg);
-        color: var(--muted); font-family: var(--mono); font-size: 10px; padding: 4px 6px;
-        border-radius: 6px; cursor: pointer; text-align: center;
-      }
-      .preset-btn:hover { border-color: var(--blue); color: var(--text); }
-      .form-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px; }
-      .form-row label { font-size: 10px; color: var(--muted); font-family: var(--mono); }
-      select, input[type='number'] {
-        background: var(--input-bg); border: 1px solid var(--border-strong);
-        color: var(--text); font-family: var(--sans); font-size: 11.5px;
-        padding: 5px 8px; border-radius: 6px; outline: none;
-      }
-      select:focus, input[type='number']:focus { border-color: var(--blue); }
-      .inline-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; }
-
-      .bar-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; margin-bottom: 3px; }
-      .bar { height: 6px; border-radius: 999px; background: rgba(251, 113, 133, 0.32); overflow: hidden; }
-      .bar-blue { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); transition: width 0.25s ease; }
-      .bar-morale { height: 100%; background: linear-gradient(90deg, #d97706, #fbbf24); transition: width 0.25s ease; }
-
-      .toggle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-      .tbtn {
-        appearance: none; border: 1px solid var(--border); background: var(--input-bg);
-        color: var(--muted); font-size: 10.5px; padding: 5px 6px; border-radius: 6px; cursor: pointer;
-      }
-      .tbtn.active { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.5); color: var(--emerald); font-weight: 600; }
-
-      /* General Staff Reasoning Callout */
-      #staff-card { display: none; border-color: rgba(16, 185, 129, 0.38); }
-      .staff-entry { padding: 6px 8px; border-radius: 7px; background: var(--input-bg); border-left: 3px solid var(--emerald); margin-top: 5px; }
-      .staff-entry.red { border-left-color: var(--red); }
-      .staff-entry.blue { border-left-color: var(--blue); }
-      .staff-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+      .staff-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+      .staff-title { font-family: var(--serif); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--brass); }
+      .staff-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px; }
       .sbadge {
-        font-family: var(--mono); font-size: 9.5px; font-weight: 700; padding: 1px 6px;
-        border-radius: 4px; background: rgba(16, 185, 129, 0.14); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.35);
+        font-family: var(--mono); font-size: 9.5px; font-weight: 700; padding: 2px 6px;
+        border-radius: 4px; background: rgba(16, 185, 129, 0.16); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.35);
       }
-      .sbadge.vis { background: rgba(167, 139, 250, 0.16); color: var(--violet); border-color: rgba(167, 139, 250, 0.4); }
-      .staff-think { font-size: 11px; color: var(--muted); line-height: 1.42; font-style: italic; }
+      .sbadge.vis { background: rgba(167, 139, 250, 0.18); color: var(--violet); border-color: rgba(167, 139, 250, 0.4); }
+      .staff-quote { font-size: 11.5px; color: var(--muted); line-height: 1.42; font-style: italic; }
 
-      #active-unit-box { font-family: var(--mono); font-size: 10.5px; line-height: 1.5; color: var(--text); }
-      #log-box {
-        font-family: var(--mono); font-size: 10px; color: var(--muted);
-        display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto;
+      /* Slide-out Dispatch Log Drawer */
+      #log-drawer {
+        position: fixed; top: 80px; right: 16px; bottom: 96px; width: 315px;
+        border-radius: 12px; padding: 12px; display: none; flex-direction: column; gap: 8px; z-index: 28;
       }
-      .log-item { padding: 4px 7px; border-radius: 5px; background: var(--input-bg); border-left: 2px solid var(--border-strong); }
+      #log-drawer.open { display: flex; }
+      #log-box {
+        flex: 1; overflow-y: auto; font-family: var(--mono); font-size: 10px;
+        display: flex; flex-direction: column; gap: 5px;
+      }
+      .log-item { padding: 5px 8px; border-radius: 6px; background: var(--hud-sub); border-left: 3px solid var(--border-strong); color: var(--muted); }
       .log-item.atk { border-left-color: var(--amber); color: var(--amber); }
-      .log-item.kill { border-left-color: var(--red); color: var(--red); font-weight: 600; }
+      .log-item.kill { border-left-color: var(--red); color: var(--red); font-weight: 700; }
       .log-item.fric { border-left-color: var(--violet); color: var(--violet); }
       .log-item.sq { border-left-color: var(--emerald); color: var(--emerald); }
 
+      /* Campaign Deployment / Battle Setup Modal */
+      #setup-modal, #victory-modal {
+        position: fixed; inset: 0; background: rgba(5, 8, 16, 0.68);
+        backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 40;
+      }
+      #setup-modal.open, #victory-modal.open { display: flex; }
+      .modal-card {
+        width: min(760px, 94vw); max-height: 90vh; overflow-y: auto;
+        border-radius: 16px; padding: 20px 24px;
+      }
+      .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+      .modal-title { font-family: var(--serif); font-size: 18px; font-weight: 700; letter-spacing: 0.04em; color: var(--brass); }
+      .sec-h { font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin: 12px 0 6px; }
+      .preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+      .preset-tile {
+        appearance: none; border: 1px solid var(--border-strong); background: var(--hud-sub);
+        color: var(--text); border-radius: 9px; padding: 9px 10px; cursor: pointer; text-align: left;
+        transition: all 0.15s ease;
+      }
+      .preset-tile:hover { border-color: var(--brass); transform: translateY(-1px); }
+      .pt-name { font-weight: 700; font-size: 11.5px; margin-bottom: 2px; }
+      .pt-sub { font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+      .site-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+      .site-chip {
+        appearance: none; border: 1px solid var(--border); background: var(--hud-sub);
+        color: var(--text); border-radius: 8px; padding: 7px 8px; cursor: pointer; text-align: left;
+      }
+      .site-chip.active { border-color: var(--brass); background: var(--brass-dim); }
+      .site-chip .sc-n { font-weight: 700; font-size: 11px; }
+      .site-chip .sc-t { font-family: var(--mono); font-size: 9px; color: var(--muted); margin-top: 1px; }
+      .setup-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+      .field { display: flex; flex-direction: column; gap: 4px; }
+      .field label { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+      select, input[type='number'] {
+        background: var(--input-bg); border: 1px solid var(--border-strong); color: var(--text);
+        font-family: var(--sans); font-size: 12px; padding: 7px 9px; border-radius: 7px; outline: none;
+      }
+      .modal-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+      /* Victory Card */
+      .vic-card { width: 390px; border-radius: 16px; padding: 24px; text-align: center; }
+      .vic-title { font-family: var(--serif); font-size: 24px; font-weight: 800; letter-spacing: 0.05em; margin-bottom: 4px; }
+      .vic-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+      .vic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+      .vic-box { background: var(--hud-sub); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-family: var(--mono); font-size: 11px; line-height: 1.5; }
+
       #error-banner {
-        display: none; position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
-        background: rgba(127, 29, 29, 0.95); border: 1px solid #f87171; color: #fecaca;
-        padding: 8px 14px; border-radius: 8px; font-family: var(--mono); font-size: 11.5px; z-index: 50;
+        display: none; position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+        background: rgba(127, 29, 29, 0.96); border: 1px solid #f87171; color: #fecaca;
+        padding: 8px 16px; border-radius: 8px; font-family: var(--mono); font-size: 11.5px; z-index: 60;
       }
     </style>
   </head>
   <body>
-    <header id="topbar" class="glass">
-      <div class="brand">
-        <span class="dot"></span>
-        <span class="title">CLAUSEWITZ-RL</span>
-        <span class="pill" style="color: var(--amber)">Digital Kriegsspiel</span>
-        <a class="pill" href="./index.html">← Replays</a>
+    <div id="viewport">
+      <canvas id="hex-canvas"></canvas>
+    </div>
+
+    <div class="corner-ornament c-tl"></div>
+    <div class="corner-ornament c-tr"></div>
+    <div class="corner-ornament c-bl"></div>
+    <div class="corner-ornament c-br"></div>
+
+    <!-- TOP MILITARY COMMAND HUD -->
+    <header id="top-hud">
+      <div class="hud-panel hud-wing blue">
+        <div class="util-strip" style="margin-left: 0; margin-right: 4px">
+          <button id="btn-open-setup" class="icon-btn accent" title="Configure Campaign, Battle Site & Commanders">⚔ Battle</button>
+          <a class="icon-btn" href="./index.html" title="Static Replay Viewer">Replays</a>
+        </div>
+        <div class="crest blue">I</div>
+        <div class="force-meta">
+          <div class="force-head">
+            <span id="p0-name" class="force-name" style="color: var(--blue)">BLUE CORPS</span>
+            <span id="p0-mags" class="force-mags">MAG 0%</span>
+          </div>
+          <div class="meter-pair">
+            <div class="meter">
+              <div class="meter-lbl"><span>STR</span><strong id="hp-blue">100%</strong></div>
+              <div class="meter-track"><div id="hp-bar-b" class="meter-fill hp-b" style="width: 100%"></div></div>
+            </div>
+            <div class="meter">
+              <div class="meter-lbl"><span>MOR</span><strong id="m-blue">100%</strong></div>
+              <div class="meter-track"><div id="m-bar-b" class="meter-fill mor" style="width: 100%"></div></div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div id="turn-pill" class="pill" style="color: var(--blue)">Configure &amp; Start Match</div>
-      <div class="top-right">
-        <span id="status-pill" class="pill" style="color: var(--emerald)">Ready</span>
-        <button id="btn-theme" class="pill" title="Switch between Dark Command Table and 1824 Prussian Parchment">1824 Map</button>
+
+      <div id="center-medallion" class="hud-panel">
+        <div class="turn-badge">
+          <span id="turn-num" class="turn-num">1/30</span>
+          <span class="turn-lbl">TURN</span>
+        </div>
+        <div class="med-title-wrap">
+          <div id="med-site" class="med-site">ASPERN-ESSLING</div>
+          <div id="med-sub" class="med-sub">Schwerpunkt · 1805 Open Maneuver</div>
+        </div>
+        <div id="status-pill" class="status-dot-pill" style="color: var(--blue)">DEPLOYING</div>
+      </div>
+
+      <div class="hud-panel hud-wing red">
+        <div class="force-meta">
+          <div class="force-head">
+            <span id="p1-mags" class="force-mags">MAG 0%</span>
+            <span id="p1-name" class="force-name" style="color: var(--red); text-align: right">RED CORPS</span>
+          </div>
+          <div class="meter-pair">
+            <div class="meter">
+              <div class="meter-lbl"><span>STR</span><strong id="hp-red">100%</strong></div>
+              <div class="meter-track"><div id="hp-bar-r" class="meter-fill hp-r" style="width: 100%"></div></div>
+            </div>
+            <div class="meter">
+              <div class="meter-lbl"><span>MOR</span><strong id="m-red">100%</strong></div>
+              <div class="meter-track"><div id="m-bar-r" class="meter-fill mor" style="width: 100%"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="crest red">II</div>
+        <div class="util-strip">
+          <button id="btn-theme" class="icon-btn" title="Switch Map Table Theme">Dark</button>
+          <button id="btn-sfx" class="icon-btn" title="Toggle Kriegsspiel Sound Effects">🔊</button>
+          <button id="btn-reset-cam" class="icon-btn" title="Reset Camera Zoom & Pan">↺</button>
+        </div>
       </div>
     </header>
 
+    <div id="hq-alert">⚠ COMMAND HQ CONTESTED — EXPEL ENEMY BEFORE NEXT TURN!</div>
     <div id="error-banner"></div>
 
-    <main id="layout">
-      <section id="map-panel" class="glass">
-        <div id="canvas-wrap">
-          <canvas id="hex-canvas"></canvas>
-          <div id="hq-alert-banner">⚠ COMMAND HQ CONTESTED — EXPEL ENEMY BEFORE NEXT TURN!</div>
-          <div id="unit-inspector"></div>
-          <div id="hover-banner"></div>
-          <div id="victory-overlay">
-            <div class="victory-card">
-              <div id="vic-title" class="victory-title">BLUE VICTORY</div>
-              <div id="vic-sub" class="victory-sub">hq_captured · Turn 6</div>
-              <div id="vic-stats" class="victory-stats"></div>
-              <div style="display: flex; gap: 8px; justify-content: center">
-                <button id="btn-rematch" class="btn primary">▶ Rematch</button>
-                <button id="btn-dismiss-vic" class="btn">Inspect Board</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div id="controls">
-          <div class="ctrl-group">
-            <button id="btn-hold" class="btn hold" disabled title="Shortcut: Space or H">HOLD / Square / Rally [H]</button>
-            <button id="btn-ai-toggle" class="btn primary" disabled>⏸ Pause AI</button>
-            <button id="btn-ai-step" class="btn" disabled>Step AI →</button>
-          </div>
-          <div class="ctrl-group">
-            <label for="speed-select" style="font-family: var(--mono); font-size: 10.5px; color: var(--muted)">AI Speed</label>
-            <select id="speed-select" style="font-size: 11px; padding: 4px 7px">
-              <option value="700">Slow</option>
-              <option value="320" selected>Normal</option>
-              <option value="120">Fast</option>
-              <option value="30">Blitz</option>
-            </select>
-          </div>
-        </div>
-      </section>
+    <!-- FLOATING GENERAL STAFF DISPATCH TOAST -->
+    <aside id="staff-toast" class="hud-panel">
+      <div class="staff-hdr">
+        <span class="staff-title">GENERAL STAFF DIRECTIVE</span>
+        <span id="staff-model-lbl" style="font-family: var(--mono); font-size: 9.5px; color: var(--muted)"></span>
+      </div>
+      <div id="staff-toast-body"></div>
+    </aside>
 
-      <aside id="sidebar" class="glass">
-        <div class="card">
-          <div class="sec-lbl">
-            <span>Match Setup</span>
-            <span style="font-family: var(--mono); color: var(--muted); font-weight: 500">Quick Presets</span>
-          </div>
-          <div class="preset-row">
-            <button class="preset-btn" data-preset="human-ppo">Human vs PPO</button>
-            <button class="preset-btn" data-preset="human-qwen">Human vs Qwen3</button>
-            <button class="preset-btn" data-preset="human-vlm">Human vs Vision</button>
-            <button class="preset-btn" data-preset="ai-duel">Qwen3 vs VLM</button>
-          </div>
-          <div class="form-row">
-            <label for="sel-theater">Campaign Doctrine (On War)</label>
+    <!-- SLIDE-OUT DISPATCH LOG DRAWER -->
+    <aside id="log-drawer" class="hud-panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 6px">
+        <span style="font-family: var(--serif); font-size: 12px; font-weight: 700; color: var(--brass)">UMPIRE DISPATCH LOG</span>
+        <button id="btn-close-log" class="icon-btn" style="padding: 2px 7px">✕</button>
+      </div>
+      <div id="log-box"><div class="log-item">Forces deployed across the field.</div></div>
+    </aside>
+
+    <!-- FLOATING HOVER UNIT INSPECTOR & COMBAT PREVIEW -->
+    <div id="unit-tooltip"></div>
+    <div id="hover-banner"></div>
+
+    <!-- BOTTOM TACTICAL COMMAND DOCK -->
+    <footer id="bottom-dock">
+      <div id="unit-dock" class="hud-panel dock-card">
+        <div id="unit-emblem" class="unit-emblem">—</div>
+        <div class="unit-dock-info">
+          <div id="unit-dock-name" class="unit-dock-name">Awaiting Orders</div>
+          <div id="unit-dock-sub" class="unit-dock-sub">Select a campaign to deploy</div>
+          <div id="unit-dock-traits" class="trait-row"></div>
+        </div>
+      </div>
+
+      <div id="order-dock" class="hud-panel dock-card">
+        <button id="btn-hold" class="cmd-btn hold" disabled title="Shortcut: Space or H">🛡 FORM SQUARE / HOLD [H]</button>
+        <button id="btn-ai-toggle" class="cmd-btn primary" disabled>⏸ Pause</button>
+        <button id="btn-ai-step" class="cmd-btn" disabled>Step →</button>
+        <div class="speed-group" id="speed-pills">
+          <button class="spd-btn" data-ms="650">1×</button>
+          <button class="spd-btn active" data-ms="280">2×</button>
+          <button class="spd-btn" data-ms="80">4×</button>
+        </div>
+      </div>
+
+      <div id="map-dock" class="hud-panel dock-card">
+        <div class="dock-row" id="fog-toggles">
+          <button class="seg-pill active" data-fog="omni">Umpire</button>
+          <button class="seg-pill" data-fog="blue">Blue FOW</button>
+          <button class="seg-pill" data-fog="red">Red FOW</button>
+        </div>
+        <div class="dock-row">
+          <button class="seg-pill active" id="btn-supply">Supply: ON</button>
+          <button class="seg-pill" id="btn-grid-idx">Coords</button>
+          <button class="seg-pill" id="btn-toggle-log">📜 Dispatches</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- CAMPAIGN DEPLOYMENT / BATTLE SETUP MODAL -->
+    <div id="setup-modal">
+      <div class="hud-panel modal-card">
+        <div class="modal-head">
+          <span class="modal-title">CAMPAIGN DEPLOYMENT · KRIEGSSPIEL</span>
+          <button id="btn-close-setup" class="icon-btn">✕ Close</button>
+        </div>
+
+        <div class="sec-h">Quick Featured Matchups</div>
+        <div class="preset-grid">
+          <button class="preset-tile" data-preset="human-ppo">
+            <div class="pt-name">Human vs. PPO</div>
+            <div class="pt-sub">Doctrine-FiLM Neural RL</div>
+          </button>
+          <button class="preset-tile" data-preset="human-qwen">
+            <div class="pt-name">Human vs. Qwen3-4B</div>
+            <div class="pt-sub">MLX Base-KL GRPO Staff</div>
+          </button>
+          <button class="preset-tile" data-preset="human-vlm">
+            <div class="pt-name">Human vs. Vision VLM</div>
+            <div class="pt-sub">Qwen3.5-4B Visual Map Staff</div>
+          </button>
+          <button class="preset-tile" data-preset="ai-duel">
+            <div class="pt-name">AI Duel: Qwen3 vs VLM</div>
+            <div class="pt-sub">Aspern-Essling Bridges</div>
+          </button>
+        </div>
+
+        <div class="sec-h">Historical Battle Site (10 Geometries)</div>
+        <div id="site-grid" class="site-grid"></div>
+
+        <div class="setup-cols">
+          <div class="field">
+            <label for="sel-theater">Campaign Doctrine (<em>On War</em>)</label>
             <select id="sel-theater"></select>
           </div>
-          <div class="form-row">
-            <label for="sel-shape">Historical Battle Site (10 Geometries)</label>
-            <select id="sel-shape"></select>
+          <div class="field">
+            <label for="inp-seed">Battle Seed (blank = random)</label>
+            <input id="inp-seed" type="number" placeholder="e.g. 42" />
           </div>
-          <div class="form-row">
+          <div class="field">
             <label for="sel-p0" style="color: var(--blue)">BLUE Commander (South · P0)</label>
             <select id="sel-p0"></select>
           </div>
-          <div class="form-row">
+          <div class="field">
             <label for="sel-p1" style="color: var(--red)">RED Commander (North · P1)</label>
             <select id="sel-p1"></select>
           </div>
-          <div class="inline-row" style="margin-bottom: 8px">
-            <div class="form-row" style="margin-bottom: 0">
-              <label for="inp-seed">Seed (blank = random)</label>
-              <input id="inp-seed" type="number" placeholder="e.g. 42" />
-            </div>
-            <button id="btn-swap" class="btn" title="Swap Blue and Red commanders">⇅ Swap</button>
-          </div>
-          <button id="btn-start" class="btn launch">▶ Deploy Forces &amp; Start Match</button>
         </div>
 
-        <div id="staff-card" class="card">
-          <div class="sec-lbl">
-            <span>General Staff Directives (Auftragstaktik)</span>
-            <span style="color: var(--emerald)">LIVE LLM</span>
-          </div>
-          <div id="staff-body"></div>
+        <div class="modal-actions">
+          <button id="btn-swap" class="icon-btn">⇅ Swap Blue &amp; Red</button>
+          <button id="btn-start" class="cmd-btn hold" style="padding: 9px 20px">▶ Deploy Forces &amp; Begin Battle</button>
         </div>
+      </div>
+    </div>
 
-        <div class="card">
-          <div class="sec-lbl">Active Unit Orders</div>
-          <div id="active-unit-box" style="color: var(--muted)">Deploy forces to begin.</div>
+    <!-- VICTORY MODAL -->
+    <div id="victory-modal">
+      <div class="hud-panel vic-card">
+        <div id="vic-title" class="vic-title">BLUE VICTORY</div>
+        <div id="vic-sub" class="vic-sub">hq_captured · Turn 6</div>
+        <div id="vic-grid" class="vic-grid"></div>
+        <div style="display: flex; gap: 8px; justify-content: center">
+          <button id="btn-rematch" class="cmd-btn hold">▶ Rematch</button>
+          <button id="btn-vic-new" class="cmd-btn primary">⚔ New Setup</button>
+          <button id="btn-dismiss-vic" class="cmd-btn">Inspect Map</button>
         </div>
-
-        <div class="card">
-          <div class="sec-lbl">Physical Strength &amp; Moral Forces</div>
-          <div class="bar-row">
-            <span style="color: var(--blue)">BLUE HP: <strong id="hp-blue">100%</strong></span>
-            <span style="color: var(--red)">RED HP: <strong id="hp-red">100%</strong></span>
-          </div>
-          <div class="bar"><div id="hp-bar" class="bar-blue" style="width: 50%"></div></div>
-
-          <div class="bar-row" style="margin-top: 7px">
-            <span style="color: var(--amber)">BLUE Morale: <strong id="m-blue">100%</strong></span>
-            <span style="color: var(--red)">RED Morale: <strong id="m-red">100%</strong></span>
-          </div>
-          <div class="bar"><div id="m-bar" class="bar-morale" style="width: 50%"></div></div>
-
-          <div class="bar-row" style="margin-top: 6px; color: var(--muted)">
-            <span>Magazines: <strong id="nodes-blue" style="color: var(--blue)">0%</strong></span>
-            <span><strong id="nodes-red" style="color: var(--red)">0%</strong></span>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="sec-lbl">Nebel des Krieges (Fog of War)</div>
-          <div class="toggle-grid" id="fog-toggles">
-            <button class="tbtn active" data-fog="omni">Umpire</button>
-            <button class="tbtn" data-fog="blue">Blue FOW</button>
-            <button class="tbtn" data-fog="red">Red FOW</button>
-          </div>
-          <div class="toggle-grid" style="grid-template-columns: 1fr 1fr; margin-top: 5px">
-            <button class="tbtn active" id="btn-supply">Magazines: ON</button>
-            <button class="tbtn" id="btn-grid-idx">Coords: OFF</button>
-          </div>
-        </div>
-
-        <div class="card" style="flex: 1; min-height: 110px">
-          <div class="sec-lbl">Live Dispatch Log</div>
-          <div id="log-box"><div class="log-item">Waiting for deployment.</div></div>
-        </div>
-      </aside>
-    </main>
+      </div>
+    </div>
 
     <script>
       const ROWS = 12, COLS = 12;
       const TERRAIN_NAMES = ['Open Plains', 'Woods / Village', 'Commanding Heights', 'HQ / Magazine', 'Impassable'];
       const UNIT_INFO = {
-        INF: { title: 'Line Infantry', role: 'Army backbone. HOLD forms Infantry Square (0.45× vs Cavalry, vulnerable to Artillery).' },
-        CAV: { title: 'Heavy Cavalry (Cuirassiers)', role: 'Open-ground shock & lethal Pursuit (+45% vs Shaken troops & exposed Artillery).' },
-        ART: { title: 'Gribeauval Field Artillery', role: 'Range 2–4 bombardment (+1 on Ridge). Shatters Squares & morale; needs forward spotters.' },
-        HUS: { title: 'Hussar Vedettes', role: 'Fast recon piercing Fog of War, spotting for Artillery, and raiding enemy Magazines.' },
-        TIR: { title: 'Tirailleurs / Jäger', role: 'Loose-order skirmishers thriving in Woods/Villages with range-2 harassing fire.' },
+        INF: { title: 'Line Infantry Battalion', short: 'Line Infantry', role: 'HOLD forms Infantry Square (0.45× vs Cavalry, vulnerable to Artillery).' },
+        CAV: { title: 'Heavy Cuirassiers', short: 'Cuirassiers', role: 'Open-ground shock & lethal Pursuit (+45% vs Shaken & exposed Artillery).' },
+        ART: { title: 'Gribeauval 12-lb Battery', short: 'Field Artillery', role: 'Range 2–4 (+1 Ridge). Shatters Squares & morale; needs forward spotters.' },
+        HUS: { title: 'Hussar Vedette Squadron', short: 'Hussar Vedettes', role: 'Fast recon piercing Fog of War, spotting for guns, & raiding Magazines.' },
+        TIR: { title: 'Tirailleurs / Jäger', short: 'Tirailleurs', role: 'Loose-order skirmishers thriving in Woods/Villages with range-2 fire.' },
       };
 
       const PALETTES = {
         dark: {
-          fill: ['#0f1a2d', '#14332a', '#2b243b', '#382a13'],
-          stroke: ['#213452', '#22614f', '#5c4b7a', '#d97706'],
-          riverFill: '#07223e', riverStroke: '#1e4e7e', riverWave: 'rgba(96, 165, 250, 0.34)',
-          cliffFill: '#1b1826', cliffStroke: '#475569', cliffHatch: 'rgba(148, 163, 184, 0.24)',
-          bridgePlank: '#85582e', bridgeRail: '#d99b52',
-          woodDot: 'rgba(52, 211, 153, 0.26)', woodDark: 'rgba(6, 78, 59, 0.65)',
-          ridgeLine: 'rgba(196, 181, 253, 0.30)',
-          fogFill: 'rgba(3, 6, 13, 0.72)', fogHatch: 'rgba(148, 163, 184, 0.06)',
-          blueFill: '#083354', blueStroke: '#38bdf8', redFill: '#540822', redStroke: '#fb7185',
-          textOnUnit: '#f8fafc', label: 'rgba(148, 163, 184, 0.72)', coord: 'rgba(148, 163, 184, 0.42)',
+          extrude: '#04070e',
+          fill: ['#111e33', '#15362c', '#2c253d', '#3a2c14'],
+          stroke: ['#243a5c', '#266956', '#615082', '#d97706'],
+          riverFill: '#082542', riverDeep: '#051a30', riverBank: '#1b3d59', riverWave: 'rgba(125, 211, 252, 0.36)',
+          cliffFill: '#1c1826', cliffShadow: '#0e0c16', cliffStroke: '#4c5b72', cliffHatch: 'rgba(148, 163, 184, 0.28)',
+          bridgePlank: '#8c5a2c', bridgeRail: '#e2a960', bridgePost: '#4f3014',
+          woodShadow: 'rgba(0, 0, 0, 0.35)', woodDot: 'rgba(52, 211, 153, 0.30)', woodHi: 'rgba(110, 231, 183, 0.24)',
+          roof: '#b45309', wall: '#d6c7a9',
+          ridgeLine: 'rgba(196, 181, 253, 0.32)', ridgeTop: 'rgba(221, 214, 254, 0.10)',
+          fogFill: 'rgba(3, 6, 13, 0.72)',
+          blueBase: '#041f35', blueFill: '#0b3c61', blueStroke: '#38bdf8',
+          redBase: '#360416', redFill: '#630c2b', redStroke: '#fb7185',
+          textOnUnit: '#f8fafc', label: 'rgba(212, 166, 87, 0.72)', coord: 'rgba(148, 163, 184, 0.42)',
+          tentFill: '#e2d7be', tentStroke: '#b45309',
         },
         parchment: {
-          fill: ['#efe6d2', '#cddbc2', '#dfd2ba', '#ebd6a7'],
-          stroke: ['#c6b798', '#7d9b6f', '#9c8563', '#b45309'],
-          riverFill: '#9cc4dc', riverStroke: '#5889a8', riverWave: 'rgba(255, 255, 255, 0.55)',
-          cliffFill: '#bfb39e', cliffStroke: '#73644e', cliffHatch: 'rgba(71, 56, 38, 0.35)',
-          bridgePlank: '#8c5a2b', bridgeRail: '#4a2e14',
-          woodDot: 'rgba(34, 107, 57, 0.35)', woodDark: 'rgba(22, 78, 42, 0.45)',
-          ridgeLine: 'rgba(120, 86, 48, 0.36)',
-          fogFill: 'rgba(42, 34, 24, 0.52)', fogHatch: 'rgba(255, 248, 232, 0.08)',
-          blueFill: '#0c4a6e', blueStroke: '#0284c7', redFill: '#881337', redStroke: '#e11d48',
-          textOnUnit: '#fffbeb', label: 'rgba(71, 56, 38, 0.78)', coord: 'rgba(71, 56, 38, 0.48)',
+          extrude: '#8d7a5c',
+          fill: ['#f1e8d4', '#cad9be', '#ded0b6', '#ead5a5'],
+          stroke: ['#c3b393', '#789669', '#99825f', '#b45309'],
+          riverFill: '#93bed8', riverDeep: '#76a7c7', riverBank: '#c2b08d', riverWave: 'rgba(255, 255, 255, 0.62)',
+          cliffFill: '#b8aa93', cliffShadow: '#857761', cliffStroke: '#6b5b45', cliffHatch: 'rgba(65, 50, 32, 0.38)',
+          bridgePlank: '#946130', bridgeRail: '#4d2f14', bridgePost: '#38200b',
+          woodShadow: 'rgba(42, 56, 32, 0.24)', woodDot: 'rgba(44, 114, 62, 0.42)', woodHi: 'rgba(104, 168, 98, 0.38)',
+          roof: '#a63a2b', wall: '#f8f2e4',
+          ridgeLine: 'rgba(118, 84, 46, 0.42)', ridgeTop: 'rgba(255, 250, 238, 0.28)',
+          fogFill: 'rgba(48, 38, 26, 0.50)',
+          blueBase: '#072f49', blueFill: '#0e4f78', blueStroke: '#0284c7',
+          redBase: '#570921', redFill: '#96173d', redStroke: '#e11d48',
+          textOnUnit: '#fffdf7', label: 'rgba(92, 70, 42, 0.80)', coord: 'rgba(92, 70, 42, 0.48)',
+          tentFill: '#faf3e0', tentStroke: '#9a6b25',
         },
       };
 
+      // Procedural Web Audio Synthesizer (wooden counter clack, cannon boom, victory bugle)
+      let audioCtx = null;
+      let sfxEnabled = true;
+      function ensureAudio() {
+        if (!sfxEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+      function playClack() {
+        const ac = ensureAudio(); if (!ac) return;
+        const t = ac.currentTime;
+        const osc = ac.createOscillator(), g = ac.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340, t);
+        osc.frequency.exponentialRampToValueAtTime(110, t + 0.055);
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+        osc.connect(g).connect(ac.destination);
+        osc.start(t); osc.stop(t + 0.065);
+      }
+      function playCannon(killed) {
+        const ac = ensureAudio(); if (!ac) return;
+        const t = ac.currentTime;
+        // Low thump
+        const osc = ac.createOscillator(), g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(killed ? 125 : 155, t);
+        osc.frequency.exponentialRampToValueAtTime(34, t + (killed ? 0.34 : 0.22));
+        g.gain.setValueAtTime(killed ? 0.24 : 0.16, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + (killed ? 0.36 : 0.24));
+        osc.connect(g).connect(ac.destination);
+        osc.start(t); osc.stop(t + 0.38);
+        // White-noise powder crack
+        const buf = ac.createBuffer(1, ac.sampleRate * 0.18, ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.05));
+        const noise = ac.createBufferSource(); noise.buffer = buf;
+        const flt = ac.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 900;
+        const ng = ac.createGain(); ng.gain.setValueAtTime(0.16, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        noise.connect(flt).connect(ng).connect(ac.destination);
+        noise.start(t);
+      }
+      function playChime() {
+        const ac = ensureAudio(); if (!ac) return;
+        const t = ac.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = ac.createOscillator(), g = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t + idx * 0.07);
+          g.gain.setValueAtTime(0.08, t + idx * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.07 + 0.28);
+          osc.connect(g).connect(ac.destination);
+          osc.start(t + idx * 0.07); osc.stop(t + idx * 0.07 + 0.3);
+        });
+      }
+
+      // App state
       let metaCache = null;
       let state = null;
       let gameId = null;
+      let selectedSite = 'aspern_essling';
       let fogMode = 'omni';
       let showSupply = true;
       let showCoords = false;
-      let theme = 'dark';
+      let theme = 'parchment';
       let aiPlaying = true;
+      let aiSpeedMs = 280;
       let aiTimer = null;
       let busy = false;
       let hoverHex = -1;
       let lastEventSeq = 0;
       let victoryDismissed = false;
+
+      // Camera (zoom & pan) + micro screen-shake
+      let camZoom = 1.0, camPanX = 0, camPanY = 0;
+      let dragging = false, dragMoved = false, dragStartX = 0, dragStartY = 0, panStartX = 0, panStartY = 0;
+      let shakeUntil = 0, shakeMag = 0;
       let geom = { size: 24, ox: 0, oy: 0 };
 
-      // Live animation state (unit glides, combat arcs, shockwaves, floating callouts)
-      const moveAnims = new Map(); // uid -> { from, to, t0, dur }
-      const fxList = [];           // { kind, from, to, text, color, t0, dur, killed }
+      // Live animations & black-powder smoke particles
+      const moveAnims = new Map();
+      const fxList = [];
+      const smokeParticles = [];
 
       const canvas = document.getElementById('hex-canvas');
       const ctx = canvas.getContext('2d');
-      const wrap = document.getElementById('canvas-wrap');
+      const viewport = document.getElementById('viewport');
       const hoverBanner = document.getElementById('hover-banner');
-      const unitInspector = document.getElementById('unit-inspector');
+      const unitTooltip = document.getElementById('unit-tooltip');
       const errorBanner = document.getElementById('error-banner');
-      const hqAlert = document.getElementById('hq-alert-banner');
-      const victoryOverlay = document.getElementById('victory-overlay');
+      const hqAlert = document.getElementById('hq-alert');
+      const setupModal = document.getElementById('setup-modal');
+      const victoryModal = document.getElementById('victory-modal');
+      const logDrawer = document.getElementById('log-drawer');
 
       function showError(msg) {
         errorBanner.textContent = msg;
         errorBanner.style.display = 'block';
         setTimeout(() => { errorBanner.style.display = 'none'; }, 5000);
+      }
+
+      function hexHash(i) {
+        let x = (i * 2654435761) >>> 0;
+        return (x % 1000) / 1000;
       }
 
       function hexCenter(idx, size, ox, oy) {
@@ -462,7 +725,13 @@
         return out;
       }
 
-      function pixelToHex(px, py) {
+      function screenToBoard(sx, sy) {
+        const W = viewport.clientWidth, H = viewport.clientHeight;
+        return [(sx - W / 2 - camPanX) / camZoom + W / 2, (sy - H / 2 - camPanY) / camZoom + H / 2];
+      }
+
+      function pixelToHex(sx, sy) {
+        const [px, py] = screenToBoard(sx, sy);
         let best = -1, bestD2 = (geom.size * 0.92) ** 2;
         for (let i = 0; i < ROWS * COLS; i++) {
           const [cx, cy] = hexCenter(i, geom.size, geom.ox, geom.oy);
@@ -493,6 +762,21 @@
         ctx.closePath();
       }
 
+      function spawnSmoke(hexIdx, count, now) {
+        for (let k = 0; k < count; k++) {
+          smokeParticles.push({
+            hex: hexIdx,
+            ox: (Math.random() - 0.5) * 14,
+            oy: (Math.random() - 0.5) * 10,
+            vx: (Math.random() - 0.5) * 18,
+            vy: -12 - Math.random() * 18,
+            r0: 4 + Math.random() * 5,
+            t0: now,
+            dur: 750 + Math.random() * 450,
+          });
+        }
+      }
+
       function ingestEvents(newState) {
         if (!newState || !newState.events) return;
         const seq = newState.event_seq || 0;
@@ -505,141 +789,251 @@
         const now = performance.now();
         for (const ev of fresh) {
           if (ev.type === 'move' && ev.from !== undefined && ev.to !== undefined) {
-            moveAnims.set(ev.unit, { from: ev.from, to: ev.to, t0: now, dur: 230 });
-            fxList.push({ kind: 'trail', from: ev.from, to: ev.to, player: ev.player, friction: ev.friction, t0: now, dur: 650 });
-            if (ev.friction) {
-              fxList.push({ kind: 'float', hex: ev.to, text: 'FRICTION!', color: '#c4b5fd', t0: now, dur: 1100 });
-            }
+            moveAnims.set(ev.unit, { from: ev.from, to: ev.to, t0: now, dur: 220 });
+            fxList.push({ kind: 'trail', from: ev.from, to: ev.to, player: ev.player, friction: ev.friction, t0: now, dur: 700 });
+            if (ev.friction) fxList.push({ kind: 'float', hex: ev.to, text: 'FRICTION!', color: '#a78bfa', t0: now, dur: 1150 });
+            playClack();
           } else if (ev.type === 'attack' && ev.from !== undefined && ev.to !== undefined) {
             fxList.push({ kind: 'attack', from: ev.from, to: ev.to, killed: ev.killed, t0: now, dur: 520 });
+            spawnSmoke(ev.from, 4, now);
+            spawnSmoke(ev.to, ev.killed ? 11 : 6, now);
+            if (ev.killed) { shakeUntil = now + 220; shakeMag = 3.5; }
             const lbl = ev.killed ? `-${ev.damage} ROUTED!` : `-${ev.damage} HP`;
-            fxList.push({ kind: 'float', hex: ev.to, text: lbl, color: ev.killed ? '#fb7185' : '#fbbf24', t0: now, dur: 1150 });
+            fxList.push({ kind: 'float', hex: ev.to, text: lbl, color: ev.killed ? '#fb7185' : '#f59e0b', t0: now, dur: 1200 });
+            playCannon(Boolean(ev.killed));
           } else if (ev.type === 'hold' && (ev.square || (ev.rallied || 0) > 0.05)) {
             const u = newState.units.find((x) => x.uid === ev.unit);
             if (u) {
-              const txt = ev.square ? 'SQUARE!' : `+${Math.round(ev.rallied * 100)}% MOR`;
-              fxList.push({ kind: 'float', hex: u.pos, text: txt, color: '#34d399', t0: now, dur: 1000 });
+              const txt = ev.square ? 'LE CARRÉ!' : `+${Math.round(ev.rallied * 100)}% MORALE`;
+              fxList.push({ kind: 'float', hex: u.pos, text: txt, color: '#10b981', t0: now, dur: 1050 });
             }
+            if (ev.square) playChime();
           }
         }
+        if (newState.done) playChime();
         lastEventSeq = seq;
       }
 
-      function drawTerrainDecoration(i, x, y, size, t, pal, now, isBridge) {
-        if (t === 1) {
-          // Stylized woods canopy + occasional village cottage silhouette
-          const offsets = [[-0.28, -0.18, 0.22], [0.24, -0.14, 0.20], [0.0, 0.22, 0.23], [-0.26, 0.20, 0.16]];
-          for (const [dx, dy, rad] of offsets) {
+      function drawTerrainArt(i, x, y, size, t, pal, isBridge) {
+        const h = hexHash(i);
+        if (t === 0 && h > 0.55) {
+          // Subtle organic meadow / plowed-field micro-stipple on open plains
+          ctx.fillStyle = theme === 'parchment' ? 'rgba(138, 120, 86, 0.07)' : 'rgba(148, 163, 184, 0.035)';
+          drawHex(x, y, size * 0.84);
+          ctx.fill();
+        } else if (t === 1) {
+          // Layered woodland canopy + occasional Napoleonic farmstead cottage
+          const trees = [[-0.28, -0.18, 0.23], [0.24, -0.16, 0.21], [-0.04, 0.22, 0.24], [-0.30, 0.16, 0.16]];
+          for (const [dx, dy, rad] of trees) {
+            ctx.beginPath();
+            ctx.arc(x + dx * size + 1.4, y + dy * size + 1.8, rad * size, 0, Math.PI * 2);
+            ctx.fillStyle = pal.woodShadow;
+            ctx.fill();
             ctx.beginPath();
             ctx.arc(x + dx * size, y + dy * size, rad * size, 0, Math.PI * 2);
             ctx.fillStyle = pal.woodDot;
             ctx.fill();
-            ctx.strokeStyle = pal.woodDark;
-            ctx.lineWidth = 0.7;
-            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(x + (dx - 0.05) * size, y + (dy - 0.05) * size, rad * size * 0.55, 0, Math.PI * 2);
+            ctx.fillStyle = pal.woodHi;
+            ctx.fill();
+          }
+          if (h > 0.62) {
+            // Miniature village cottage (Hougoumont / Aspern style)
+            const cw = size * 0.34, ch = size * 0.22;
+            const vx = x + size * 0.18, vy = y + size * 0.14;
+            ctx.fillStyle = pal.wall;
+            ctx.fillRect(vx - cw / 2, vy - ch / 2, cw, ch);
+            ctx.fillStyle = pal.roof;
+            ctx.beginPath();
+            ctx.moveTo(vx - cw * 0.62, vy - ch / 2);
+            ctx.lineTo(vx, vy - ch * 1.15);
+            ctx.lineTo(vx + cw * 0.62, vy - ch / 2);
+            ctx.closePath();
+            ctx.fill();
           }
         } else if (t === 2) {
-          // Topographic contour rings (1824 Prussian Kriegsspiel ridge lines)
-          drawHex(x, y, size * 0.68);
+          // Elevated plateau shading + concentric 1824 topographic contour rings
+          drawHex(x, y, size * 0.72);
+          ctx.fillStyle = pal.ridgeTop;
+          ctx.fill();
           ctx.strokeStyle = pal.ridgeLine;
-          ctx.lineWidth = 1.0;
+          ctx.lineWidth = 1.05;
           ctx.stroke();
-          drawHex(x, y, size * 0.40);
+          drawHex(x, y, size * 0.44);
           ctx.strokeStyle = pal.ridgeLine;
-          ctx.lineWidth = 0.85;
+          ctx.lineWidth = 0.9;
           ctx.stroke();
+          ctx.fillStyle = pal.ridgeLine;
+          ctx.beginPath(); ctx.arc(x, y, size * 0.08, 0, Math.PI * 2); ctx.fill();
         }
+
         if (isBridge) {
-          // Timber bridge planks across river crossing
           ctx.save();
+          const bw = size * 0.66, bh = size * 1.24;
+          // Bridge shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+          ctx.fillRect(x - bw / 2 + 2.5, y - bh / 2 + 2, bw, bh);
+          // Timber deck
           ctx.fillStyle = pal.bridgePlank;
-          const bw = size * 0.62, bh = size * 1.15;
           ctx.fillRect(x - bw / 2, y - bh / 2, bw, bh);
+          // Plank seams
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.32)';
+          ctx.lineWidth = 0.9;
+          for (let k = -3; k <= 3; k++) {
+            const py = y + k * (bh / 7.5);
+            ctx.beginPath(); ctx.moveTo(x - bw / 2, py); ctx.lineTo(x + bw / 2, py); ctx.stroke();
+          }
+          // Heavy timber rails & stone abutments
           ctx.strokeStyle = pal.bridgeRail;
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 2.0;
           ctx.beginPath();
           ctx.moveTo(x - bw / 2, y - bh / 2); ctx.lineTo(x - bw / 2, y + bh / 2);
           ctx.moveTo(x + bw / 2, y - bh / 2); ctx.lineTo(x + bw / 2, y + bh / 2);
           ctx.stroke();
-          ctx.lineWidth = 0.8;
-          ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-          for (let k = -2; k <= 2; k++) {
-            const py = y + k * (bh / 6);
-            ctx.beginPath(); ctx.moveTo(x - bw / 2, py); ctx.lineTo(x + bw / 2, py); ctx.stroke();
+          ctx.fillStyle = pal.bridgePost;
+          for (const px of [x - bw / 2, x + bw / 2]) {
+            for (const py of [y - bh / 2, y, y + bh / 2]) {
+              ctx.fillRect(px - 1.8, py - 1.8, 3.6, 3.6);
+            }
           }
           ctx.restore();
         }
       }
 
-      function drawUnitSymbol(x, y, size, unit, isActive, pal, now) {
+      function drawHQOrDepot(i, x, y, size, owner, isHq0, isHq1, occupied, contested, pal, now) {
+        const col = owner === 0 ? pal.blueStroke : owner === 1 ? pal.redStroke : '#d97706';
+        drawHex(x, y, size * 0.84);
+        ctx.strokeStyle = contested ? '#ef4444' : col;
+        ctx.lineWidth = contested ? 3.0 + Math.sin(now / 150) * 1.1 : (isHq0 || isHq1 ? 2.2 : 1.5);
+        ctx.stroke();
+
+        if (occupied) return;
+        ctx.save();
+        if (isHq0 || isHq1) {
+          // Star-fort citadel + animated waving regimental pennant
+          drawStar(x, y + size * 0.04, size * 0.42, size * 0.22);
+          ctx.fillStyle = owner === 0 ? 'rgba(14, 165, 233, 0.22)' : 'rgba(244, 63, 94, 0.22)';
+          ctx.fill();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          // Flagpole + animated waving pennant
+          const wave = Math.sin(now / 260 + i) * 2.2;
+          ctx.strokeStyle = pal.textOnUnit === '#f8fafc' ? '#e2e8f0' : '#3b2b18';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(x - size * 0.08, y + size * 0.16); ctx.lineTo(x - size * 0.08, y - size * 0.44); ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(x - size * 0.08, y - size * 0.44);
+          ctx.quadraticCurveTo(x + size * 0.18, y - size * 0.48 + wave, x + size * 0.42, y - size * 0.34 + wave * 0.6);
+          ctx.lineTo(x - size * 0.08, y - size * 0.20);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = col;
+          ctx.font = `800 ${Math.max(7, Math.round(size * 0.25))}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(isHq0 ? 'HQ-B' : 'HQ-R', x, y + size * 0.56);
+        } else {
+          // Military Supply Magazine (twin canvas tents)
+          for (const dx of [-0.22, 0.20]) {
+            ctx.beginPath();
+            ctx.moveTo(x + (dx - 0.18) * size, y + size * 0.16);
+            ctx.lineTo(x + dx * size, y - size * 0.24);
+            ctx.lineTo(x + (dx + 0.18) * size, y + size * 0.16);
+            ctx.closePath();
+            ctx.fillStyle = pal.tentFill;
+            ctx.fill();
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+          ctx.fillStyle = col;
+          ctx.font = `800 ${Math.max(7, Math.round(size * 0.24))}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText('MAG', x, y + size * 0.48);
+        }
+        ctx.restore();
+      }
+
+      function drawUnitPiece(x, y, size, unit, isActive, pal, now) {
         const isBlue = unit.owner === 0;
         const primary = isBlue ? pal.blueStroke : pal.redStroke;
         const fill = isBlue ? pal.blueFill : pal.redFill;
-        const w = size * 1.16, h = size * 0.80;
+        const baseCol = isBlue ? pal.blueBase : pal.redBase;
+        const w = size * 1.18, h = size * 0.80;
 
         ctx.save();
-        // Animated breathing golden spotlight on active unit
+        // Breathing golden command halo on active unit
         if (isActive) {
-          const pulse = 0.5 + 0.5 * Math.sin(now / 220);
+          const pulse = 0.5 + 0.5 * Math.sin(now / 210);
           ctx.beginPath();
-          ctx.arc(x, y, size * (0.80 + 0.08 * pulse), 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(251, 191, 36, ${0.55 + 0.40 * pulse})`;
-          ctx.lineWidth = 2.6;
+          ctx.arc(x, y, size * (0.82 + 0.09 * pulse), 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(245, 158, 11, ${0.60 + 0.38 * pulse})`;
+          ctx.lineWidth = 2.8;
           ctx.stroke();
         }
 
-        // Tactile counter drop shadow
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-        ctx.shadowBlur = 6;
-        ctx.shadowOffsetY = 2;
+        const traceShape = (dy = 0) => {
+          if (unit.type === 'HUS') {
+            ctx.beginPath();
+            ctx.moveTo(x, y + dy - h * 0.68);
+            ctx.lineTo(x + w * 0.56, y + dy);
+            ctx.lineTo(x, y + dy + h * 0.56);
+            ctx.lineTo(x - w * 0.56, y + dy);
+            ctx.closePath();
+          } else if (unit.type === 'TIR') {
+            ctx.beginPath();
+            ctx.moveTo(x - w / 2, y + dy - h * 0.32);
+            ctx.lineTo(x, y + dy - h * 0.64);
+            ctx.lineTo(x + w / 2, y + dy - h * 0.32);
+            ctx.lineTo(x + w / 2, y + dy + h / 2);
+            ctx.lineTo(x - w / 2, y + dy + h / 2);
+            ctx.closePath();
+          } else {
+            ctx.beginPath();
+            ctx.roundRect(x - w / 2, y + dy - h / 2, w, h, 3.5);
+          }
+        };
 
-        if (unit.type === 'HUS') {
-          ctx.beginPath();
-          ctx.moveTo(x, y - h * 0.68);
-          ctx.lineTo(x + w * 0.56, y);
-          ctx.lineTo(x, y + h * 0.58);
-          ctx.lineTo(x - w * 0.56, y);
-          ctx.closePath();
-        } else if (unit.type === 'TIR') {
-          ctx.beginPath();
-          ctx.moveTo(x - w / 2, y - h * 0.34);
-          ctx.lineTo(x, y - h * 0.64);
-          ctx.lineTo(x + w / 2, y - h * 0.34);
-          ctx.lineTo(x + w / 2, y + h / 2);
-          ctx.lineTo(x - w / 2, y + h / 2);
-          ctx.closePath();
-        } else {
-          ctx.beginPath();
-          ctx.roundRect(x - w / 2, y - h / 2, w, h, 3.5);
-        }
-
-        ctx.fillStyle = fill;
+        // 3D tabletop wooden/enamel counter extrusion (+3.5px base)
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+        ctx.shadowBlur = 7;
+        ctx.shadowOffsetY = 4;
+        traceShape(3.5);
+        ctx.fillStyle = baseCol;
         ctx.fill();
         ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
-        ctx.lineWidth = unit.square ? 2.5 : 1.7;
+        // Top enamel face
+        traceShape(0);
+        ctx.fillStyle = fill;
+        ctx.fill();
+
+        // Crisp rim
+        ctx.lineWidth = unit.square ? 2.4 : 1.7;
         if (unit.shaken) ctx.setLineDash([3, 2]);
         ctx.strokeStyle = unit.square ? '#34d399' : unit.shaken ? '#fbbf24' : unit.in_supply ? primary : '#f59e0b';
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Subtle top bevel sheen
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-        ctx.lineWidth = 0.8;
+        // Glossy top highlight edge
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 0.9;
         ctx.beginPath();
-        ctx.moveTo(x - w / 2 + 3, y - h / 2 + 1.5);
-        ctx.lineTo(x + w / 2 - 3, y - h / 2 + 1.5);
+        ctx.moveTo(x - w / 2 + 3, y - h / 2 + 1.6);
+        ctx.lineTo(x + w / 2 - 3, y - h / 2 + 1.6);
         ctx.stroke();
 
-        // Double square frame for Infantry Square (Le Carré)
+        // Infantry Square 4-wall hollow emblem
         if (unit.square) {
-          ctx.strokeStyle = 'rgba(52, 211, 153, 0.78)';
-          ctx.lineWidth = 1.1;
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+          ctx.lineWidth = 1.2;
           ctx.strokeRect(x - w / 2 + 3, y - h / 2 + 3, w - 6, h - 6);
         }
 
-        // Napoleonic arm iconography watermark behind code
-        ctx.strokeStyle = isBlue ? 'rgba(56, 189, 248, 0.22)' : 'rgba(251, 113, 133, 0.22)';
+        // Napoleonic arm watermark behind code
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
         ctx.lineWidth = 1.3;
         if (unit.type === 'INF') {
           ctx.beginPath();
@@ -651,83 +1045,99 @@
           ctx.moveTo(x - w / 2 + 3, y + h / 2 - 3); ctx.lineTo(x + w / 2 - 3, y - h / 2 + 3);
           ctx.stroke();
         } else if (unit.type === 'ART') {
-          ctx.beginPath();
-          ctx.arc(x, y, Math.min(w, h) * 0.28, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.beginPath(); ctx.arc(x, y, Math.min(w, h) * 0.28, 0, Math.PI * 2); ctx.stroke();
         }
 
-        // Unit code label
+        // Arm code
         ctx.fillStyle = pal.textOnUnit;
-        ctx.font = `700 ${Math.max(8, Math.round(size * 0.34))}px "JetBrains Mono", monospace`;
+        ctx.font = `800 ${Math.max(8, Math.round(size * 0.34))}px "JetBrains Mono", monospace`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(unit.type, x, y - 0.5);
 
-        // Dual HP + Morale bars beneath counter
+        // Dual HP & Morale bars tucked under extruded base
         const bw = w * 0.94;
         const hpFrac = Math.max(0, Math.min(1, unit.hp / unit.max_hp));
         const mFrac = Math.max(0, Math.min(1, unit.morale));
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
-        ctx.fillRect(x - bw / 2, y + h / 2 + 2, bw, 5.6);
+        const barY = y + h / 2 + 4.5;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.fillRect(x - bw / 2, barY, bw, 5.6);
         ctx.fillStyle = hpFrac > 0.5 ? '#10b981' : hpFrac > 0.25 ? '#f59e0b' : '#ef4444';
-        ctx.fillRect(x - bw / 2, y + h / 2 + 2, bw * hpFrac, 2.4);
+        ctx.fillRect(x - bw / 2, barY, bw * hpFrac, 2.4);
         ctx.fillStyle = unit.shaken ? '#ef4444' : '#fbbf24';
-        ctx.fillRect(x - bw / 2, y + h / 2 + 5, bw * mFrac, 2.2);
+        ctx.fillRect(x - bw / 2, barY + 3, bw * mFrac, 2.2);
 
-        // Ready-to-act indicator dot (top-left) for current player's units
+        // Ready-to-act dot (top-left)
         if (unit.ready && state && unit.owner === state.current_player && !state.done) {
-          ctx.fillStyle = primary;
-          ctx.beginPath();
-          ctx.arc(x - w / 2 + 2.5, y - h / 2 + 2.5, 2.6, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(x - w / 2 + 3, y - h / 2 + 3, 2.6, 0, Math.PI * 2); ctx.fill();
         }
-
-        // Out-of-supply indicator (top-right amber pip)
+        // Out-of-supply amber pip (top-right)
         if (!unit.in_supply) {
           ctx.fillStyle = '#f59e0b';
-          ctx.beginPath();
-          ctx.arc(x + w / 2 - 2.5, y - h / 2 + 2.5, 2.8, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(x + w / 2 - 3, y - h / 2 + 3, 2.8, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
       }
 
       function renderFrame(now) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const W = wrap.clientWidth, H = wrap.clientHeight;
+        const W = viewport.clientWidth, H = viewport.clientHeight;
         if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
           canvas.width = Math.round(W * dpr);
           canvas.height = Math.round(H * dpr);
-          canvas.style.width = `${W}px`;
-          canvas.style.height = `${H}px`;
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
         if (!state) return;
 
-        const pal = PALETTES[theme] || PALETTES.dark;
-        const size = Math.min((W - 76) / ((COLS + 0.5) * Math.sqrt(3)), (H - 74) / (ROWS * 1.5 + 0.5));
+        const pal = PALETTES[theme] || PALETTES.parchment;
+        const safeTop = 86, safeBottom = 104, safeSide = 56;
+        const availW = Math.max(240, W - safeSide * 2);
+        const availH = Math.max(240, H - safeTop - safeBottom);
+        const size = Math.min(availW / ((COLS + 0.5) * Math.sqrt(3)), availH / (ROWS * 1.5 + 0.5));
         const gridW = (COLS - 0.5) * size * Math.sqrt(3);
         const gridH = (ROWS - 1) * size * 1.5;
         const ox = (W - gridW) / 2;
-        const oy = (H - gridH) / 2 + 6;
+        const oy = safeTop + (availH - gridH) / 2 + size * 0.35;
         geom = { size, ox, oy };
 
-        // Sector headers (WEST · CENTER · EAST) + Compass Rose
+        // Apply camera zoom, pan, and micro screen-shake on routs
+        let sx = 0, sy = 0;
+        if (now < shakeUntil) {
+          const decay = (shakeUntil - now) / 220;
+          sx = (Math.random() - 0.5) * 2 * shakeMag * decay;
+          sy = (Math.random() - 0.5) * 2 * shakeMag * decay;
+        }
+        ctx.save();
+        ctx.translate(W / 2 + camPanX + sx, H / 2 + camPanY + sy);
+        ctx.scale(camZoom, camZoom);
+        ctx.translate(-W / 2, -H / 2);
+
+        // Sector headers & compass rose
         ctx.save();
         ctx.fillStyle = pal.label;
         ctx.font = `700 10px "JetBrains Mono", monospace`;
         ctx.textAlign = 'center';
-        const topY = oy - size * 1.18;
-        ctx.fillText('WEST SECTOR', ox + gridW * 0.16, topY);
-        ctx.fillText('CENTER (SCHWERPUNKT)', ox + gridW * 0.50, topY);
-        ctx.fillText('EAST SECTOR', ox + gridW * 0.84, topY);
-        // Subtle compass rose in top-right
-        const cxR = W - 28, cyR = 26;
-        ctx.strokeStyle = pal.label; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(cxR, cyR + 9); ctx.lineTo(cxR, cyR - 8); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(cxR - 4, cyR - 3); ctx.lineTo(cxR, cyR - 9); ctx.lineTo(cxR + 4, cyR - 3); ctx.stroke();
-        ctx.fillText('N', cxR, cyR + 18);
+        const hdrY = oy - size * 1.25;
+        ctx.fillText('WEST FLANK', ox + gridW * 0.16, hdrY);
+        ctx.fillText('CENTER · SCHWERPUNKT', ox + gridW * 0.50, hdrY);
+        ctx.fillText('EAST FLANK', ox + gridW * 0.84, hdrY);
+        ctx.restore();
+
+        // PASS 1: 3D Extruded Tabletop Ledge beneath the entire active board island
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 10;
+        ctx.fillStyle = pal.extrude;
+        for (let i = 0; i < ROWS * COLS; i++) {
+          const t = state.terrain[i];
+          if (t === 4 && state.obstacle_kind === 'void') continue;
+          const [x, y] = hexCenter(i, size, ox, oy);
+          drawHex(x, y + 6, size * 0.99);
+          ctx.fill();
+        }
         ctx.restore();
 
         const moveSet = new Set(state.awaiting_human ? state.legal_moves : []);
@@ -736,153 +1146,131 @@
           for (const a of state.legal_attacks) atkMap.set(a.hex, a);
         }
 
-        // 1. Render hex grid & cartographic terrain
+        // PASS 2: Hex terrain tiles, rivers, cliffs, bridges, depots & FOW
         for (let i = 0; i < ROWS * COLS; i++) {
           const [x, y] = hexCenter(i, size, ox, oy);
           const t = state.terrain[i];
 
           if (t === 4) {
             if (state.obstacle_kind === 'river') {
-              drawHex(x, y, size * 0.96);
+              drawHex(x, y, size * 0.97);
               ctx.fillStyle = pal.riverFill;
               ctx.fill();
-              ctx.lineWidth = 0.9;
-              ctx.strokeStyle = pal.riverStroke;
+              drawHex(x, y, size * 0.72);
+              ctx.fillStyle = pal.riverDeep;
+              ctx.fill();
+              drawHex(x, y, size * 0.97);
+              ctx.lineWidth = 1.0;
+              ctx.strokeStyle = pal.riverBank;
               ctx.stroke();
-              // Gentle animated river ripples
-              const phase = Math.sin(now / 900 + i * 0.7) * 2.5;
+              const ph = Math.sin(now / 850 + i * 0.8) * 2.8;
               ctx.strokeStyle = pal.riverWave;
-              ctx.lineWidth = 1.1;
+              ctx.lineWidth = 1.15;
               ctx.beginPath();
-              ctx.moveTo(x - size * 0.40 + phase * 0.3, y - size * 0.14);
-              ctx.quadraticCurveTo(x + phase * 0.3, y - size * 0.26, x + size * 0.40 + phase * 0.3, y - size * 0.14);
-              ctx.moveTo(x - size * 0.34 - phase * 0.3, y + size * 0.18);
-              ctx.quadraticCurveTo(x - phase * 0.3, y + size * 0.06, x + size * 0.34 - phase * 0.3, y + size * 0.18);
+              ctx.moveTo(x - size * 0.42 + ph * 0.3, y - size * 0.14);
+              ctx.quadraticCurveTo(x + ph * 0.3, y - size * 0.28, x + size * 0.42 + ph * 0.3, y - size * 0.14);
+              ctx.moveTo(x - size * 0.34 - ph * 0.3, y + size * 0.18);
+              ctx.quadraticCurveTo(x - ph * 0.3, y + size * 0.05, x + size * 0.34 - ph * 0.3, y + size * 0.18);
               ctx.stroke();
             } else if (state.obstacle_kind === 'cliff') {
-              drawHex(x, y, size * 0.96);
+              drawHex(x, y, size * 0.97);
               ctx.fillStyle = pal.cliffFill;
               ctx.fill();
               ctx.lineWidth = 1.2;
               ctx.strokeStyle = pal.cliffStroke;
               ctx.stroke();
-              // Escarpment topographic hachures
               ctx.strokeStyle = pal.cliffHatch;
-              ctx.lineWidth = 1.0;
+              ctx.lineWidth = 1.1;
               for (let a = 0; a < 6; a++) {
-                const ang = (Math.PI / 3) * a + 0.2;
+                const ang = (Math.PI / 3) * a + 0.25;
                 ctx.beginPath();
-                ctx.moveTo(x + Math.cos(ang) * size * 0.34, y + Math.sin(ang) * size * 0.34);
-                ctx.lineTo(x + Math.cos(ang) * size * 0.74, y + Math.sin(ang) * size * 0.74);
+                ctx.moveTo(x + Math.cos(ang) * size * 0.28, y + Math.sin(ang) * size * 0.28);
+                ctx.lineTo(x + Math.cos(ang) * size * 0.78, y + Math.sin(ang) * size * 0.78);
                 ctx.stroke();
               }
             }
             continue;
           }
 
-          drawHex(x, y, size * 0.96);
+          drawHex(x, y, size * 0.97);
           ctx.fillStyle = pal.fill[t];
           ctx.fill();
-          ctx.lineWidth = 1;
+          ctx.lineWidth = 1.0;
           ctx.strokeStyle = pal.stroke[t];
           ctx.stroke();
 
-          // Supply lines subtle wash
           if (showSupply) {
             if (state.sup0[i] && !state.sup1[i]) {
-              ctx.fillStyle = theme === 'parchment' ? 'rgba(3, 105, 161, 0.08)' : 'rgba(56, 189, 248, 0.075)';
+              ctx.fillStyle = theme === 'parchment' ? 'rgba(3, 105, 161, 0.085)' : 'rgba(56, 189, 248, 0.075)';
               ctx.fill();
             } else if (state.sup1[i] && !state.sup0[i]) {
-              ctx.fillStyle = theme === 'parchment' ? 'rgba(190, 18, 60, 0.08)' : 'rgba(251, 113, 133, 0.075)';
+              ctx.fillStyle = theme === 'parchment' ? 'rgba(190, 18, 60, 0.085)' : 'rgba(251, 113, 133, 0.075)';
               ctx.fill();
             }
           }
 
-          // Detect bridge hexes spanning a river obstacle (keep depots clear for crisp MAG readability)
           let isBridge = false;
           if (t !== 3 && state.obstacle_kind === 'river' && (Math.floor(i / COLS) === 5 || Math.floor(i / COLS) === 6)) {
-            const riverNbs = hexNeighbors(i).filter((nb) => state.terrain[nb] === 4).length;
-            if (riverNbs >= 1) isBridge = true;
+            if (hexNeighbors(i).some((nb) => state.terrain[nb] === 4)) isBridge = true;
           }
-          drawTerrainDecoration(i, x, y, size, t, pal, now, isBridge);
+          drawTerrainArt(i, x, y, size, t, pal, isBridge);
 
-          // Command HQs & Supply Magazines
           if (t === 3) {
             const owner = state.depot_owner[i];
             const isHq0 = i === state.hq[0], isHq1 = i === state.hq[1];
             const occupied = state.units.some((u) => u.alive && u.pos === i);
             const contested = (isHq0 && state.hq_contested_by && state.hq_contested_by[0] !== null)
               || (isHq1 && state.hq_contested_by && state.hq_contested_by[1] !== null);
-            const col = owner === 0 ? pal.blueStroke : owner === 1 ? pal.redStroke : '#f59e0b';
-            drawHex(x, y, size * 0.82);
-            ctx.strokeStyle = contested ? '#ef4444' : col;
-            ctx.lineWidth = contested ? 2.8 + Math.sin(now / 150) * 1.0 : (isHq0 || isHq1 ? 2.2 : 1.5);
-            ctx.stroke();
-            if (!occupied) {
-              if (isHq0 || isHq1) {
-                drawStar(x, y - size * 0.16, size * 0.28, size * 0.12);
-                ctx.fillStyle = col;
-                ctx.fill();
-                ctx.font = `700 ${Math.max(7, Math.round(size * 0.25))}px "JetBrains Mono", monospace`;
-                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText(isHq0 ? 'HQ-B' : 'HQ-R', x, y + size * 0.30);
-              } else {
-                ctx.fillStyle = col;
-                ctx.font = `700 ${Math.max(8, Math.round(size * 0.28))}px "JetBrains Mono", monospace`;
-                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('MAG', x, y);
-              }
-            }
+            drawHQOrDepot(i, x, y, size, owner, isHq0, isHq1, occupied, contested, pal, now);
           }
 
-          // Fog of War shroud
           const hidden = (fogMode === 'blue' && !state.vis0[i]) || (fogMode === 'red' && !state.vis1[i]);
           if (hidden) {
-            drawHex(x, y, size * 0.96);
+            drawHex(x, y, size * 0.97);
             ctx.fillStyle = pal.fogFill;
             ctx.fill();
           }
 
-          // Interactive human order overlays
+          // Interactive human order highlights
           if (moveSet.has(i)) {
             drawHex(x, y, size * 0.90);
-            ctx.fillStyle = hoverHex === i ? 'rgba(56, 189, 248, 0.38)' : 'rgba(56, 189, 248, 0.16)';
+            ctx.fillStyle = hoverHex === i ? 'rgba(14, 165, 233, 0.40)' : 'rgba(14, 165, 233, 0.17)';
             ctx.fill();
-            ctx.strokeStyle = hoverHex === i ? '#7dd3fc' : 'rgba(56, 189, 248, 0.78)';
-            ctx.lineWidth = hoverHex === i ? 2.4 : 1.3;
+            ctx.strokeStyle = hoverHex === i ? '#38bdf8' : 'rgba(14, 165, 233, 0.80)';
+            ctx.lineWidth = hoverHex === i ? 2.5 : 1.3;
             ctx.stroke();
           } else if (atkMap.has(i)) {
-            const pulse = 0.5 + 0.5 * Math.sin(now / 260);
+            const pulse = 0.5 + 0.5 * Math.sin(now / 240);
             drawHex(x, y, size * 0.92);
-            ctx.fillStyle = hoverHex === i ? 'rgba(245, 158, 11, 0.44)' : `rgba(251, 113, 133, ${0.18 + 0.12 * pulse})`;
+            ctx.fillStyle = hoverHex === i ? 'rgba(245, 158, 11, 0.46)' : `rgba(244, 63, 94, ${0.20 + 0.14 * pulse})`;
             ctx.fill();
             ctx.strokeStyle = hoverHex === i ? '#fde68a' : '#f59e0b';
-            ctx.lineWidth = hoverHex === i ? 2.8 : 2.0;
+            ctx.lineWidth = hoverHex === i ? 2.9 : 2.1;
             ctx.stroke();
           }
 
           if (showCoords) {
             ctx.fillStyle = pal.coord;
-            ctx.font = `500 8px "JetBrains Mono", monospace`;
+            ctx.font = `600 8px "JetBrains Mono", monospace`;
             ctx.textAlign = 'center';
             ctx.fillText(`${Math.floor(i / COLS)},${i % COLS}`, x, y - size * 0.56);
           }
         }
 
-        // 2. Hover targeting / march preview vector (Human turn)
+        // PASS 3: Hover targeting / march preview arc
         if (state.awaiting_human && state.active_pos !== null && hoverHex >= 0) {
           const isMove = moveSet.has(hoverHex), isAtk = atkMap.has(hoverHex);
           if (isMove || isAtk) {
             const [x1, y1] = hexCenter(state.active_pos, size, ox, oy);
             const [x2, y2] = hexCenter(hoverHex, size, ox, oy);
             ctx.save();
-            ctx.strokeStyle = isAtk ? '#f59e0b' : '#38bdf8';
-            ctx.lineWidth = 2.4;
-            ctx.setLineDash([6, 4]);
+            ctx.strokeStyle = isAtk ? '#f59e0b' : '#0ea5e9';
+            ctx.lineWidth = 2.6;
+            ctx.setLineDash([7, 4]);
             ctx.beginPath();
             if (isAtk) {
               ctx.moveTo(x1, y1);
-              ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 - 20, x2, y2);
+              ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 - 22, x2, y2);
             } else {
               ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
             }
@@ -891,7 +1279,7 @@
           }
         }
 
-        // 3. Draw units with smooth move interpolation
+        // PASS 4: 3D Unit Pieces with smooth march interpolation
         for (const u of state.units) {
           if (!u.alive) continue;
           if (fogMode === 'blue' && u.owner === 1 && !state.vis0[u.pos]) continue;
@@ -910,10 +1298,27 @@
               y = fy + (ty - fy) * ease;
             }
           }
-          drawUnitSymbol(x, y, size, u, u.uid === state.active_uid && !state.done, pal, now);
+          drawUnitPiece(x, y, size, u, u.uid === state.active_uid && !state.done, pal, now);
         }
 
-        // 4. Render active combat arcs, trails, shockwaves, and floating damage callouts
+        // PASS 5: Black-powder smoke puffs
+        for (let k = smokeParticles.length - 1; k >= 0; k--) {
+          const sp = smokeParticles[k];
+          const p = (now - sp.t0) / sp.dur;
+          if (p >= 1) { smokeParticles.splice(k, 1); continue; }
+          const [bx, by] = hexCenter(sp.hex, size, ox, oy);
+          const px = bx + sp.ox + sp.vx * p;
+          const py = by + sp.oy + sp.vy * p;
+          ctx.save();
+          ctx.globalAlpha = (1 - p) * 0.45;
+          ctx.fillStyle = theme === 'parchment' ? '#78716c' : '#e2e8f0';
+          ctx.beginPath();
+          ctx.arc(px, py, sp.r0 * (1 + p * 1.7), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // PASS 6: Combat arcs, shockwaves, trails & floating damage callouts
         for (let idx = fxList.length - 1; idx >= 0; idx--) {
           const fx = fxList[idx];
           const p = (now - fx.t0) / fx.dur;
@@ -924,36 +1329,37 @@
           if (fx.kind === 'trail') {
             const [x1, y1] = hexCenter(fx.from, size, ox, oy);
             const [x2, y2] = hexCenter(fx.to, size, ox, oy);
-            ctx.strokeStyle = fx.friction ? `rgba(167, 139, 250, ${alpha})` : fx.player === 0 ? `rgba(56, 189, 248, ${alpha * 0.8})` : `rgba(251, 113, 133, ${alpha * 0.8})`;
-            ctx.lineWidth = 2.2;
+            ctx.strokeStyle = fx.friction ? `rgba(167, 139, 250, ${alpha})` : fx.player === 0 ? `rgba(14, 165, 233, ${alpha * 0.8})` : `rgba(244, 63, 94, ${alpha * 0.8})`;
+            ctx.lineWidth = 2.4;
             ctx.setLineDash([5, 4]);
             ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
           } else if (fx.kind === 'attack') {
             const [x1, y1] = hexCenter(fx.from, size, ox, oy);
             const [x2, y2] = hexCenter(fx.to, size, ox, oy);
-            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 26;
-            ctx.strokeStyle = fx.killed ? `rgba(251, 113, 133, ${alpha})` : `rgba(245, 158, 11, ${alpha})`;
-            ctx.lineWidth = 2.8;
+            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 28;
+            ctx.strokeStyle = fx.killed ? `rgba(244, 63, 94, ${alpha})` : `rgba(245, 158, 11, ${alpha})`;
+            ctx.lineWidth = 3.0;
             ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
-            // Expanding impact shockwave
             ctx.beginPath();
-            ctx.arc(x2, y2, size * (0.28 + 0.85 * p), 0, Math.PI * 2);
-            ctx.strokeStyle = fx.killed ? `rgba(251, 113, 133, ${alpha * 0.9})` : `rgba(251, 191, 36, ${alpha * 0.85})`;
-            ctx.lineWidth = 2.4;
+            ctx.arc(x2, y2, size * (0.30 + 0.90 * p), 0, Math.PI * 2);
+            ctx.strokeStyle = fx.killed ? `rgba(244, 63, 94, ${alpha * 0.9})` : `rgba(251, 191, 36, ${alpha * 0.85})`;
+            ctx.lineWidth = 2.6;
             ctx.stroke();
           } else if (fx.kind === 'float') {
             const [x, y] = hexCenter(fx.hex, size, ox, oy);
-            const lift = y - size * 0.55 - p * 26;
+            const lift = y - size * 0.65 - p * 30;
             ctx.globalAlpha = Math.min(1, alpha * 1.4);
-            ctx.font = `700 11px "JetBrains Mono", monospace`;
+            ctx.font = `800 12px "JetBrains Mono", monospace`;
             ctx.textAlign = 'center';
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-            ctx.fillText(fx.text, x + 1, lift + 1);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+            ctx.fillText(fx.text, x + 1.2, lift + 1.2);
             ctx.fillStyle = fx.color;
             ctx.fillText(fx.text, x, lift);
           }
           ctx.restore();
         }
+
+        ctx.restore();
       }
 
       function animLoop(now) {
@@ -963,7 +1369,7 @@
 
       function setFogMode(mode) {
         fogMode = mode;
-        document.querySelectorAll('#fog-toggles .tbtn').forEach((b) =>
+        document.querySelectorAll('#fog-toggles .seg-pill').forEach((b) =>
           b.classList.toggle('active', b.dataset.fog === mode)
         );
         updateHoverHUD();
@@ -977,7 +1383,6 @@
           for (const a of state.legal_attacks) atkMap.set(a.hex, a);
         }
 
-        // Unit Inspector card on hovering any visible unit
         let hoveredUnit = null;
         if (hoverHex >= 0) {
           hoveredUnit = state.units.find((u) => u.alive && u.pos === hoverHex);
@@ -991,149 +1396,161 @@
         if (hoveredUnit) {
           const info = UNIT_INFO[hoveredUnit.type] || { title: hoveredUnit.type, role: '' };
           const sideCol = hoveredUnit.owner === 0 ? 'var(--blue)' : 'var(--red)';
-          const sideTxt = hoveredUnit.owner === 0 ? 'BLUE' : 'RED';
-          const status = [
-            hoveredUnit.square ? 'IN SQUARE' : null,
-            hoveredUnit.shaken ? 'SHAKEN' : null,
-            hoveredUnit.in_supply ? 'SUPPLIED' : 'ISOLATED',
-          ].filter(Boolean).join(' · ');
-          unitInspector.innerHTML =
-            `<div class="ui-head"><span class="ui-title" style="color:${sideCol}">${sideTxt} · ${info.title}</span><span class="ui-tag">${hoveredUnit.type}</span></div>` +
-            `<div class="ui-stats">HP ${hoveredUnit.hp}/${hoveredUnit.max_hp} · Morale ${Math.round(hoveredUnit.morale * 100)}% · ${status}</div>` +
-            `<div class="ui-role">${info.role}</div>`;
-          unitInspector.style.display = 'block';
+          const status = [hoveredUnit.square ? 'IN SQUARE' : null, hoveredUnit.shaken ? 'SHAKEN' : null, hoveredUnit.in_supply ? 'SUPPLIED' : 'ISOLATED'].filter(Boolean).join(' · ');
+          unitTooltip.innerHTML =
+            `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">` +
+            `<strong style="color:${sideCol};font-size:12px">${hoveredUnit.owner === 0 ? 'BLUE' : 'RED'} · ${info.title}</strong>` +
+            `<span style="font-family:var(--mono);font-size:10px;color:var(--muted)">${hoveredUnit.type}</span></div>` +
+            `<div style="font-family:var(--mono);font-size:10.5px;margin-bottom:4px">HP ${hoveredUnit.hp}/${hoveredUnit.max_hp} · Morale ${Math.round(hoveredUnit.morale * 100)}% · ${status}</div>` +
+            `<div style="font-size:10.5px;color:var(--muted);line-height:1.38">${info.role}</div>`;
+          unitTooltip.style.display = 'block';
         } else {
-          unitInspector.style.display = 'none';
+          unitTooltip.style.display = 'none';
         }
 
-        // Action Order Hover Banner
         if (state.awaiting_human && hoverHex >= 0) {
           if (atkMap.has(hoverHex)) {
             const a = atkMap.get(hoverHex);
             const flags = [
               a.flanked ? 'FLANKED' : null,
-              a.target_shaken ? 'PURSUIT (SHAKEN)' : null,
+              a.target_shaken ? 'PURSUIT' : null,
               a.target_square ? 'VS SQUARE' : null,
               !a.spotted ? 'UNSPOTTED (0.55×)' : null,
             ].filter(Boolean).join(' · ');
-            hoverBanner.textContent = `ENGAGE ${a.target_type} @ #${hoverHex} · Exp. Dmg ${a.expected_damage}${flags ? ' · ' + flags : ''}`;
+            hoverBanner.textContent = `⚔ ENGAGE ${a.target_type} @ #${hoverHex} · Exp. Dmg ${a.expected_damage}${flags ? ' · ' + flags : ''}`;
             hoverBanner.style.display = 'block';
             canvas.style.cursor = 'pointer';
           } else if (moveSet.has(hoverHex)) {
-            hoverBanner.textContent = `MARCH to #${hoverHex} (${TERRAIN_NAMES[state.terrain[hoverHex]]}) · Courier Friction ${Math.round(state.active_friction * 100)}%`;
+            hoverBanner.textContent = `➜ MARCH to #${hoverHex} (${TERRAIN_NAMES[state.terrain[hoverHex]]}) · Friction ${Math.round(state.active_friction * 100)}%`;
             hoverBanner.style.display = 'block';
             canvas.style.cursor = 'pointer';
           } else {
             hoverBanner.style.display = 'none';
-            canvas.style.cursor = 'default';
+            canvas.style.cursor = dragging ? 'grabbing' : 'grab';
           }
         } else {
           hoverBanner.style.display = 'none';
-          canvas.style.cursor = 'default';
+          canvas.style.cursor = dragging ? 'grabbing' : 'grab';
         }
       }
 
       function updateHUD() {
         if (!state) return;
-        document.getElementById('hp-blue').textContent = `${Math.round(state.hp0 * 100)}%`;
-        document.getElementById('hp-red').textContent = `${Math.round(state.hp1 * 100)}%`;
-        const totHp = Math.max(state.hp0 + state.hp1, 0.01);
-        document.getElementById('hp-bar').style.width = `${((state.hp0 / totHp) * 100).toFixed(1)}%`;
 
-        document.getElementById('m-blue').textContent = `${Math.round(state.morale0 * 100)}%`;
-        document.getElementById('m-red').textContent = `${Math.round(state.morale1 * 100)}%`;
-        const totM = Math.max(state.morale0 + state.morale1, 0.01);
-        document.getElementById('m-bar').style.width = `${((state.morale0 / totM) * 100).toFixed(1)}%`;
+        // Top Wings
+        document.getElementById('p0-name').textContent = state.p0_label;
+        document.getElementById('p1-name').textContent = state.p1_label;
+        document.getElementById('p0-mags').textContent = `MAG ${Math.round(state.nodes0 * 100)}%`;
+        document.getElementById('p1-mags').textContent = `MAG ${Math.round(state.nodes1 * 100)}%`;
 
-        document.getElementById('nodes-blue').textContent = `${Math.round(state.nodes0 * 100)}%`;
-        document.getElementById('nodes-red').textContent = `${Math.round(state.nodes1 * 100)}%`;
+        const hpB = Math.round(state.hp0 * 100), hpR = Math.round(state.hp1 * 100);
+        const mB = Math.round(state.morale0 * 100), mR = Math.round(state.morale1 * 100);
+        document.getElementById('hp-blue').textContent = `${hpB}%`;
+        document.getElementById('hp-red').textContent = `${hpR}%`;
+        document.getElementById('hp-bar-b').style.width = `${hpB}%`;
+        document.getElementById('hp-bar-r').style.width = `${hpR}%`;
+        document.getElementById('m-blue').textContent = `${mB}%`;
+        document.getElementById('m-red').textContent = `${mR}%`;
+        document.getElementById('m-bar-b').style.width = `${mB}%`;
+        document.getElementById('m-bar-r').style.width = `${mR}%`;
 
-        const turnPill = document.getElementById('turn-pill');
+        // Center Medallion
+        const siteShort = (state.board_shape_name || '').split('(')[0].trim().toUpperCase();
+        document.getElementById('med-site').textContent = siteShort || 'KRIEGSSPIEL';
+        document.getElementById('med-sub').textContent = state.name;
+        document.getElementById('turn-num').textContent = `${state.turn}/${state.max_turns}`;
+
         const statusPill = document.getElementById('status-pill');
-        const siteShort = (state.board_shape_name || '').split('(')[0].trim();
-        turnPill.textContent = `${siteShort ? siteShort + ' · ' : ''}${state.name} · Turn ${state.turn}/${state.max_turns}`;
-
         const contested = state.hq_contested_by && (state.hq_contested_by[0] !== null || state.hq_contested_by[1] !== null);
         hqAlert.style.display = contested && !state.done ? 'block' : 'none';
 
         if (state.done) {
-          const win = state.winner === 0 ? `BLUE (${state.p0_label}) WINS` : state.winner === 1 ? `RED (${state.p1_label}) WINS` : 'CAMPAIGN DRAW';
-          statusPill.textContent = `${win} · ${state.end_reason}`;
+          const wLbl = state.winner === 0 ? 'BLUE VICTORY' : state.winner === 1 ? 'RED VICTORY' : 'DRAW';
+          statusPill.textContent = `${wLbl} · ${state.end_reason}`;
           statusPill.style.color = state.winner === 0 ? 'var(--blue)' : state.winner === 1 ? 'var(--red)' : 'var(--amber)';
           if (!victoryDismissed) {
-            const vTitle = document.getElementById('vic-title');
-            vTitle.textContent = state.winner === 0 ? 'BLUE VICTORY' : state.winner === 1 ? 'RED VICTORY' : 'STALEMATE';
-            vTitle.style.color = state.winner === 0 ? 'var(--blue)' : state.winner === 1 ? 'var(--red)' : 'var(--amber)';
-            document.getElementById('vic-sub').textContent = `${state.winner === 0 ? state.p0_label : state.winner === 1 ? state.p1_label : 'Draw'} · ${state.end_reason} (Turn ${state.turn})`;
-            document.getElementById('vic-stats').innerHTML =
-              `<div style="color:var(--blue)"><strong>BLUE</strong><br/>HP ${Math.round(state.hp0 * 100)}% · Mor ${Math.round(state.morale0 * 100)}%<br/>Mags ${Math.round(state.nodes0 * 100)}%</div>` +
-              `<div style="color:var(--red)"><strong>RED</strong><br/>HP ${Math.round(state.hp1 * 100)}% · Mor ${Math.round(state.morale1 * 100)}%<br/>Mags ${Math.round(state.nodes1 * 100)}%</div>`;
-            victoryOverlay.style.display = 'flex';
+            const vt = document.getElementById('vic-title');
+            vt.textContent = wLbl;
+            vt.style.color = state.winner === 0 ? 'var(--blue)' : state.winner === 1 ? 'var(--red)' : 'var(--amber)';
+            document.getElementById('vic-sub').textContent = `${state.winner === 0 ? state.p0_label : state.winner === 1 ? state.p1_label : 'Stalemate'} · ${state.end_reason} · Turn ${state.turn}`;
+            document.getElementById('vic-grid').innerHTML =
+              `<div class="vic-box" style="border-top:3px solid var(--blue)"><strong style="color:var(--blue)">BLUE</strong><br/>${state.p0_label}<br/>HP ${hpB}% · Mor ${mB}%<br/>Magazines ${Math.round(state.nodes0 * 100)}%</div>` +
+              `<div class="vic-box" style="border-top:3px solid var(--red)"><strong style="color:var(--red)">RED</strong><br/>${state.p1_label}<br/>HP ${hpR}% · Mor ${mR}%<br/>Magazines ${Math.round(state.nodes1 * 100)}%</div>`;
+            victoryModal.classList.add('open');
           }
         } else {
-          victoryOverlay.style.display = 'none';
+          victoryModal.classList.remove('open');
           if (state.awaiting_human) {
-            const side = state.current_player === 0 ? 'BLUE' : 'RED';
-            statusPill.textContent = `YOUR TURN (${side}) — Click hex or HOLD`;
+            statusPill.textContent = `YOUR TURN (${state.current_player === 0 ? 'BLUE' : 'RED'})`;
             statusPill.style.color = state.current_player === 0 ? 'var(--blue)' : 'var(--red)';
           } else {
             const lbl = state.current_player === 0 ? state.p0_label : state.p1_label;
-            statusPill.textContent = `AI Commanding: ${lbl}`;
+            statusPill.textContent = `AI · ${lbl.slice(0, 22)}`;
             statusPill.style.color = 'var(--amber)';
           }
         }
 
-        // Dedicated General Staff Dispatch Panel (for Qwen3 / Qwen3.5 LLM/VLM commanders)
-        const staffCard = document.getElementById('staff-card');
-        const staffBody = document.getElementById('staff-body');
-        const staffOrders = (state.latest_staff || []).filter(Boolean);
-        if (staffOrders.length > 0) {
-          staffCard.style.display = 'block';
-          staffBody.innerHTML = staffOrders.map((o) => {
-            const isBlue = o.player === 0;
-            const cls = isBlue ? 'blue' : 'red';
-            const side = isBlue ? 'BLUE STAFF' : 'RED STAFF';
-            const visBadge = o.vision ? '<span class="sbadge vis">VISION MAP</span>' : '';
-            const thinkTxt = o.think ? `<div class="staff-think">"${o.think}"</div>` : '';
-            return `<div class="staff-entry ${cls}">
-              <div class="staff-badges">
-                <span class="sbadge" style="color:${isBlue ? 'var(--blue)' : 'var(--red)'}">${side} · T${o.turn}</span>
-                <span class="sbadge">${o.posture}</span>
-                <span class="sbadge">${o.sector}</span>
-                <span class="sbadge">${o.priority}</span>
-                ${visBadge}
-              </div>${thinkTxt}</div>`;
-          }).join('');
-        } else {
-          staffCard.style.display = 'none';
-        }
-
-        // Active unit card
+        // Bottom-Left Active Unit Portrait Card
         const active = state.units.find((u) => u.uid === state.active_uid);
-        const activeBox = document.getElementById('active-unit-box');
-        if (state.done) {
-          activeBox.innerHTML = `<strong style="color: var(--emerald)">Campaign concluded (${state.end_reason}).</strong>`;
-        } else if (active) {
-          const sideCol = active.owner === 0 ? 'var(--blue)' : 'var(--red)';
-          const sideTxt = active.owner === 0 ? `BLUE · ${state.p0_label}` : `RED · ${state.p1_label}`;
+        const emblem = document.getElementById('unit-emblem');
+        const uName = document.getElementById('unit-dock-name');
+        const uSub = document.getElementById('unit-dock-sub');
+        const uTraits = document.getElementById('unit-dock-traits');
+        const holdBtn = document.getElementById('btn-hold');
+
+        if (active && !state.done) {
+          const isBlue = active.owner === 0;
           const info = UNIT_INFO[active.type] || { title: active.type };
-          const tags = [
-            active.in_supply ? 'SUPPLIED' : 'ISOLATED',
-            active.shaken ? 'SHAKEN' : null,
-            active.square ? 'IN SQUARE' : null,
-          ].filter(Boolean).join(' · ');
-          activeBox.innerHTML =
-            `<div style="color:${sideCol};font-weight:700">${sideTxt}</div>` +
-            `<div><strong>${info.title} (${active.type})</strong> @ #${active.pos} (${TERRAIN_NAMES[state.terrain[active.pos]]})</div>` +
-            `<div>HP ${active.hp}/${active.max_hp} · Morale ${Math.round(active.morale * 100)}% · Friction ${Math.round(state.active_friction * 100)}%</div>` +
-            `<div style="color:var(--muted)">${tags} · ${state.legal_moves.length} moves, ${state.legal_attacks.length} targets</div>`;
+          emblem.textContent = active.type;
+          emblem.style.borderColor = isBlue ? 'var(--blue)' : 'var(--red)';
+          emblem.style.color = isBlue ? 'var(--blue)' : 'var(--red)';
+          emblem.style.background = isBlue ? 'var(--blue-bg)' : 'var(--red-bg)';
+          uName.textContent = info.title;
+          uName.style.color = isBlue ? 'var(--blue)' : 'var(--red)';
+          uSub.textContent = `HP ${active.hp}/${active.max_hp} · Mor ${Math.round(active.morale * 100)}% · ${TERRAIN_NAMES[state.terrain[active.pos]]}`;
+          const traits = [
+            `<span class="trait ${active.in_supply ? 'good' : 'warn'}">${active.in_supply ? 'SUPPLIED' : 'ISOLATED'}</span>`,
+            `<span class="trait">FRICTION ${Math.round(state.active_friction * 100)}%</span>`,
+            active.square ? '<span class="trait good">LE CARRÉ</span>' : '',
+            active.shaken ? '<span class="trait bad">SHAKEN</span>' : '',
+          ].filter(Boolean);
+          uTraits.innerHTML = traits.join('');
+          holdBtn.textContent = active.type === 'INF' ? '🛡 FORM SQUARE [H]' : '⚑ RALLY / HOLD [H]';
+        } else {
+          emblem.textContent = '★';
+          uName.textContent = state.done ? 'Campaign Concluded' : 'Awaiting Deployment';
+          uName.style.color = 'var(--text)';
+          uSub.textContent = state.done ? `${state.end_reason} · Turn ${state.turn}` : '';
+          uTraits.innerHTML = '';
         }
 
-        document.getElementById('btn-hold').disabled = !state.awaiting_human || busy;
+        holdBtn.disabled = !state.awaiting_human || busy;
         document.getElementById('btn-ai-toggle').disabled = state.done || state.awaiting_human;
         document.getElementById('btn-ai-step').disabled = state.done || state.awaiting_human || busy;
 
-        // Dispatch Log
+        // Floating General Staff Directive Toast (for Qwen3 / Qwen3.5 LLM/VLM)
+        const staffToast = document.getElementById('staff-toast');
+        const staffOrders = (state.latest_staff || []).filter(Boolean);
+        if (staffOrders.length > 0 && !logDrawer.classList.contains('open')) {
+          const latest = staffOrders.sort((a, b) => (b.turn || 0) - (a.turn || 0))[0];
+          staffToast.style.display = 'block';
+          document.getElementById('staff-model-lbl').textContent = latest.model || '';
+          const sideCol = latest.player === 0 ? 'var(--blue)' : 'var(--red)';
+          const sideTxt = latest.player === 0 ? 'BLUE' : 'RED';
+          document.getElementById('staff-toast-body').innerHTML =
+            `<div class="staff-badges">` +
+            `<span class="sbadge" style="color:${sideCol}">${sideTxt} · T${latest.turn}</span>` +
+            `<span class="sbadge">${latest.posture}</span>` +
+            `<span class="sbadge">${latest.sector}</span>` +
+            `<span class="sbadge">${latest.priority}</span>` +
+            (latest.vision ? '<span class="sbadge vis">VISION MAP</span>' : '') +
+            `</div>` +
+            (latest.think ? `<div class="staff-quote">"${latest.think}"</div>` : '');
+        } else {
+          staffToast.style.display = 'none';
+        }
+
+        // Dispatch Log Drawer
         const logBox = document.getElementById('log-box');
         const items = [];
         for (let k = (state.events || []).length - 1; k >= 0; k--) {
@@ -1151,19 +1568,18 @@
             txt = `T${e.turn} ${side} ${e.square ? 'FORM SQUARE' : 'RALLY'}${e.rallied ? ` (+${Math.round(e.rallied * 100)}% mor)` : ''}`;
           } else if (e.type === 'staff_order') {
             cls = 'sq';
-            txt = `T${e.turn} ${side} STAFF [${e.posture} · ${e.sector} · ${e.priority}]${e.vision ? ' [VLM]' : ''}`;
+            txt = `T${e.turn} ${side} STAFF [${e.posture} · ${e.sector} · ${e.priority}]${e.vision ? ' [VLM]' : ''}` + (e.think ? ` — "${e.think.slice(0, 95)}…"` : '');
           }
           if (txt) items.push(`<div class="log-item ${cls}">${txt}</div>`);
         }
-        logBox.innerHTML = items.join('') || '<div class="log-item">Corps deployed.</div>';
+        logBox.innerHTML = items.join('') || '<div class="log-item">Forces deployed.</div>';
         updateHoverHUD();
       }
 
       function scheduleAI() {
         clearTimeout(aiTimer);
         if (!state || state.done || state.awaiting_human || !aiPlaying) return;
-        const delay = Number(document.getElementById('speed-select').value || 320);
-        aiTimer = setTimeout(() => stepAI(1), delay);
+        aiTimer = setTimeout(() => stepAI(1), aiSpeedMs);
       }
 
       async function stepAI(steps = 1) {
@@ -1179,12 +1595,12 @@
           if (!res.ok) throw new Error(data.error || 'Step failed');
           state = data;
           ingestEvents(state);
-          updateHUD();
         } catch (err) {
           showError(err.message);
           aiPlaying = false;
         } finally {
           busy = false;
+          updateHUD();
           scheduleAI();
         }
       }
@@ -1203,11 +1619,11 @@
           state = data;
           hoverHex = -1;
           ingestEvents(state);
-          updateHUD();
         } catch (err) {
           showError(err.message);
         } finally {
           busy = false;
+          updateHUD();
           scheduleAI();
         }
       }
@@ -1216,16 +1632,17 @@
         clearTimeout(aiTimer);
         moveAnims.clear();
         fxList.length = 0;
+        smokeParticles.length = 0;
         lastEventSeq = 0;
         victoryDismissed = false;
-        victoryOverlay.style.display = 'none';
+        setupModal.classList.remove('open');
+        victoryModal.classList.remove('open');
 
         const theater = document.getElementById('sel-theater').value;
-        const board_shape = document.getElementById('sel-shape').value;
         const p0_agent = document.getElementById('sel-p0').value;
         const p1_agent = document.getElementById('sel-p1').value;
         const seedVal = document.getElementById('inp-seed').value.trim();
-        const payload = { theater, board_shape, p0_agent, p1_agent };
+        const payload = { theater, board_shape: selectedSite, p0_agent, p1_agent };
         if (seedVal !== '') payload.seed = Number(seedVal);
 
         busy = true;
@@ -1241,19 +1658,25 @@
           state = data.state;
           lastEventSeq = state.event_seq || 0;
           aiPlaying = true;
-          document.getElementById('btn-ai-toggle').textContent = '⏸ Pause AI';
+          document.getElementById('btn-ai-toggle').textContent = '⏸ Pause';
 
           if (p0_agent === 'human' && p1_agent !== 'human') setFogMode('blue');
           else if (p1_agent === 'human' && p0_agent !== 'human') setFogMode('red');
           else setFogMode('omni');
-
-          updateHUD();
         } catch (err) {
           showError(err.message);
         } finally {
           busy = false;
+          updateHUD();
           scheduleAI();
         }
+      }
+
+      function selectSiteChip(key) {
+        selectedSite = key;
+        document.querySelectorAll('#site-grid .site-chip').forEach((c) =>
+          c.classList.toggle('active', c.dataset.site === key)
+        );
       }
 
       function applyPreset(preset) {
@@ -1265,36 +1688,48 @@
         const vlmId = find((a) => a.id.startsWith('vlm:'));
         const selP0 = document.getElementById('sel-p0');
         const selP1 = document.getElementById('sel-p1');
-        const selSh = document.getElementById('sel-shape');
 
-        if (preset === 'human-ppo') {
-          selP0.value = 'human'; selP1.value = ppoId;
-        } else if (preset === 'human-qwen') {
-          selP0.value = 'human'; selP1.value = qwenId;
-        } else if (preset === 'human-vlm') {
-          selP0.value = 'human'; selP1.value = vlmId; selSh.value = 'aspern_essling';
-        } else if (preset === 'ai-duel') {
-          selP0.value = qwenId; selP1.value = vlmId; selSh.value = 'aspern_essling';
-        }
+        if (preset === 'human-ppo') { selP0.value = 'human'; selP1.value = ppoId; }
+        else if (preset === 'human-qwen') { selP0.value = 'human'; selP1.value = qwenId; }
+        else if (preset === 'human-vlm') { selP0.value = 'human'; selP1.value = vlmId; selectSiteChip('aspern_essling'); }
+        else if (preset === 'ai-duel') { selP0.value = qwenId; selP1.value = vlmId; selectSiteChip('aspern_essling'); }
         startMatch();
       }
 
-      canvas.addEventListener('mousemove', (e) => {
+      // Mouse Wheel Zoom & Drag Pan + Hex Click
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 0.91;
+        camZoom = Math.max(0.75, Math.min(2.2, camZoom * factor));
+      }, { passive: false });
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 && e.button !== 1) return;
+        dragging = true;
+        dragMoved = false;
+        dragStartX = e.clientX; dragStartY = e.clientY;
+        panStartX = camPanX; panStartY = camPanY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (dragging) {
+          const dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
+          if (Math.hypot(dx, dy) > 5) dragMoved = true;
+          if (dragMoved) {
+            camPanX = panStartX + dx;
+            camPanY = panStartY + dy;
+          }
+        }
         if (!state) return;
         const rect = canvas.getBoundingClientRect();
         const h = pixelToHex(e.clientX - rect.left, e.clientY - rect.top);
-        if (h !== hoverHex) {
-          hoverHex = h;
-          updateHoverHUD();
-        }
+        if (h !== hoverHex) { hoverHex = h; updateHoverHUD(); }
       });
 
-      canvas.addEventListener('mouseleave', () => {
-        if (hoverHex !== -1) { hoverHex = -1; updateHoverHUD(); }
-      });
+      window.addEventListener('mouseup', () => { dragging = false; });
 
       canvas.addEventListener('click', (e) => {
-        if (!state || !state.awaiting_human || busy) return;
+        if (dragMoved || !state || !state.awaiting_human || busy) return;
         const rect = canvas.getBoundingClientRect();
         const h = pixelToHex(e.clientX - rect.left, e.clientY - rect.top);
         if (h < 0) return;
@@ -1302,12 +1737,13 @@
         if (legal) submitHumanAction(h);
       });
 
+      // Controls & Shortcuts
       document.getElementById('btn-hold').addEventListener('click', () => {
         if (state && state.awaiting_human) submitHumanAction(state.hold_action);
       });
-
       document.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (e.key === 'Escape') setupModal.classList.remove('open');
         if ((e.code === 'Space' || e.key === 'h' || e.key === 'H') && state && state.awaiting_human) {
           e.preventDefault();
           submitHumanAction(state.hold_action);
@@ -1316,48 +1752,74 @@
 
       document.getElementById('btn-ai-toggle').addEventListener('click', (e) => {
         aiPlaying = !aiPlaying;
-        e.target.textContent = aiPlaying ? '⏸ Pause AI' : '▶ Resume AI';
+        e.target.textContent = aiPlaying ? '⏸ Pause' : '▶ Resume';
         scheduleAI();
       });
-
       document.getElementById('btn-ai-step').addEventListener('click', () => {
         aiPlaying = false;
-        document.getElementById('btn-ai-toggle').textContent = '▶ Resume AI';
+        document.getElementById('btn-ai-toggle').textContent = '▶ Resume';
         clearTimeout(aiTimer);
         stepAI(1);
       });
+      document.querySelectorAll('#speed-pills .spd-btn').forEach((b) =>
+        b.addEventListener('click', () => {
+          aiSpeedMs = Number(b.dataset.ms);
+          document.querySelectorAll('#speed-pills .spd-btn').forEach((x) => x.classList.toggle('active', x === b));
+        })
+      );
 
       document.getElementById('btn-theme').addEventListener('click', (e) => {
-        theme = theme === 'dark' ? 'parchment' : 'dark';
+        theme = theme === 'parchment' ? 'dark' : 'parchment';
         document.documentElement.setAttribute('data-theme', theme);
-        e.target.textContent = theme === 'dark' ? '1824 Map' : 'Dark Table';
+        e.target.textContent = theme === 'parchment' ? 'Dark' : '1824 Map';
+      });
+      document.getElementById('btn-sfx').addEventListener('click', (e) => {
+        sfxEnabled = !sfxEnabled;
+        e.target.textContent = sfxEnabled ? '🔊' : '🔇';
+      });
+      document.getElementById('btn-reset-cam').addEventListener('click', () => {
+        camZoom = 1.0; camPanX = 0; camPanY = 0;
+      });
+      document.getElementById('btn-open-setup').addEventListener('click', () => setupModal.classList.add('open'));
+      document.getElementById('btn-close-setup').addEventListener('click', () => setupModal.classList.remove('open'));
+      setupModal.addEventListener('click', (e) => { if (e.target === setupModal) setupModal.classList.remove('open'); });
+      document.getElementById('btn-toggle-log').addEventListener('click', () => {
+        logDrawer.classList.toggle('open');
+        updateHUD();
+      });
+      document.getElementById('btn-close-log').addEventListener('click', () => {
+        logDrawer.classList.remove('open');
+        updateHUD();
       });
 
       document.getElementById('btn-start').addEventListener('click', startMatch);
       document.getElementById('btn-rematch').addEventListener('click', startMatch);
+      document.getElementById('btn-vic-new').addEventListener('click', () => {
+        victoryModal.classList.remove('open');
+        setupModal.classList.add('open');
+      });
       document.getElementById('btn-dismiss-vic').addEventListener('click', () => {
         victoryDismissed = true;
-        victoryOverlay.style.display = 'none';
+        victoryModal.classList.remove('open');
       });
       document.getElementById('btn-swap').addEventListener('click', () => {
         const s0 = document.getElementById('sel-p0'), s1 = document.getElementById('sel-p1');
         const tmp = s0.value; s0.value = s1.value; s1.value = tmp;
       });
-      document.querySelectorAll('.preset-btn').forEach((b) =>
+      document.querySelectorAll('.preset-tile').forEach((b) =>
         b.addEventListener('click', () => applyPreset(b.dataset.preset))
       );
-      document.querySelectorAll('#fog-toggles .tbtn').forEach((b) =>
+      document.querySelectorAll('#fog-toggles .seg-pill').forEach((b) =>
         b.addEventListener('click', () => setFogMode(b.dataset.fog))
       );
       document.getElementById('btn-supply').addEventListener('click', (e) => {
         showSupply = !showSupply;
         e.target.classList.toggle('active', showSupply);
-        e.target.textContent = `Magazines: ${showSupply ? 'ON' : 'OFF'}`;
+        e.target.textContent = `Supply: ${showSupply ? 'ON' : 'OFF'}`;
       });
       document.getElementById('btn-grid-idx').addEventListener('click', (e) => {
         showCoords = !showCoords;
         e.target.classList.toggle('active', showCoords);
-        e.target.textContent = `Coords: ${showCoords ? 'ON' : 'OFF'}`;
       });
 
       requestAnimationFrame(animLoop);
@@ -1369,24 +1831,27 @@
         })
         .then((meta) => {
           metaCache = meta;
-          const selTh = document.getElementById('sel-theater');
-          selTh.innerHTML = meta.theaters.map((t) => `<option value="${t.key}">${t.name}</option>`).join('');
+          document.getElementById('sel-theater').innerHTML = meta.theaters
+            .map((t) => `<option value="${t.key}">${t.name}</option>`)
+            .join('');
 
-          const selSh = document.getElementById('sel-shape');
-          if (meta.board_shapes) {
-            selSh.innerHTML =
-              meta.board_shapes.map((s) => `<option value="${s.key}">${s.name}</option>`).join('') +
-              '<option value="random">Random Historical Battle Site</option>';
-            // Default to Aspern-Essling so rivers, bridges, contours, and woods shine immediately!
-            selSh.value = 'aspern_essling';
-          }
+          const siteGrid = document.getElementById('site-grid');
+          const allSites = [...(meta.board_shapes || []), { key: 'random', name: 'Random Site (All 10)' }];
+          siteGrid.innerHTML = allSites.map((s) => {
+            const parts = s.name.split('(');
+            const main = parts[0].trim();
+            const sub = parts[1] ? parts[1].replace(')', '').trim() : 'Domain Random';
+            return `<button class="site-chip ${s.key === selectedSite ? 'active' : ''}" data-site="${s.key}"><div class="sc-n">${main}</div><div class="sc-t">${sub}</div></button>`;
+          }).join('');
+          siteGrid.querySelectorAll('.site-chip').forEach((c) =>
+            c.addEventListener('click', () => selectSiteChip(c.dataset.site))
+          );
 
           const opts = meta.agents.map((a) => `<option value="${a.id}">${a.label}</option>`).join('');
           const selP0 = document.getElementById('sel-p0');
           const selP1 = document.getElementById('sel-p1');
           selP0.innerHTML = opts;
           selP1.innerHTML = opts;
-
           selP0.value = 'human';
           const preferred = meta.agents.find((a) => a.id.includes('doctrine_conditioned_ppo_seed42'))
             || meta.agents.find((a) => a.kind === 'checkpoint')

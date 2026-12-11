@@ -198,6 +198,127 @@ class LiveMatch:
     p1_label: str
     agents: list[object | None]  # [agent0_or_None_for_human, agent1_or_None_for_human]
     lock: threading.Lock = field(default_factory=threading.Lock)
+    series: list[dict] = field(default_factory=list)
+    policy_telemetry: list[dict | None] = field(default_factory=lambda: [None, None])
+
+
+def _snapshot_series_point(env: WargameEnv) -> dict:
+    return {
+        "turn": int(env.turn),
+        "decisions": int(env.n_decisions),
+        "score0": round(float(env.score(0)), 4),
+        "score1": round(float(env.score(1)), 4),
+        "pot0": round(float(env.potential(0)), 4),
+        "hp0": round(float(env.hp_fraction(0)), 4),
+        "hp1": round(float(env.hp_fraction(1)), 4),
+        "mor0": round(float(env.mean_morale(0)), 4),
+        "mor1": round(float(env.mean_morale(1)), 4),
+        "nodes0": round(float(env.node_share(0)), 4),
+        "nodes1": round(float(env.node_share(1)), 4),
+    }
+
+
+def load_research_summary(results_dir: Path = Path("results")) -> dict:
+    """Load real experimental benchmark summaries from ``results/`` for the Arena Research Lab."""
+    out: dict = {
+        "neural_cl": None,
+        "llm_1_7b": [],
+        "llm_4b": [],
+        "vision_ablation": None,
+        "multishape": None,
+    }
+
+    bench_path = results_dir / "benchmark_summary.json"
+    if bench_path.exists():
+        try:
+            raw = json.loads(bench_path.read_text(encoding="utf-8"))
+            methods = []
+            for key, m in raw.get("methods", {}).items():
+                cl = m.get("cl_metrics", {})
+                wm = m.get("win_matrix_mean", [])
+                final_row = wm[-1] if wm else []
+                methods.append({
+                    "key": key,
+                    "label": m.get("label", key),
+                    "final_wr": round(float(cl.get("final_avg_win_rate", {}).get("mean", 0.0) if isinstance(cl.get("final_avg_win_rate"), dict) else cl.get("final_avg_win_rate", 0.0)), 4),
+                    "forgetting": round(float(cl.get("mean_forgetting", {}).get("mean", 0.0) if isinstance(cl.get("mean_forgetting"), dict) else cl.get("mean_forgetting", 0.0)), 4),
+                    "bwt": round(float(cl.get("backward_transfer", {}).get("mean", 0.0) if isinstance(cl.get("backward_transfer"), dict) else cl.get("backward_transfer", 0.0)), 4),
+                    "final_row": [round(float(x), 3) for x in final_row],
+                })
+            methods.sort(key=lambda x: x["final_wr"], reverse=True)
+            out["neural_cl"] = {"theaters": raw.get("theaters", list(THEATER_ORDER)), "methods": methods}
+        except Exception:
+            pass
+
+    for subdir, bucket in (("llm", "llm_1_7b"), ("llm_4b", "llm_4b")):
+        d = results_dir / subdir
+        if not d.exists():
+            continue
+        rows = []
+        for p in sorted(d.glob("llm_run_*.json")):
+            try:
+                raw = json.loads(p.read_text(encoding="utf-8"))
+                cl = raw.get("cl_metrics", {})
+                wm = raw.get("win_matrix", [])
+                rows.append({
+                    "model_id": raw.get("model_id", ""),
+                    "method": raw.get("method", p.stem),
+                    "final_wr": round(float(cl.get("final_avg_win_rate", 0.0)), 4),
+                    "forgetting": round(float(cl.get("mean_forgetting", 0.0)), 4),
+                    "bwt": round(float(cl.get("backward_transfer", 0.0)), 4),
+                    "final_row": [round(float(x), 3) for x in (wm[-1] if wm else [])],
+                    "elapsed_sec": round(float(raw.get("elapsed_sec", 0.0)), 1),
+                })
+            except Exception:
+                continue
+        rows.sort(key=lambda x: x["final_wr"], reverse=True)
+        out[bucket] = rows
+
+    for vpath in (
+        results_dir / "vision_ablation_6sites" / "vision_ablation.json",
+        results_dir / "vision_ablation" / "vision_ablation.json",
+    ):
+        if vpath.exists():
+            try:
+                raw = json.loads(vpath.read_text(encoding="utf-8"))
+                modes = raw.get("modes", {})
+                text_m = modes.get("text_only", {})
+                vis_m = modes.get("vision_plus_text", {})
+                per_site = []
+                for site in raw.get("sites", []):
+                    t_s = text_m.get("per_site", {}).get(site, {})
+                    v_s = vis_m.get("per_site", {}).get(site, {})
+                    per_site.append({
+                        "site": site,
+                        "text_wr": round(float(t_s.get("win_rate", 0.0)), 3),
+                        "vision_wr": round(float(v_s.get("win_rate", 0.0)), 3),
+                    })
+                out["vision_ablation"] = {
+                    "model_id": raw.get("model_id", ""),
+                    "theater": raw.get("theater", ""),
+                    "n_sites": len(raw.get("sites", [])),
+                    "text_wr": round(float(text_m.get("mean_win_rate", 0.0)), 4),
+                    "vision_wr": round(float(vis_m.get("mean_win_rate", 0.0)), 4),
+                    "delta_wr": round(float(vis_m.get("mean_win_rate", 0.0) - text_m.get("mean_win_rate", 0.0)), 4),
+                    "per_site": per_site,
+                }
+                break
+            except Exception:
+                pass
+
+    mpath = results_dir / "multishape" / "spatial_generalization_10sites.json"
+    if mpath.exists():
+        try:
+            raw = json.loads(mpath.read_text(encoding="utf-8"))
+            out["multishape"] = {
+                "single_mean": round(float(raw.get("single_mean", 0.0)), 4),
+                "multi_mean": round(float(raw.get("multi_mean", 0.0)), 4),
+                "sites": raw.get("sites", []),
+            }
+        except Exception:
+            pass
+
+    return out
 
 
 class ArenaManager:
@@ -265,6 +386,7 @@ class ArenaManager:
             p0_label=spec0.label,
             p1_label=spec1.label,
             agents=[a0, a1],
+            series=[_snapshot_series_point(env)],
         )
         with self._lock:
             # Cap stored live matches to prevent unbounded memory growth
@@ -301,7 +423,15 @@ class ArenaManager:
             if not mask[act]:
                 raise ValueError(f"Action {act} is not legal for the active unit")
             env.step(act)
+            self._record_series(match)
             return self._serialize(match)
+
+    def _record_series(self, match: LiveMatch) -> None:
+        pt = _snapshot_series_point(match.env)
+        if not match.series or match.series[-1]["turn"] != pt["turn"] or match.env.done:
+            match.series.append(pt)
+        else:
+            match.series[-1] = pt
 
     def step_ai(self, game_id: str, steps: int = 1, until_human: bool = False) -> dict:
         match = self._get_match(game_id)
@@ -310,11 +440,16 @@ class ArenaManager:
             env = match.env
             executed = 0
             while not env.done and executed < max_steps:
-                agent = match.agents[env.current_player]
+                side = int(env.current_player)
+                agent = match.agents[side]
                 if agent is None:
                     break
                 act = int(agent.act(env))
+                tel = getattr(agent, "last_telemetry", None)
+                if tel is not None:
+                    match.policy_telemetry[side] = dict(tel)
                 env.step(act)
+                self._record_series(match)
                 executed += 1
             state = self._serialize(match)
             state["steps_executed"] = executed
@@ -359,25 +494,58 @@ class ArenaManager:
                 hq_contested_by[side_idx] = int(occ_u.owner)
 
         latest_staff: list[dict | None] = [None, None]
-        for ev in reversed(env.history):
-            if ev.get("type") == "staff_order":
+        staff_history: list[dict] = []
+        friction_events = 0
+        for ev in env.history:
+            etype = ev.get("type")
+            if etype == "staff_order":
+                staff_history.append(ev)
                 pl = int(ev.get("player", 0))
-                if 0 <= pl <= 1 and latest_staff[pl] is None:
+                if 0 <= pl <= 1:
                     latest_staff[pl] = ev
-                if latest_staff[0] is not None and latest_staff[1] is not None:
-                    break
+            elif etype == "move" and ev.get("friction"):
+                friction_events += 1
+
+        cfg = env.doctrine
+        playable = int(np.sum(env.terrain != 4)) or 1
+        vis0_arr = env.visibility_map(0)
+        vis1_arr = env.visibility_map(1)
+        vis_pct0 = round(float(np.sum(vis0_arr)) / playable, 3)
+        vis_pct1 = round(float(np.sum(vis1_arr)) / playable, 3)
 
         return {
             "game_id": match.game_id,
-            "theater": env.doctrine.key,
-            "name": env.doctrine.name,
-            "description": env.doctrine.description,
+            "theater": cfg.key,
+            "name": cfg.name,
+            "description": cfg.description,
             "board_shape": shape_spec.key,
             "board_shape_name": shape_spec.name,
             "obstacle_kind": shape_spec.obstacle_kind,
-            "friction_prob": env.doctrine.friction_prob,
-            "culmination_dist": env.doctrine.culmination_dist,
-            "max_turns": env.doctrine.max_turns,
+            "friction_prob": cfg.friction_prob,
+            "culmination_dist": cfg.culmination_dist,
+            "max_turns": cfg.max_turns,
+            "doctrine_params": {
+                "cover_defense": cfg.cover_defense,
+                "ridge_defense": cfg.ridge_defense,
+                "cavalry_cover_attack_mult": cfg.cavalry_cover_attack_mult,
+                "cavalry_cover_move_cost": cfg.cavalry_cover_move_cost,
+                "square_vs_cavalry_def": cfg.square_vs_cavalry_def,
+                "square_vs_artillery_vuln": cfg.square_vs_artillery_vuln,
+                "square_vs_tirailleur_vuln": cfg.square_vs_tirailleur_vuln,
+                "tirailleur_cover_bonus": cfg.tirailleur_cover_bonus,
+                "flank_attack_mult": cfg.flank_attack_mult,
+                "pursuit_shaken_mult": cfg.pursuit_shaken_mult,
+                "morale_shock_mult": cfg.morale_shock_mult,
+                "friction_prob": cfg.friction_prob,
+                "culmination_dist": cfg.culmination_dist,
+                "supply_range": cfg.supply_range,
+                "out_of_supply_attrition": cfg.out_of_supply_attrition,
+                "out_of_supply_attack_mult": cfg.out_of_supply_attack_mult,
+                "artillery_range": cfg.artillery_range,
+                "artillery_attack": cfg.artillery_attack,
+                "hussar_vision": cfg.hussar_vision,
+                "hussar_move": cfg.hussar_move,
+            },
             "p0_id": match.p0_id,
             "p1_id": match.p1_id,
             "p0_label": match.p0_label,
@@ -395,10 +563,12 @@ class ArenaManager:
             "hq": list(env.layout.hq),
             "supply_nodes": list(env.layout.supply_nodes),
             "depot_owner": env.depot_owner.tolist(),
-            "vis0": env.visibility_map(0).astype(int).tolist(),
-            "vis1": env.visibility_map(1).astype(int).tolist(),
+            "vis0": vis0_arr.astype(int).tolist(),
+            "vis1": vis1_arr.astype(int).tolist(),
             "sup0": (env.supply_dist[0] >= 0).astype(int).tolist(),
             "sup1": (env.supply_dist[1] >= 0).astype(int).tolist(),
+            "sup_dist0": env.supply_dist[0].astype(int).tolist(),
+            "sup_dist1": env.supply_dist[1].astype(int).tolist(),
             "hp0": round(env.hp_fraction(0), 4),
             "hp1": round(env.hp_fraction(1), 4),
             "morale0": round(env.mean_morale(0), 4),
@@ -411,6 +581,18 @@ class ArenaManager:
             "hold_action": HOLD,
             "legal_moves": legal_moves,
             "legal_attacks": legal_attacks,
+            "research": {
+                "score0": round(float(env.score(0)), 4),
+                "score1": round(float(env.score(1)), 4),
+                "potential0": round(float(env.potential(0)), 4),
+                "n_decisions": int(env.n_decisions),
+                "friction_events": int(friction_events),
+                "vis_pct0": vis_pct0,
+                "vis_pct1": vis_pct1,
+                "policy_telemetry": match.policy_telemetry,
+                "staff_history": staff_history[-12:],
+                "series": match.series[-40:],
+            },
             "units": [
                 {
                     "uid": u.uid,
@@ -426,6 +608,14 @@ class ArenaManager:
                     "alive": bool(u.alive),
                     "ready": bool(u.ready),
                     "in_supply": bool(u.in_supply),
+                    "attack": round(float(env.stats(u.utype).attack), 1),
+                    "move": int(env.stats(u.utype).move),
+                    "attack_range": int(env.stats(u.utype).attack_range + (1 if u.utype == UnitType.ARTILLERY and env.terrain[u.pos] == 2 else 0)),
+                    "min_range": int(env.stats(u.utype).min_range),
+                    "vision": int(env.vision_range(u)),
+                    "friction_prob": round(float(env.command_friction_prob(u)), 3),
+                    "culmination_mult": round(float(env.culmination_factor(u)), 2),
+                    "supply_dist": int(env.supply_dist[u.owner][u.pos]),
                 }
                 for u in env.units
             ],
@@ -470,6 +660,9 @@ def make_handler(docs_dir: Path, manager: ArenaManager) -> type[SimpleHTTPReques
             path = parsed.path
             if path == "/api/meta":
                 self._send_json(manager.list_meta())
+                return
+            if path == "/api/research":
+                self._send_json(load_research_summary(manager.registry.checkpoints_dir.parent))
                 return
             if path.startswith("/api/games/"):
                 parts = [p for p in path.split("/") if p]

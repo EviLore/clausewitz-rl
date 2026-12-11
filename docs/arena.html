@@ -15,8 +15,8 @@
       [data-theme='dark'] {
         --bg: #070b14;
         --table-bg: radial-gradient(ellipse at 50% 48%, #121e33 0%, #09101d 58%, #04070e 100%);
-        --hud-bg: rgba(10, 16, 28, 0.90);
-        --hud-sub: rgba(6, 10, 20, 0.78);
+        --hud-bg: rgba(10, 16, 28, 0.96);
+        --hud-sub: rgba(6, 10, 20, 0.90);
         --input-bg: rgba(16, 25, 43, 0.92);
         --brass: #d4a657;
         --brass-dim: rgba(212, 166, 87, 0.34);
@@ -41,8 +41,8 @@
       [data-theme='parchment'] {
         --bg: #d9ceb7;
         --table-bg: radial-gradient(ellipse at 50% 48%, #f6efe0 0%, #e5d8bc 62%, #cbba98 100%);
-        --hud-bg: rgba(247, 240, 224, 0.93);
-        --hud-sub: rgba(232, 221, 198, 0.84);
+        --hud-bg: rgba(247, 240, 224, 0.96);
+        --hud-sub: rgba(232, 221, 198, 0.92);
         --input-bg: rgba(252, 248, 238, 0.96);
         --brass: #9a6b25;
         --brass-dim: rgba(154, 107, 37, 0.34);
@@ -89,7 +89,6 @@
 
       .hud-panel {
         background: var(--hud-bg);
-        backdrop-filter: blur(18px);
         border: 1px solid var(--border-strong);
         box-shadow: var(--shadow);
       }
@@ -240,7 +239,7 @@
       }
       .seg-pill.active { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: var(--emerald); }
 
-      /* Floating Combat Preview & Alerts */
+      /* Floating Combat Preview, Rich Hex Tooltip & HUD Micro-Tooltip */
       #hover-banner {
         position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%);
         background: var(--hud-bg); border: 1px solid var(--brass);
@@ -248,12 +247,84 @@
         color: var(--text); pointer-events: none; white-space: nowrap; display: none;
         box-shadow: var(--shadow); z-index: 22;
       }
-      #unit-tooltip {
-        position: fixed; bottom: 96px; left: 16px; width: 264px;
-        background: var(--hud-bg); border: 1px solid var(--border-strong);
-        border-radius: 10px; padding: 9px 11px; pointer-events: none; display: none;
-        box-shadow: var(--shadow); z-index: 22;
+      #hex-tooltip {
+        position: fixed; width: 296px; max-width: calc(100vw - 24px);
+        border-radius: 11px; padding: 10px 12px; pointer-events: none; display: none;
+        z-index: 36; font-size: 11.5px; line-height: 1.38;
       }
+      .ht-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+      .ht-title { font-family: var(--serif); font-weight: 700; font-size: 12px; color: var(--brass); }
+      .ht-coord { font-family: var(--mono); font-size: 9.5px; color: var(--muted); white-space: nowrap; }
+      .ht-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px; }
+      .ht-tag {
+        font-family: var(--mono); font-size: 9px; font-weight: 700; padding: 1.5px 6px;
+        border-radius: 4px; background: var(--hud-sub); border: 1px solid var(--border); color: var(--text);
+      }
+      .ht-tag.good { color: var(--emerald); border-color: rgba(16, 185, 129, 0.4); }
+      .ht-tag.warn { color: var(--amber); border-color: rgba(245, 158, 11, 0.45); }
+      .ht-tag.bad { color: var(--red); border-color: rgba(251, 113, 133, 0.45); }
+      .ht-tag.info { color: var(--blue); border-color: rgba(56, 189, 248, 0.4); }
+      .ht-desc { font-size: 10.5px; color: var(--muted); margin-bottom: 6px; }
+      .ht-divider { height: 1px; background: var(--border); margin: 6px 0; }
+      .ht-stats {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 5px 0;
+        font-family: var(--mono); font-size: 9.5px; text-align: center;
+      }
+      .ht-stat { background: var(--hud-sub); border: 1px solid var(--border); border-radius: 5px; padding: 3px 2px; }
+      .ht-stat span { display: block; font-size: 8px; color: var(--dim); }
+      .ht-stat strong { color: var(--text); }
+      .ht-action {
+        margin-top: 6px; padding: 6px 8px; border-radius: 7px; font-family: var(--mono); font-size: 10px; font-weight: 700;
+      }
+      .ht-action.atk { background: rgba(244, 63, 94, 0.16); border: 1px solid var(--red); color: var(--red); }
+      .ht-action.mov { background: rgba(14, 165, 233, 0.14); border: 1px solid var(--blue); color: var(--blue); }
+
+      #ui-tooltip {
+        position: fixed; max-width: 260px; padding: 6px 9px; border-radius: 7px;
+        background: var(--hud-bg); border: 1px solid var(--brass); color: var(--text);
+        font-family: var(--sans); font-size: 11px; line-height: 1.35; pointer-events: none;
+        display: none; z-index: 65; box-shadow: var(--shadow);
+      }
+
+      /* Slide-out Scientific Research Lab Drawer */
+      #research-drawer {
+        position: fixed; top: 80px; right: 16px; bottom: 96px; width: 392px; max-width: calc(100vw - 32px);
+        border-radius: 13px; padding: 12px 14px; display: none; flex-direction: column; gap: 8px; z-index: 29;
+      }
+      #research-drawer.open { display: flex; }
+      .lab-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+      .lab-tab {
+        appearance: none; border: 1px solid var(--border); background: var(--hud-sub); color: var(--muted);
+        font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 6px 6px; border-radius: 7px; cursor: pointer;
+      }
+      .lab-tab.active { background: var(--brass-dim); border-color: var(--brass); color: var(--text); }
+      .lab-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 2px; }
+      .lab-card {
+        background: var(--hud-sub); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px;
+      }
+      .lab-card-h {
+        font-family: var(--mono); font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 0.06em; color: var(--brass); margin-bottom: 6px;
+        display: flex; justify-content: space-between; align-items: center;
+      }
+      .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+      .kpi-box {
+        background: var(--hud-bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px;
+        font-family: var(--mono);
+      }
+      .kpi-lbl { font-size: 8.5px; color: var(--dim); text-transform: uppercase; }
+      .kpi-val { font-size: 12px; font-weight: 700; color: var(--text); margin-top: 1px; }
+      .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; font-family: var(--mono); font-size: 10px; }
+      .param-row { display: flex; justify-content: space-between; color: var(--muted); padding: 1.5px 0; border-bottom: 1px dashed var(--border); }
+      .param-row strong { color: var(--text); }
+      .bench-tbl { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 9.5px; }
+      .bench-tbl th { text-align: left; color: var(--dim); font-weight: 700; padding: 3px 4px; border-bottom: 1px solid var(--border); }
+      .bench-tbl td { padding: 4px 4px; border-bottom: 1px solid var(--border); color: var(--text); }
+      .bench-bar-track { height: 5px; width: 100%; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 2px; }
+      .bench-bar-fill { height: 100%; border-radius: 99px; background: var(--emerald); }
+      .prob-row { display: grid; grid-template-columns: 92px 1fr 38px; align-items: center; gap: 6px; font-family: var(--mono); font-size: 9.5px; margin-bottom: 4px; }
+      .prob-track { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+      .prob-fill { height: 100%; background: var(--blue); border-radius: 99px; }
       #hq-alert {
         position: fixed; top: 78px; left: 50%; transform: translateX(-50%);
         background: rgba(153, 27, 27, 0.94); border: 1px solid #fb7185; color: #ffe4e6;
@@ -294,8 +365,8 @@
 
       /* Campaign Deployment / Battle Setup Modal */
       #setup-modal, #victory-modal {
-        position: fixed; inset: 0; background: rgba(5, 8, 16, 0.68);
-        backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 40;
+        position: fixed; inset: 0; background: rgba(5, 8, 16, 0.72);
+        display: none; align-items: center; justify-content: center; z-index: 40;
       }
       #setup-modal.open, #victory-modal.open { display: flex; }
       .modal-card {
@@ -359,21 +430,21 @@
     <header id="top-hud">
       <div class="hud-panel hud-wing blue">
         <div class="util-strip" style="margin-left: 0; margin-right: 4px">
-          <button id="btn-open-setup" class="icon-btn accent" title="Configure Campaign, Battle Site & Commanders">⚔ Battle</button>
-          <a class="icon-btn" href="./index.html" title="Static Replay Viewer">Replays</a>
+          <button id="btn-open-setup" class="icon-btn accent" data-tip="Configure Battle Site (10 Napoleonic geometries), Clausewitzian Doctrine, and AI/Human Commanders">⚔ Battle</button>
+          <a class="icon-btn" href="./index.html" data-tip="Open the static Kriegsspiel Replay & Benchmark Viewer">Replays</a>
         </div>
-        <div class="crest blue">I</div>
+        <div class="crest blue" data-tip="Blue Corps (Player 0 · South). Controls Southern HQ & supply network.">I</div>
         <div class="force-meta">
           <div class="force-head">
             <span id="p0-name" class="force-name" style="color: var(--blue)">BLUE CORPS</span>
-            <span id="p0-mags" class="force-mags">MAG 0%</span>
+            <span id="p0-mags" class="force-mags" data-tip="Supply Magazines controlled by Blue (30% of operational score; capturing extends supply reach & shocks enemy morale)">MAG 0%</span>
           </div>
           <div class="meter-pair">
-            <div class="meter">
+            <div class="meter" data-tip="Blue Corps aggregate Strength (remaining HP / initial HP; 50% of operational score)">
               <div class="meter-lbl"><span>STR</span><strong id="hp-blue">100%</strong></div>
               <div class="meter-track"><div id="hp-bar-b" class="meter-fill hp-b" style="width: 100%"></div></div>
             </div>
-            <div class="meter">
+            <div class="meter" data-tip="Blue Corps mean Morale (Moralische Größen; <30% = Shaken, vulnerable to Cavalry Pursuit)">
               <div class="meter-lbl"><span>MOR</span><strong id="m-blue">100%</strong></div>
               <div class="meter-track"><div id="m-bar-b" class="meter-fill mor" style="width: 100%"></div></div>
             </div>
@@ -382,39 +453,39 @@
       </div>
 
       <div id="center-medallion" class="hud-panel">
-        <div class="turn-badge">
+        <div class="turn-badge" data-tip="Current campaign turn / max turns. Hold enemy HQ for 1 full turn, destroy all enemy units, or lead on score at turn limit to win.">
           <span id="turn-num" class="turn-num">1/30</span>
           <span class="turn-lbl">TURN</span>
         </div>
-        <div class="med-title-wrap">
+        <div class="med-title-wrap" data-tip="Active historical battle-site geometry and Clausewitzian campaign doctrine">
           <div id="med-site" class="med-site">ASPERN-ESSLING</div>
           <div id="med-sub" class="med-sub">Schwerpunkt · 1805 Open Maneuver</div>
         </div>
-        <div id="status-pill" class="status-dot-pill" style="color: var(--blue)">DEPLOYING</div>
+        <div id="status-pill" class="status-dot-pill" style="color: var(--blue)" data-tip="Current active commander or campaign outcome">DEPLOYING</div>
       </div>
 
       <div class="hud-panel hud-wing red">
         <div class="force-meta">
           <div class="force-head">
-            <span id="p1-mags" class="force-mags">MAG 0%</span>
+            <span id="p1-mags" class="force-mags" data-tip="Supply Magazines controlled by Red (30% of operational score)">MAG 0%</span>
             <span id="p1-name" class="force-name" style="color: var(--red); text-align: right">RED CORPS</span>
           </div>
           <div class="meter-pair">
-            <div class="meter">
+            <div class="meter" data-tip="Red Corps aggregate Strength (remaining HP / initial HP)">
               <div class="meter-lbl"><span>STR</span><strong id="hp-red">100%</strong></div>
               <div class="meter-track"><div id="hp-bar-r" class="meter-fill hp-r" style="width: 100%"></div></div>
             </div>
-            <div class="meter">
+            <div class="meter" data-tip="Red Corps mean Morale (<30% = Shaken disorder)">
               <div class="meter-lbl"><span>MOR</span><strong id="m-red">100%</strong></div>
               <div class="meter-track"><div id="m-bar-r" class="meter-fill mor" style="width: 100%"></div></div>
             </div>
           </div>
         </div>
-        <div class="crest red">II</div>
+        <div class="crest red" data-tip="Red Corps (Player 1 · North). Controls Northern HQ & supply network.">II</div>
         <div class="util-strip">
-          <button id="btn-theme" class="icon-btn" title="Switch Map Table Theme">Dark</button>
-          <button id="btn-sfx" class="icon-btn" title="Toggle Kriegsspiel Sound Effects">🔊</button>
-          <button id="btn-reset-cam" class="icon-btn" title="Reset Camera Zoom & Pan">↺</button>
+          <button id="btn-theme" class="icon-btn" data-tip="Switch between 1824 Prussian Parchment Map and Dark Tactical Slate">Dark</button>
+          <button id="btn-sfx" class="icon-btn" data-tip="Toggle procedural Kriegsspiel sound effects (wooden counter clack & cannon fire)">🔊</button>
+          <button id="btn-reset-cam" class="icon-btn" data-tip="Reset camera zoom & pan (Scroll to zoom, drag to pan)">↺</button>
         </div>
       </div>
     </header>
@@ -440,9 +511,24 @@
       <div id="log-box"><div class="log-item">Forces deployed across the field.</div></div>
     </aside>
 
-    <!-- FLOATING HOVER UNIT INSPECTOR & COMBAT PREVIEW -->
-    <div id="unit-tooltip"></div>
+    <!-- SLIDE-OUT SCIENTIFIC RESEARCH LAB DRAWER -->
+    <aside id="research-drawer" class="hud-panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 6px">
+        <span style="font-family: var(--serif); font-size: 12px; font-weight: 700; color: var(--brass)">🔬 RESEARCH LAB · TELEMETRY &amp; RL</span>
+        <button id="btn-close-lab" class="icon-btn" style="padding: 2px 7px">✕</button>
+      </div>
+      <div class="lab-tabs" id="lab-tabs">
+        <button class="lab-tab active" data-tab="live">Live RL</button>
+        <button class="lab-tab" data-tab="staff">General Staff</button>
+        <button class="lab-tab" data-tab="bench">Benchmarks</button>
+      </div>
+      <div id="lab-body" class="lab-body"></div>
+    </aside>
+
+    <!-- FLOATING HOVER HEX TOOLTIP, COMBAT BANNER & UI MICRO-TOOLTIP -->
+    <div id="hex-tooltip" class="hud-panel"></div>
     <div id="hover-banner"></div>
+    <div id="ui-tooltip"></div>
 
     <!-- BOTTOM TACTICAL COMMAND DOCK -->
     <footer id="bottom-dock">
@@ -456,10 +542,10 @@
       </div>
 
       <div id="order-dock" class="hud-panel dock-card">
-        <button id="btn-hold" class="cmd-btn hold" disabled title="Shortcut: Space or H">🛡 FORM SQUARE / HOLD [H]</button>
-        <button id="btn-ai-toggle" class="cmd-btn primary" disabled>⏸ Pause</button>
-        <button id="btn-ai-step" class="cmd-btn" disabled>Step →</button>
-        <div class="speed-group" id="speed-pills">
+        <button id="btn-hold" class="cmd-btn hold" disabled data-tip="Hold position to rally morale & entrench. Line Infantry forms Infantry Square (Le Carré: 0.45× vs Cavalry, 1.45× vs Artillery). Shortcut: Space or H">🛡 FORM SQUARE / HOLD [H]</button>
+        <button id="btn-ai-toggle" class="cmd-btn primary" disabled data-tip="Pause or resume AI commander auto-stepping">⏸ Pause</button>
+        <button id="btn-ai-step" class="cmd-btn" disabled data-tip="Advance exactly 1 AI decision step for fine-grained inspection">Step →</button>
+        <div class="speed-group" id="speed-pills" data-tip="AI auto-step speed">
           <button class="spd-btn" data-ms="650">1×</button>
           <button class="spd-btn active" data-ms="280">2×</button>
           <button class="spd-btn" data-ms="80">4×</button>
@@ -468,14 +554,15 @@
 
       <div id="map-dock" class="hud-panel dock-card">
         <div class="dock-row" id="fog-toggles">
-          <button class="seg-pill active" data-fog="omni">Umpire</button>
-          <button class="seg-pill" data-fog="blue">Blue FOW</button>
-          <button class="seg-pill" data-fog="red">Red FOW</button>
+          <button class="seg-pill active" data-fog="omni" data-tip="Omniscient Umpire view: reveals all units across the entire battlefield">Umpire</button>
+          <button class="seg-pill" data-fog="blue" data-tip="Blue Fog of War (Nebel des Krieges): shows only hexes & units spotted by Blue">Blue FOW</button>
+          <button class="seg-pill" data-fog="red" data-tip="Red Fog of War: shows only hexes & units spotted by Red">Red FOW</button>
         </div>
         <div class="dock-row">
-          <button class="seg-pill active" id="btn-supply">Supply: ON</button>
-          <button class="seg-pill" id="btn-grid-idx">Coords</button>
-          <button class="seg-pill" id="btn-toggle-log">📜 Dispatches</button>
+          <button class="seg-pill active" id="btn-supply" data-tip="Toggle Blue/Red logistical supply-line reach shading across hexes">Supply</button>
+          <button class="seg-pill" id="btn-grid-idx" data-tip="Overlay (row, col) hex coordinates for scientific inspection">Coords</button>
+          <button class="seg-pill" id="btn-toggle-lab" data-tip="Open Scientific Research Lab: Live RL Value/Entropy, Trajectory Chart, Doctrine Vector & Benchmark Results [R]">🔬 Lab <span id="phi-mini" style="opacity:.8"></span></button>
+          <button class="seg-pill" id="btn-toggle-log" data-tip="Toggle chronological Umpire Dispatch Log [L]">📜 Log</button>
         </div>
       </div>
     </footer>
@@ -659,6 +746,7 @@
 
       // App state
       let metaCache = null;
+      let researchCache = null;
       let state = null;
       let gameId = null;
       let selectedSite = 'aspern_essling';
@@ -671,14 +759,22 @@
       let aiTimer = null;
       let busy = false;
       let hoverHex = -1;
+      let lastMouseX = 0, lastMouseY = 0;
       let lastEventSeq = 0;
       let victoryDismissed = false;
+      let activeLabTab = 'live';
 
       // Camera (zoom & pan) + micro screen-shake
       let camZoom = 1.0, camPanX = 0, camPanY = 0;
       let dragging = false, dragMoved = false, dragStartX = 0, dragStartY = 0, panStartX = 0, panStartY = 0;
       let shakeUntil = 0, shakeMag = 0;
       let geom = { size: 24, ox: 0, oy: 0 };
+
+      // Offscreen static terrain cache & event-driven rAF scheduler (0% CPU when idle)
+      const terrainCache = document.createElement('canvas');
+      const tCtx = terrainCache.getContext('2d');
+      let terrainCacheKey = '';
+      let rafPending = false;
 
       // Live animations & black-powder smoke particles
       const moveAnims = new Map();
@@ -689,12 +785,26 @@
       const ctx = canvas.getContext('2d');
       const viewport = document.getElementById('viewport');
       const hoverBanner = document.getElementById('hover-banner');
-      const unitTooltip = document.getElementById('unit-tooltip');
+      const hexTooltip = document.getElementById('hex-tooltip');
+      const uiTooltip = document.getElementById('ui-tooltip');
       const errorBanner = document.getElementById('error-banner');
       const hqAlert = document.getElementById('hq-alert');
       const setupModal = document.getElementById('setup-modal');
       const victoryModal = document.getElementById('victory-modal');
       const logDrawer = document.getElementById('log-drawer');
+      const researchDrawer = document.getElementById('research-drawer');
+      const labBody = document.getElementById('lab-body');
+
+      function requestRender() {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame((now) => {
+          rafPending = false;
+          renderFrame(now);
+          const hasAnim = moveAnims.size > 0 || fxList.length > 0 || smokeParticles.length > 0 || now < shakeUntil;
+          if (hasAnim) requestRender();
+        });
+      }
 
       function showError(msg) {
         errorBanner.textContent = msg;
@@ -741,25 +851,25 @@
         return best;
       }
 
-      function drawHex(x, y, size) {
-        ctx.beginPath();
+      function drawHex(x, y, size, c = ctx) {
+        c.beginPath();
         for (let i = 0; i < 6; i++) {
           const a = (Math.PI / 180) * (60 * i - 30);
           const px = x + size * Math.cos(a), py = y + size * Math.sin(a);
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
         }
-        ctx.closePath();
+        c.closePath();
       }
 
-      function drawStar(x, y, rOuter, rInner) {
-        ctx.beginPath();
+      function drawStar(x, y, rOuter, rInner, c = ctx) {
+        c.beginPath();
         for (let i = 0; i < 10; i++) {
           const r = i % 2 === 0 ? rOuter : rInner;
           const a = -Math.PI / 2 + (i * Math.PI) / 5;
           const px = x + r * Math.cos(a), py = y + r * Math.sin(a);
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
         }
-        ctx.closePath();
+        c.closePath();
       }
 
       function spawnSmoke(hexIdx, count, now) {
@@ -814,90 +924,82 @@
         lastEventSeq = seq;
       }
 
-      function drawTerrainArt(i, x, y, size, t, pal, isBridge) {
+      function drawTerrainArt(c, i, x, y, size, t, pal, isBridge) {
         const h = hexHash(i);
         if (t === 0 && h > 0.55) {
-          // Subtle organic meadow / plowed-field micro-stipple on open plains
-          ctx.fillStyle = theme === 'parchment' ? 'rgba(138, 120, 86, 0.07)' : 'rgba(148, 163, 184, 0.035)';
-          drawHex(x, y, size * 0.84);
-          ctx.fill();
+          c.fillStyle = theme === 'parchment' ? 'rgba(138, 120, 86, 0.07)' : 'rgba(148, 163, 184, 0.035)';
+          drawHex(x, y, size * 0.84, c);
+          c.fill();
         } else if (t === 1) {
-          // Layered woodland canopy + occasional Napoleonic farmstead cottage
           const trees = [[-0.28, -0.18, 0.23], [0.24, -0.16, 0.21], [-0.04, 0.22, 0.24], [-0.30, 0.16, 0.16]];
           for (const [dx, dy, rad] of trees) {
-            ctx.beginPath();
-            ctx.arc(x + dx * size + 1.4, y + dy * size + 1.8, rad * size, 0, Math.PI * 2);
-            ctx.fillStyle = pal.woodShadow;
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(x + dx * size, y + dy * size, rad * size, 0, Math.PI * 2);
-            ctx.fillStyle = pal.woodDot;
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(x + (dx - 0.05) * size, y + (dy - 0.05) * size, rad * size * 0.55, 0, Math.PI * 2);
-            ctx.fillStyle = pal.woodHi;
-            ctx.fill();
+            c.beginPath();
+            c.arc(x + dx * size + 1.4, y + dy * size + 1.8, rad * size, 0, Math.PI * 2);
+            c.fillStyle = pal.woodShadow;
+            c.fill();
+            c.beginPath();
+            c.arc(x + dx * size, y + dy * size, rad * size, 0, Math.PI * 2);
+            c.fillStyle = pal.woodDot;
+            c.fill();
+            c.beginPath();
+            c.arc(x + (dx - 0.05) * size, y + (dy - 0.05) * size, rad * size * 0.55, 0, Math.PI * 2);
+            c.fillStyle = pal.woodHi;
+            c.fill();
           }
           if (h > 0.62) {
-            // Miniature village cottage (Hougoumont / Aspern style)
             const cw = size * 0.34, ch = size * 0.22;
             const vx = x + size * 0.18, vy = y + size * 0.14;
-            ctx.fillStyle = pal.wall;
-            ctx.fillRect(vx - cw / 2, vy - ch / 2, cw, ch);
-            ctx.fillStyle = pal.roof;
-            ctx.beginPath();
-            ctx.moveTo(vx - cw * 0.62, vy - ch / 2);
-            ctx.lineTo(vx, vy - ch * 1.15);
-            ctx.lineTo(vx + cw * 0.62, vy - ch / 2);
-            ctx.closePath();
-            ctx.fill();
+            c.fillStyle = pal.wall;
+            c.fillRect(vx - cw / 2, vy - ch / 2, cw, ch);
+            c.fillStyle = pal.roof;
+            c.beginPath();
+            c.moveTo(vx - cw * 0.62, vy - ch / 2);
+            c.lineTo(vx, vy - ch * 1.15);
+            c.lineTo(vx + cw * 0.62, vy - ch / 2);
+            c.closePath();
+            c.fill();
           }
         } else if (t === 2) {
-          // Elevated plateau shading + concentric 1824 topographic contour rings
-          drawHex(x, y, size * 0.72);
-          ctx.fillStyle = pal.ridgeTop;
-          ctx.fill();
-          ctx.strokeStyle = pal.ridgeLine;
-          ctx.lineWidth = 1.05;
-          ctx.stroke();
-          drawHex(x, y, size * 0.44);
-          ctx.strokeStyle = pal.ridgeLine;
-          ctx.lineWidth = 0.9;
-          ctx.stroke();
-          ctx.fillStyle = pal.ridgeLine;
-          ctx.beginPath(); ctx.arc(x, y, size * 0.08, 0, Math.PI * 2); ctx.fill();
+          drawHex(x, y, size * 0.72, c);
+          c.fillStyle = pal.ridgeTop;
+          c.fill();
+          c.strokeStyle = pal.ridgeLine;
+          c.lineWidth = 1.05;
+          c.stroke();
+          drawHex(x, y, size * 0.44, c);
+          c.strokeStyle = pal.ridgeLine;
+          c.lineWidth = 0.9;
+          c.stroke();
+          c.fillStyle = pal.ridgeLine;
+          c.beginPath(); c.arc(x, y, size * 0.08, 0, Math.PI * 2); c.fill();
         }
 
         if (isBridge) {
-          ctx.save();
+          c.save();
           const bw = size * 0.66, bh = size * 1.24;
-          // Bridge shadow
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-          ctx.fillRect(x - bw / 2 + 2.5, y - bh / 2 + 2, bw, bh);
-          // Timber deck
-          ctx.fillStyle = pal.bridgePlank;
-          ctx.fillRect(x - bw / 2, y - bh / 2, bw, bh);
-          // Plank seams
-          ctx.strokeStyle = 'rgba(0, 0, 0, 0.32)';
-          ctx.lineWidth = 0.9;
+          c.fillStyle = 'rgba(0, 0, 0, 0.28)';
+          c.fillRect(x - bw / 2 + 2.5, y - bh / 2 + 2, bw, bh);
+          c.fillStyle = pal.bridgePlank;
+          c.fillRect(x - bw / 2, y - bh / 2, bw, bh);
+          c.strokeStyle = 'rgba(0, 0, 0, 0.32)';
+          c.lineWidth = 0.9;
           for (let k = -3; k <= 3; k++) {
             const py = y + k * (bh / 7.5);
-            ctx.beginPath(); ctx.moveTo(x - bw / 2, py); ctx.lineTo(x + bw / 2, py); ctx.stroke();
+            c.beginPath(); c.moveTo(x - bw / 2, py); c.lineTo(x + bw / 2, py); c.stroke();
           }
-          // Heavy timber rails & stone abutments
-          ctx.strokeStyle = pal.bridgeRail;
-          ctx.lineWidth = 2.0;
-          ctx.beginPath();
-          ctx.moveTo(x - bw / 2, y - bh / 2); ctx.lineTo(x - bw / 2, y + bh / 2);
-          ctx.moveTo(x + bw / 2, y - bh / 2); ctx.lineTo(x + bw / 2, y + bh / 2);
-          ctx.stroke();
-          ctx.fillStyle = pal.bridgePost;
+          c.strokeStyle = pal.bridgeRail;
+          c.lineWidth = 2.0;
+          c.beginPath();
+          c.moveTo(x - bw / 2, y - bh / 2); c.lineTo(x - bw / 2, y + bh / 2);
+          c.moveTo(x + bw / 2, y - bh / 2); c.lineTo(x + bw / 2, y + bh / 2);
+          c.stroke();
+          c.fillStyle = pal.bridgePost;
           for (const px of [x - bw / 2, x + bw / 2]) {
             for (const py of [y - bh / 2, y, y + bh / 2]) {
-              ctx.fillRect(px - 1.8, py - 1.8, 3.6, 3.6);
+              c.fillRect(px - 1.8, py - 1.8, 3.6, 3.6);
             }
           }
-          ctx.restore();
+          c.restore();
         }
       }
 
@@ -996,14 +1098,13 @@
           }
         };
 
-        // 3D tabletop wooden/enamel counter extrusion (+3.5px base)
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
-        ctx.shadowBlur = 7;
-        ctx.shadowOffsetY = 4;
-        traceShape(3.5);
+        // Crisp offset drop shadow + 3D tabletop wooden/enamel counter extrusion (zero shadowBlur!)
+        traceShape(5.5);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.fill();
+        traceShape(3.4);
         ctx.fillStyle = baseCol;
         ctx.fill();
-        ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
         // Top enamel face
         traceShape(0);
@@ -1080,6 +1181,128 @@
         ctx.restore();
       }
 
+      function isBridgeHex(i) {
+        if (!state) return false;
+        const t = state.terrain[i];
+        if (t === 3 || t === 4 || state.obstacle_kind !== 'river') return false;
+        const r = Math.floor(i / COLS);
+        if (r !== 5 && r !== 6) return false;
+        return hexNeighbors(i).some((nb) => state.terrain[nb] === 4);
+      }
+
+      function rebuildTerrainCache(W, H, dpr, size, ox, oy, gridW, pal) {
+        terrainCache.width = Math.round(W * dpr);
+        terrainCache.height = Math.round(H * dpr);
+        tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        tCtx.clearRect(0, 0, W, H);
+
+        // Sector headers
+        tCtx.save();
+        tCtx.fillStyle = pal.label;
+        tCtx.font = `700 10px "JetBrains Mono", monospace`;
+        tCtx.textAlign = 'center';
+        const hdrY = oy - size * 1.25;
+        tCtx.fillText('WEST FLANK', ox + gridW * 0.16, hdrY);
+        tCtx.fillText('CENTER · SCHWERPUNKT', ox + gridW * 0.50, hdrY);
+        tCtx.fillText('EAST FLANK', ox + gridW * 0.84, hdrY);
+        tCtx.restore();
+
+        // PASS 1: Fast layered 3D Extruded Tabletop Ledge (ZERO shadowBlur)
+        tCtx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        for (let i = 0; i < ROWS * COLS; i++) {
+          if (state.terrain[i] === 4 && state.obstacle_kind === 'void') continue;
+          const [x, y] = hexCenter(i, size, ox, oy);
+          drawHex(x + 2, y + 12, size * 1.01, tCtx);
+          tCtx.fill();
+        }
+        tCtx.fillStyle = pal.extrude;
+        for (let i = 0; i < ROWS * COLS; i++) {
+          if (state.terrain[i] === 4 && state.obstacle_kind === 'void') continue;
+          const [x, y] = hexCenter(i, size, ox, oy);
+          drawHex(x, y + 6, size * 0.99, tCtx);
+          tCtx.fill();
+        }
+
+        // PASS 2: Static hex terrain tiles, rivers, cliffs, bridges, supply & FOW
+        for (let i = 0; i < ROWS * COLS; i++) {
+          const [x, y] = hexCenter(i, size, ox, oy);
+          const t = state.terrain[i];
+          if (t === 4) {
+            if (state.obstacle_kind === 'river') {
+              drawHex(x, y, size * 0.97, tCtx);
+              tCtx.fillStyle = pal.riverFill;
+              tCtx.fill();
+              drawHex(x, y, size * 0.72, tCtx);
+              tCtx.fillStyle = pal.riverDeep;
+              tCtx.fill();
+              drawHex(x, y, size * 0.97, tCtx);
+              tCtx.lineWidth = 1.0;
+              tCtx.strokeStyle = pal.riverBank;
+              tCtx.stroke();
+              const ph = Math.sin(i * 0.8) * 2.4;
+              tCtx.strokeStyle = pal.riverWave;
+              tCtx.lineWidth = 1.15;
+              tCtx.beginPath();
+              tCtx.moveTo(x - size * 0.42 + ph * 0.3, y - size * 0.14);
+              tCtx.quadraticCurveTo(x + ph * 0.3, y - size * 0.28, x + size * 0.42 + ph * 0.3, y - size * 0.14);
+              tCtx.moveTo(x - size * 0.34 - ph * 0.3, y + size * 0.18);
+              tCtx.quadraticCurveTo(x - ph * 0.3, y + size * 0.05, x + size * 0.34 - ph * 0.3, y + size * 0.18);
+              tCtx.stroke();
+            } else if (state.obstacle_kind === 'cliff') {
+              drawHex(x, y, size * 0.97, tCtx);
+              tCtx.fillStyle = pal.cliffFill;
+              tCtx.fill();
+              tCtx.lineWidth = 1.2;
+              tCtx.strokeStyle = pal.cliffStroke;
+              tCtx.stroke();
+              tCtx.strokeStyle = pal.cliffHatch;
+              tCtx.lineWidth = 1.1;
+              for (let a = 0; a < 6; a++) {
+                const ang = (Math.PI / 3) * a + 0.25;
+                tCtx.beginPath();
+                tCtx.moveTo(x + Math.cos(ang) * size * 0.28, y + Math.sin(ang) * size * 0.28);
+                tCtx.lineTo(x + Math.cos(ang) * size * 0.78, y + Math.sin(ang) * size * 0.78);
+                tCtx.stroke();
+              }
+            }
+            continue;
+          }
+
+          drawHex(x, y, size * 0.97, tCtx);
+          tCtx.fillStyle = pal.fill[t];
+          tCtx.fill();
+          tCtx.lineWidth = 1.0;
+          tCtx.strokeStyle = pal.stroke[t];
+          tCtx.stroke();
+
+          if (showSupply) {
+            if (state.sup0[i] && !state.sup1[i]) {
+              tCtx.fillStyle = theme === 'parchment' ? 'rgba(3, 105, 161, 0.085)' : 'rgba(56, 189, 248, 0.075)';
+              tCtx.fill();
+            } else if (state.sup1[i] && !state.sup0[i]) {
+              tCtx.fillStyle = theme === 'parchment' ? 'rgba(190, 18, 60, 0.085)' : 'rgba(251, 113, 133, 0.075)';
+              tCtx.fill();
+            }
+          }
+
+          drawTerrainArt(tCtx, i, x, y, size, t, pal, isBridgeHex(i));
+
+          const hidden = (fogMode === 'blue' && !state.vis0[i]) || (fogMode === 'red' && !state.vis1[i]);
+          if (hidden) {
+            drawHex(x, y, size * 0.97, tCtx);
+            tCtx.fillStyle = pal.fogFill;
+            tCtx.fill();
+          }
+
+          if (showCoords) {
+            tCtx.fillStyle = pal.coord;
+            tCtx.font = `600 8px "JetBrains Mono", monospace`;
+            tCtx.textAlign = 'center';
+            tCtx.fillText(`${Math.floor(i / COLS)},${i % COLS}`, x, y - size * 0.56);
+          }
+        }
+      }
+
       function renderFrame(now) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const W = viewport.clientWidth, H = viewport.clientHeight;
@@ -1102,6 +1325,12 @@
         const oy = safeTop + (availH - gridH) / 2 + size * 0.35;
         geom = { size, ox, oy };
 
+        const cacheKey = `${gameId}|${state.event_seq}|${theme}|${W}x${H}|${dpr}|${fogMode}|${showSupply}|${showCoords}`;
+        if (cacheKey !== terrainCacheKey) {
+          rebuildTerrainCache(W, H, dpr, size, ox, oy, gridW, pal);
+          terrainCacheKey = cacheKey;
+        }
+
         // Apply camera zoom, pan, and micro screen-shake on routs
         let sx = 0, sy = 0;
         if (now < shakeUntil) {
@@ -1114,31 +1343,8 @@
         ctx.scale(camZoom, camZoom);
         ctx.translate(-W / 2, -H / 2);
 
-        // Sector headers & compass rose
-        ctx.save();
-        ctx.fillStyle = pal.label;
-        ctx.font = `700 10px "JetBrains Mono", monospace`;
-        ctx.textAlign = 'center';
-        const hdrY = oy - size * 1.25;
-        ctx.fillText('WEST FLANK', ox + gridW * 0.16, hdrY);
-        ctx.fillText('CENTER · SCHWERPUNKT', ox + gridW * 0.50, hdrY);
-        ctx.fillText('EAST FLANK', ox + gridW * 0.84, hdrY);
-        ctx.restore();
-
-        // PASS 1: 3D Extruded Tabletop Ledge beneath the entire active board island
-        ctx.save();
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 10;
-        ctx.fillStyle = pal.extrude;
-        for (let i = 0; i < ROWS * COLS; i++) {
-          const t = state.terrain[i];
-          if (t === 4 && state.obstacle_kind === 'void') continue;
-          const [x, y] = hexCenter(i, size, ox, oy);
-          drawHex(x, y + 6, size * 0.99);
-          ctx.fill();
-        }
-        ctx.restore();
+        // Blit pre-rendered static board (1 single GPU texture blit!)
+        ctx.drawImage(terrainCache, 0, 0, W, H);
 
         const moveSet = new Set(state.awaiting_human ? state.legal_moves : []);
         const atkMap = new Map();
@@ -1146,75 +1352,10 @@
           for (const a of state.legal_attacks) atkMap.set(a.hex, a);
         }
 
-        // PASS 2: Hex terrain tiles, rivers, cliffs, bridges, depots & FOW
+        // Dynamic overlays: HQs/Magazines, legal order highlights, and hover tile outline
         for (let i = 0; i < ROWS * COLS; i++) {
-          const [x, y] = hexCenter(i, size, ox, oy);
           const t = state.terrain[i];
-
-          if (t === 4) {
-            if (state.obstacle_kind === 'river') {
-              drawHex(x, y, size * 0.97);
-              ctx.fillStyle = pal.riverFill;
-              ctx.fill();
-              drawHex(x, y, size * 0.72);
-              ctx.fillStyle = pal.riverDeep;
-              ctx.fill();
-              drawHex(x, y, size * 0.97);
-              ctx.lineWidth = 1.0;
-              ctx.strokeStyle = pal.riverBank;
-              ctx.stroke();
-              const ph = Math.sin(now / 850 + i * 0.8) * 2.8;
-              ctx.strokeStyle = pal.riverWave;
-              ctx.lineWidth = 1.15;
-              ctx.beginPath();
-              ctx.moveTo(x - size * 0.42 + ph * 0.3, y - size * 0.14);
-              ctx.quadraticCurveTo(x + ph * 0.3, y - size * 0.28, x + size * 0.42 + ph * 0.3, y - size * 0.14);
-              ctx.moveTo(x - size * 0.34 - ph * 0.3, y + size * 0.18);
-              ctx.quadraticCurveTo(x - ph * 0.3, y + size * 0.05, x + size * 0.34 - ph * 0.3, y + size * 0.18);
-              ctx.stroke();
-            } else if (state.obstacle_kind === 'cliff') {
-              drawHex(x, y, size * 0.97);
-              ctx.fillStyle = pal.cliffFill;
-              ctx.fill();
-              ctx.lineWidth = 1.2;
-              ctx.strokeStyle = pal.cliffStroke;
-              ctx.stroke();
-              ctx.strokeStyle = pal.cliffHatch;
-              ctx.lineWidth = 1.1;
-              for (let a = 0; a < 6; a++) {
-                const ang = (Math.PI / 3) * a + 0.25;
-                ctx.beginPath();
-                ctx.moveTo(x + Math.cos(ang) * size * 0.28, y + Math.sin(ang) * size * 0.28);
-                ctx.lineTo(x + Math.cos(ang) * size * 0.78, y + Math.sin(ang) * size * 0.78);
-                ctx.stroke();
-              }
-            }
-            continue;
-          }
-
-          drawHex(x, y, size * 0.97);
-          ctx.fillStyle = pal.fill[t];
-          ctx.fill();
-          ctx.lineWidth = 1.0;
-          ctx.strokeStyle = pal.stroke[t];
-          ctx.stroke();
-
-          if (showSupply) {
-            if (state.sup0[i] && !state.sup1[i]) {
-              ctx.fillStyle = theme === 'parchment' ? 'rgba(3, 105, 161, 0.085)' : 'rgba(56, 189, 248, 0.075)';
-              ctx.fill();
-            } else if (state.sup1[i] && !state.sup0[i]) {
-              ctx.fillStyle = theme === 'parchment' ? 'rgba(190, 18, 60, 0.085)' : 'rgba(251, 113, 133, 0.075)';
-              ctx.fill();
-            }
-          }
-
-          let isBridge = false;
-          if (t !== 3 && state.obstacle_kind === 'river' && (Math.floor(i / COLS) === 5 || Math.floor(i / COLS) === 6)) {
-            if (hexNeighbors(i).some((nb) => state.terrain[nb] === 4)) isBridge = true;
-          }
-          drawTerrainArt(i, x, y, size, t, pal, isBridge);
-
+          const [x, y] = hexCenter(i, size, ox, oy);
           if (t === 3) {
             const owner = state.depot_owner[i];
             const isHq0 = i === state.hq[0], isHq1 = i === state.hq[1];
@@ -1224,36 +1365,25 @@
             drawHQOrDepot(i, x, y, size, owner, isHq0, isHq1, occupied, contested, pal, now);
           }
 
-          const hidden = (fogMode === 'blue' && !state.vis0[i]) || (fogMode === 'red' && !state.vis1[i]);
-          if (hidden) {
-            drawHex(x, y, size * 0.97);
-            ctx.fillStyle = pal.fogFill;
-            ctx.fill();
-          }
-
-          // Interactive human order highlights
           if (moveSet.has(i)) {
             drawHex(x, y, size * 0.90);
-            ctx.fillStyle = hoverHex === i ? 'rgba(14, 165, 233, 0.40)' : 'rgba(14, 165, 233, 0.17)';
+            ctx.fillStyle = hoverHex === i ? 'rgba(14, 165, 233, 0.38)' : 'rgba(14, 165, 233, 0.16)';
             ctx.fill();
-            ctx.strokeStyle = hoverHex === i ? '#38bdf8' : 'rgba(14, 165, 233, 0.80)';
-            ctx.lineWidth = hoverHex === i ? 2.5 : 1.3;
+            ctx.strokeStyle = hoverHex === i ? '#38bdf8' : 'rgba(14, 165, 233, 0.78)';
+            ctx.lineWidth = hoverHex === i ? 2.4 : 1.3;
             ctx.stroke();
           } else if (atkMap.has(i)) {
-            const pulse = 0.5 + 0.5 * Math.sin(now / 240);
             drawHex(x, y, size * 0.92);
-            ctx.fillStyle = hoverHex === i ? 'rgba(245, 158, 11, 0.46)' : `rgba(244, 63, 94, ${0.20 + 0.14 * pulse})`;
+            ctx.fillStyle = hoverHex === i ? 'rgba(245, 158, 11, 0.44)' : 'rgba(244, 63, 94, 0.28)';
             ctx.fill();
             ctx.strokeStyle = hoverHex === i ? '#fde68a' : '#f59e0b';
             ctx.lineWidth = hoverHex === i ? 2.9 : 2.1;
             ctx.stroke();
-          }
-
-          if (showCoords) {
-            ctx.fillStyle = pal.coord;
-            ctx.font = `600 8px "JetBrains Mono", monospace`;
-            ctx.textAlign = 'center';
-            ctx.fillText(`${Math.floor(i / COLS)},${i % COLS}`, x, y - size * 0.56);
+          } else if (hoverHex === i && !(t === 4 && state.obstacle_kind === 'void')) {
+            drawHex(x, y, size * 0.93);
+            ctx.strokeStyle = theme === 'parchment' ? 'rgba(154, 107, 37, 0.85)' : 'rgba(212, 166, 87, 0.85)';
+            ctx.lineWidth = 2.0;
+            ctx.stroke();
           }
         }
 
@@ -1362,17 +1492,116 @@
         ctx.restore();
       }
 
-      function animLoop(now) {
-        renderFrame(now);
-        requestAnimationFrame(animLoop);
-      }
-
       function setFogMode(mode) {
         fogMode = mode;
         document.querySelectorAll('#fog-toggles .seg-pill').forEach((b) =>
           b.classList.toggle('active', b.dataset.fog === mode)
         );
         updateHoverHUD();
+        requestRender();
+      }
+
+      function positionTooltip(el, cx, cy, offset = 16) {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const rect = el.getBoundingClientRect();
+        const w = rect.width || 296, h = rect.height || 160;
+        let left = cx + offset;
+        let top = cy + offset;
+        if (left + w > vw - 12) left = Math.max(12, cx - w - offset);
+        if (top + h > vh - 12) top = Math.max(12, cy - h - offset);
+        el.style.left = `${Math.round(left)}px`;
+        el.style.top = `${Math.round(top)}px`;
+      }
+
+      function terrainInfoForHex(h) {
+        const dp = state.doctrine_params || {};
+        const covDef = dp.cover_defense ?? 0.65;
+        const rdgDef = dp.ridge_defense ?? 0.78;
+        const depDef = Number(((1 + covDef) * 0.5).toFixed(2));
+        const cavCov = dp.cavalry_cover_attack_mult ?? 0.70;
+        const tirCov = dp.tirailleur_cover_bonus ?? 1.25;
+        const t = state.terrain[h];
+        const isHq0 = h === state.hq[0], isHq1 = h === state.hq[1];
+        const bridge = isBridgeHex(h);
+
+        if (t === 4) {
+          if (state.obstacle_kind === 'river') {
+            return {
+              icon: '🌊', title: 'Deep River (Impassable)',
+              tags: [{ text: 'IMPASSABLE', cls: 'bad' }, { text: 'CHOKES MANEUVER', cls: 'warn' }],
+              desc: 'Blocks all ground movement; troops must cross at timber bridges or flank around.',
+            };
+          }
+          if (state.obstacle_kind === 'cliff') {
+            return {
+              icon: '⛰', title: 'Steep Cliff / Escarpment',
+              tags: [{ text: 'IMPASSABLE', cls: 'bad' }, { text: 'ANCHORS FLANK', cls: 'warn' }],
+              desc: 'Sheer elevation barrier that funnels corps through fortified passes.',
+            };
+          }
+          return null;
+        }
+        if (isHq0 || isHq1) {
+          const sideLbl = isHq0 ? 'Blue Command HQ' : 'Red Command HQ';
+          const contested = (isHq0 && state.hq_contested_by && state.hq_contested_by[0] !== null)
+            || (isHq1 && state.hq_contested_by && state.hq_contested_by[1] !== null);
+          const tags = [
+            { text: `DMG ×${depDef}`, cls: 'good' },
+            { text: 'SUPPLY ORIGIN', cls: 'info' },
+            { text: 'COURIER HUB', cls: '' },
+          ];
+          if (contested) tags.unshift({ text: '⚠ CONTESTED!', cls: 'bad' });
+          return {
+            icon: '★', title: sideLbl, tags,
+            desc: 'Army Center of Gravity (Schwerpunkt). Holding the enemy HQ for 1 full turn wins the campaign outright.',
+          };
+        }
+        if (t === 3) {
+          const own = state.depot_owner[h];
+          const ownTxt = own === 0 ? 'BLUE HELD' : own === 1 ? 'RED HELD' : 'NEUTRAL';
+          const ownCls = own === 0 ? 'info' : own === 1 ? 'bad' : 'warn';
+          return {
+            icon: '⛺', title: 'Supply Magazine (Depot)',
+            tags: [{ text: ownTxt, cls: ownCls }, { text: `DMG ×${depDef}`, cls: 'good' }, { text: 'EXTENDS SUPPLY', cls: 'good' }],
+            desc: 'Resets logistical distance & Kulminationspunkt. Capturing an enemy Magazine deals global morale shock.',
+          };
+        }
+        if (bridge) {
+          return {
+            icon: '🌉', title: 'Timber River Bridge',
+            tags: [{ text: 'RIVER CROSSING', cls: 'warn' }, { text: 'MOVE COST 1', cls: '' }, { text: 'DEF ×1.00', cls: '' }],
+            desc: 'Critical river chokepoint (Aspern-Essling style). Exposed to flanking & artillery enfilade.',
+          };
+        }
+        if (t === 1) {
+          return {
+            icon: '🌲', title: 'Woods & Villages (Cover)',
+            tags: [
+              { text: `DMG ×${covDef}`, cls: 'good' },
+              { text: 'CONCEALS >1 HEX', cls: 'info' },
+              { text: `CAV ×${cavCov}`, cls: 'warn' },
+              { text: `TIR ×${tirCov}`, cls: 'good' },
+            ],
+            desc: `Strong defensive terrain where Cavalry stalls (move cost ${dp.cavalry_cover_move_cost ?? 2}). Hussar vedettes spot concealed troops at range 2.`,
+          };
+        }
+        if (t === 2) {
+          return {
+            icon: '▲', title: 'Commanding Heights (Ridge)',
+            tags: [
+              { text: `DMG ×${rdgDef}`, cls: 'good' },
+              { text: '+1 VISION', cls: 'info' },
+              { text: '+1 ART RANGE', cls: 'good' },
+              { text: 'MOVE COST 2', cls: 'warn' },
+            ],
+            desc: 'Dominates surrounding plains: grants +1 Vision to any unit and +1 firing range to Field Artillery.',
+          };
+        }
+        return {
+          icon: '⬡', title: 'Open Plains',
+          tags: [{ text: 'DMG ×1.00', cls: '' }, { text: 'MOVE COST 1', cls: '' }, { text: 'CAV SHOCK GROUND', cls: 'warn' }],
+          desc: 'Clear maneuver terrain ideal for Heavy Cuirassier charges and rapid flanking envelopments.',
+        };
       }
 
       function updateHoverHUD() {
@@ -1383,55 +1612,276 @@
           for (const a of state.legal_attacks) atkMap.set(a.hex, a);
         }
 
-        let hoveredUnit = null;
-        if (hoverHex >= 0) {
-          hoveredUnit = state.units.find((u) => u.alive && u.pos === hoverHex);
-          if (hoveredUnit) {
-            if ((fogMode === 'blue' && hoveredUnit.owner === 1 && !state.vis0[hoveredUnit.pos]) ||
-                (fogMode === 'red' && hoveredUnit.owner === 0 && !state.vis1[hoveredUnit.pos])) {
-              hoveredUnit = null;
-            }
+        if (hoverHex < 0 || dragging) {
+          hexTooltip.style.display = 'none';
+          hoverBanner.style.display = 'none';
+          canvas.style.cursor = dragging ? 'grabbing' : 'grab';
+          return;
+        }
+
+        const tInfo = terrainInfoForHex(hoverHex);
+        if (!tInfo) {
+          hexTooltip.style.display = 'none';
+          hoverBanner.style.display = 'none';
+          canvas.style.cursor = 'grab';
+          return;
+        }
+
+        const r = Math.floor(hoverHex / COLS), c = hoverHex % COLS;
+        const flank = c < 4 ? 'West Flank' : c > 7 ? 'East Flank' : 'Center';
+        const hidden = (fogMode === 'blue' && !state.vis0[hoverHex]) || (fogMode === 'red' && !state.vis1[hoverHex]);
+        const dp = state.doctrine_params || {};
+
+        let hoveredUnit = state.units.find((u) => u.alive && u.pos === hoverHex) || null;
+        if (hoveredUnit && hidden) {
+          if ((fogMode === 'blue' && hoveredUnit.owner === 1) || (fogMode === 'red' && hoveredUnit.owner === 0)) {
+            hoveredUnit = null;
           }
         }
+
+        // Supply line telemetry for this hex
+        const viewSide = fogMode === 'red' ? 1 : 0;
+        const sd = viewSide === 0 ? (state.sup_dist0 ? state.sup_dist0[hoverHex] : -1) : (state.sup_dist1 ? state.sup_dist1[hoverHex] : -1);
+        const culm = dp.culmination_dist ?? state.culmination_dist ?? 8;
+        let supTag = '';
+        if (state.terrain[hoverHex] !== 4) {
+          if (sd < 0) supTag = `<span class="ht-tag warn">OUT OF SUPPLY (${viewSide === 0 ? 'B' : 'R'})</span>`;
+          else if (sd > culm) supTag = `<span class="ht-tag warn">OVEREXTENDED d=${sd} &gt; ${culm}</span>`;
+          else supTag = `<span class="ht-tag good">SUPPLIED d=${sd}/${dp.supply_range ?? 10}</span>`;
+        }
+        const fogTag = hidden ? `<span class="ht-tag warn">🌫 FOG OF WAR</span>` : '';
+
+        let html =
+          `<div class="ht-head"><span class="ht-title">${tInfo.icon} ${tInfo.title}</span><span class="ht-coord">(${r},${c}) · ${flank}</span></div>` +
+          `<div class="ht-tags">${tInfo.tags.map((g) => `<span class="ht-tag ${g.cls}">${g.text}</span>`).join('')}${supTag}${fogTag}</div>` +
+          `<div class="ht-desc">${tInfo.desc}</div>`;
+
         if (hoveredUnit) {
           const info = UNIT_INFO[hoveredUnit.type] || { title: hoveredUnit.type, role: '' };
           const sideCol = hoveredUnit.owner === 0 ? 'var(--blue)' : 'var(--red)';
-          const status = [hoveredUnit.square ? 'IN SQUARE' : null, hoveredUnit.shaken ? 'SHAKEN' : null, hoveredUnit.in_supply ? 'SUPPLIED' : 'ISOLATED'].filter(Boolean).join(' · ');
-          unitTooltip.innerHTML =
-            `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">` +
-            `<strong style="color:${sideCol};font-size:12px">${hoveredUnit.owner === 0 ? 'BLUE' : 'RED'} · ${info.title}</strong>` +
-            `<span style="font-family:var(--mono);font-size:10px;color:var(--muted)">${hoveredUnit.type}</span></div>` +
-            `<div style="font-family:var(--mono);font-size:10.5px;margin-bottom:4px">HP ${hoveredUnit.hp}/${hoveredUnit.max_hp} · Morale ${Math.round(hoveredUnit.morale * 100)}% · ${status}</div>` +
-            `<div style="font-size:10.5px;color:var(--muted);line-height:1.38">${info.role}</div>`;
-          unitTooltip.style.display = 'block';
-        } else {
-          unitTooltip.style.display = 'none';
+          const sideLbl = hoveredUnit.owner === 0 ? 'BLUE' : 'RED';
+          const uTags = [
+            hoveredUnit.ready ? '<span class="ht-tag good">READY</span>' : '<span class="ht-tag">ACTED</span>',
+            hoveredUnit.square ? '<span class="ht-tag good">LE CARRÉ (SQUARE)</span>' : (hoveredUnit.entrenched ? '<span class="ht-tag good">ENTRENCHED</span>' : ''),
+            hoveredUnit.shaken ? '<span class="ht-tag bad">SHAKEN (&lt;30%)</span>' : '',
+            hoveredUnit.in_supply ? '' : '<span class="ht-tag warn">ISOLATED</span>',
+          ].filter(Boolean).join('');
+          html +=
+            `<div class="ht-divider"></div>` +
+            `<div class="ht-head"><strong style="color:${sideCol};font-size:11.5px">${sideLbl} · ${info.title}</strong><span class="ht-coord">#${hoveredUnit.uid}</span></div>` +
+            `<div class="ht-tags">${uTags}</div>` +
+            `<div class="ht-stats">` +
+            `<div class="ht-stat"><span>HP</span><strong>${hoveredUnit.hp}/${hoveredUnit.max_hp}</strong></div>` +
+            `<div class="ht-stat"><span>MORALE</span><strong>${Math.round(hoveredUnit.morale * 100)}%</strong></div>` +
+            `<div class="ht-stat"><span>ATK / RNG</span><strong>${hoveredUnit.attack ?? '—'} / ${hoveredUnit.attack_range ?? '—'}</strong></div>` +
+            `<div class="ht-stat"><span>MOV / VIS</span><strong>${hoveredUnit.move ?? '—'} / ${hoveredUnit.vision ?? '—'}</strong></div>` +
+            `</div>` +
+            `<div class="ht-desc" style="margin-bottom:2px">Courier Friction: <strong>${Math.round((hoveredUnit.friction_prob || 0) * 100)}%</strong> · Culmination Mult: <strong>×${hoveredUnit.culmination_mult ?? 1.0}</strong></div>` +
+            `<div class="ht-desc" style="margin-bottom:0">${info.role}</div>`;
+        } else if (hidden && state.terrain[hoverHex] !== 4) {
+          html += `<div class="ht-divider"></div><div class="ht-desc" style="margin-bottom:0;color:var(--amber)">Shrouded by Fog of War — enemy formations concealed until scouted.</div>`;
         }
 
-        if (state.awaiting_human && hoverHex >= 0) {
-          if (atkMap.has(hoverHex)) {
-            const a = atkMap.get(hoverHex);
-            const flags = [
-              a.flanked ? 'FLANKED' : null,
-              a.target_shaken ? 'PURSUIT' : null,
-              a.target_square ? 'VS SQUARE' : null,
-              !a.spotted ? 'UNSPOTTED (0.55×)' : null,
-            ].filter(Boolean).join(' · ');
-            hoverBanner.textContent = `⚔ ENGAGE ${a.target_type} @ #${hoverHex} · Exp. Dmg ${a.expected_damage}${flags ? ' · ' + flags : ''}`;
-            hoverBanner.style.display = 'block';
-            canvas.style.cursor = 'pointer';
-          } else if (moveSet.has(hoverHex)) {
-            hoverBanner.textContent = `➜ MARCH to #${hoverHex} (${TERRAIN_NAMES[state.terrain[hoverHex]]}) · Friction ${Math.round(state.active_friction * 100)}%`;
-            hoverBanner.style.display = 'block';
-            canvas.style.cursor = 'pointer';
-          } else {
-            hoverBanner.style.display = 'none';
-            canvas.style.cursor = dragging ? 'grabbing' : 'grab';
-          }
+        if (state.awaiting_human && atkMap.has(hoverHex)) {
+          const a = atkMap.get(hoverHex);
+          const lethal = hoveredUnit && a.expected_damage >= hoveredUnit.hp;
+          const flags = [
+            a.flanked ? `Flanked (×${dp.flank_attack_mult ?? 1.25})` : null,
+            a.target_shaken ? `Pursuit (×${dp.pursuit_shaken_mult ?? 1.45})` : null,
+            a.target_square ? 'vs Square' : null,
+            !a.spotted ? 'Unspotted (×0.55)' : null,
+          ].filter(Boolean).join(' · ');
+          html += `<div class="ht-action atk">⚔ CLICK TO ATTACK · Est. ${a.expected_damage} HP${lethal ? ' · LETHAL!' : ''}${flags ? `<div style="font-weight:500;margin-top:2px">${flags}</div>` : ''}</div>`;
+          hoverBanner.textContent = `⚔ ENGAGE ${a.target_type} (${r},${c}) · Exp. Dmg ${a.expected_damage}${lethal ? ' [LETHAL]' : ''}${flags ? ' · ' + flags : ''}`;
+          hoverBanner.style.display = 'block';
+          canvas.style.cursor = 'pointer';
+        } else if (state.awaiting_human && moveSet.has(hoverHex)) {
+          const fric = Math.round(state.active_friction * 100);
+          html += `<div class="ht-action mov">➤ CLICK TO MARCH HERE · Friction Risk ${fric}%</div>`;
+          hoverBanner.textContent = `➤ MARCH to (${r},${c}) · ${tInfo.title} · Friction ${fric}%`;
+          hoverBanner.style.display = 'block';
+          canvas.style.cursor = 'pointer';
         } else {
           hoverBanner.style.display = 'none';
-          canvas.style.cursor = dragging ? 'grabbing' : 'grab';
+          canvas.style.cursor = 'grab';
         }
+
+        hexTooltip.innerHTML = html;
+        hexTooltip.style.display = 'block';
+        positionTooltip(hexTooltip, lastMouseX, lastMouseY, 18);
+      }
+
+      // SCIENTIFIC RESEARCH LAB RENDERER
+      function renderTrajectorySVG(series) {
+        if (!series || series.length < 2) {
+          return '<div style="font-family:var(--mono);font-size:10px;color:var(--dim);padding:14px 0;text-align:center">Play 1+ turn to plot operational score &amp; potential trajectory.</div>';
+        }
+        const W = 340, H = 96, pad = 16;
+        const maxT = Math.max(2, series[series.length - 1].turn);
+        const minT = series[0].turn;
+        const xOf = (t) => pad + ((t - minT) / Math.max(1, maxT - minT)) * (W - pad * 2);
+        const yScore = (v) => H - pad - Math.max(0, Math.min(1, v)) * (H - pad * 2);
+        const pathFor = (fn) => series.map((pt, i) => `${i === 0 ? 'M' : 'L'}${xOf(pt.turn).toFixed(1)},${fn(pt).toFixed(1)}`).join(' ');
+        const pBlue = pathFor((pt) => yScore(pt.score0));
+        const pRed = pathFor((pt) => yScore(pt.score1));
+        const pPot = pathFor((pt) => yScore(0.5 + pt.pot0));
+        return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:96px;display:block;background:var(--hud-bg);border-radius:6px;border:1px solid var(--border)">
+          <line x1="${pad}" y1="${yScore(0.5)}" x2="${W - pad}" y2="${yScore(0.5)}" stroke="var(--border)" stroke-dasharray="3,3" />
+          <path d="${pPot}" fill="none" stroke="var(--brass)" stroke-width="1.4" stroke-dasharray="4,2" />
+          <path d="${pRed}" fill="none" stroke="var(--red)" stroke-width="2" />
+          <path d="${pBlue}" fill="none" stroke="var(--blue)" stroke-width="2" />
+          <text x="${pad}" y="11" fill="var(--blue)" font-family="JetBrains Mono" font-size="8.5">Blue Score</text>
+          <text x="${pad + 64}" y="11" fill="var(--red)" font-family="JetBrains Mono" font-size="8.5">Red Score</text>
+          <text x="${pad + 122}" y="11" fill="var(--brass)" font-family="JetBrains Mono" font-size="8.5">-- Φ(Blue)</text>
+          <text x="${W - pad}" y="${H - 3}" text-anchor="end" fill="var(--dim)" font-family="JetBrains Mono" font-size="8">T${minT}→T${maxT}</text>
+        </svg>`;
+      }
+
+      function updateResearchLab() {
+        if (!state) return;
+        const res = state.research || {};
+        const pot = res.potential0 ?? 0;
+        const phiMini = document.getElementById('phi-mini');
+        if (phiMini) {
+          phiMini.textContent = `${pot >= 0 ? '+' : ''}${pot.toFixed(2)}`;
+          phiMini.style.color = pot > 0.02 ? 'var(--blue)' : pot < -0.02 ? 'var(--red)' : 'var(--muted)';
+        }
+        if (!researchDrawer.classList.contains('open')) return;
+
+        if (activeLabTab === 'live') {
+          const dp = state.doctrine_params || {};
+          const pTel = (res.policy_telemetry || []).filter(Boolean);
+          let policyHtml = '<div style="font-family:var(--mono);font-size:10px;color:var(--dim)">Step a trained RL checkpoint (e.g. Doctrine-FiLM PPO) to inspect live Critic Value V(s), Entropy H(π), &amp; Top-3 action probabilities.</div>';
+          if (pTel.length > 0) {
+            policyHtml = pTel.map((pt) => {
+              const sideCol = pt.player === 0 ? 'var(--blue)' : 'var(--red)';
+              const sideTxt = pt.player === 0 ? 'BLUE' : 'RED';
+              const bars = (pt.top_actions || []).map((a) => {
+                const lbl = a.kind === 'hold' ? 'HOLD / SQ' : `${a.kind === 'attack' ? 'ATK' : 'MOV'} (${a.r},${a.c})`;
+                return `<div class="prob-row"><span>${lbl}</span><div class="prob-track"><div class="prob-fill" style="width:${Math.round(a.prob * 100)}%;background:${sideCol}"></div></div><span style="text-align:right">${Math.round(a.prob * 100)}%</span></div>`;
+              }).join('');
+              return `<div style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed var(--border)">
+                <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;margin-bottom:4px">
+                  <strong style="color:${sideCol}">${sideTxt} · ${pt.unit || ''} (T${pt.turn})</strong>
+                  <span>V(s)=<strong>${pt.value >= 0 ? '+' : ''}${pt.value}</strong> · H(π)=<strong>${pt.entropy}</strong></span>
+                </div>${bars}</div>`;
+            }).join('');
+          }
+
+          labBody.innerHTML =
+            `<div class="lab-card">
+              <div class="lab-card-h"><span>Operational Trajectory</span><span>Φ = ${pot >= 0 ? '+' : ''}${pot.toFixed(3)}</span></div>
+              ${renderTrajectorySVG(res.series)}
+              <div class="kpi-grid" style="margin-top:6px">
+                <div class="kpi-box"><div class="kpi-lbl">Score (Blue vs Red)</div><div class="kpi-val"><span style="color:var(--blue)">${(res.score0 ?? 0).toFixed(3)}</span> vs <span style="color:var(--red)">${(res.score1 ?? 0).toFixed(3)}</span></div></div>
+                <div class="kpi-box"><div class="kpi-lbl">Decisions / Friction</div><div class="kpi-val">${res.n_decisions ?? 0} steps · ${res.friction_events ?? 0} stalls</div></div>
+                <div class="kpi-box"><div class="kpi-lbl">Fog Visibility %</div><div class="kpi-val"><span style="color:var(--blue)">${Math.round((res.vis_pct0 ?? 0) * 100)}%</span> · <span style="color:var(--red)">${Math.round((res.vis_pct1 ?? 0) * 100)}%</span></div></div>
+                <div class="kpi-box"><div class="kpi-lbl">Board Geometry</div><div class="kpi-val">${state.board_shape} (${state.obstacle_kind})</div></div>
+              </div>
+            </div>
+            <div class="lab-card">
+              <div class="lab-card-h"><span>Neural Policy Inspector</span><span>HexPolicyNet</span></div>
+              ${policyHtml}
+            </div>
+            <div class="lab-card">
+              <div class="lab-card-h"><span>Clausewitzian Doctrine Vector</span><span>${state.theater}</span></div>
+              <div class="param-grid">
+                <div class="param-row"><span>Cover Def</span><strong>×${dp.cover_defense ?? '—'}</strong></div>
+                <div class="param-row"><span>Ridge Def</span><strong>×${dp.ridge_defense ?? '—'}</strong></div>
+                <div class="param-row"><span>Square vs CAV</span><strong>×${dp.square_vs_cavalry_def ?? '—'}</strong></div>
+                <div class="param-row"><span>Square vs ART</span><strong>×${dp.square_vs_artillery_vuln ?? '—'}</strong></div>
+                <div class="param-row"><span>Flank Mult</span><strong>×${dp.flank_attack_mult ?? '—'}</strong></div>
+                <div class="param-row"><span>Pursuit Mult</span><strong>×${dp.pursuit_shaken_mult ?? '—'}</strong></div>
+                <div class="param-row"><span>Base Friction</span><strong>${Math.round((dp.friction_prob ?? 0) * 100)}%</strong></div>
+                <div class="param-row"><span>Morale Shock</span><strong>×${dp.morale_shock_mult ?? '—'}</strong></div>
+                <div class="param-row"><span>Culmination</span><strong>${dp.culmination_dist ?? '—'} hex</strong></div>
+                <div class="param-row"><span>Supply Range</span><strong>${dp.supply_range ?? '—'} hex</strong></div>
+                <div class="param-row"><span>OOS Attrition</span><strong>${dp.out_of_supply_attrition ?? '—'} HP/t</strong></div>
+                <div class="param-row"><span>OOS Attack</span><strong>×${dp.out_of_supply_attack_mult ?? '—'}</strong></div>
+              </div>
+            </div>`;
+        } else if (activeLabTab === 'staff') {
+          const hist = (res.staff_history || []).slice().reverse();
+          const listHtml = hist.length
+            ? hist.map((ev) => {
+                const col = ev.player === 0 ? 'var(--blue)' : 'var(--red)';
+                const side = ev.player === 0 ? 'BLUE' : 'RED';
+                return `<div class="lab-card">
+                  <div class="lab-card-h"><span style="color:${col}">${side} STAFF · TURN ${ev.turn}</span><span>${ev.model || 'LLM'}</span></div>
+                  <div class="staff-badges">
+                    <span class="sbadge">${ev.posture}</span>
+                    <span class="sbadge">${ev.sector}</span>
+                    <span class="sbadge">${ev.priority}</span>
+                    ${ev.vision ? '<span class="sbadge vis">VISION MAP</span>' : '<span class="sbadge">TEXT-ONLY</span>'}
+                  </div>
+                  ${ev.think ? `<div class="staff-quote">"${ev.think}"</div>` : ''}
+                </div>`;
+              }).join('')
+            : `<div class="lab-card"><div style="font-size:11px;color:var(--muted);line-height:1.45">No LLM/VLM General Staff directives recorded yet in this match.<br/><br/>Click <strong>⚔ Battle</strong> and select <em>Human vs. Qwen3-4B</em>, <em>Human vs. Vision VLM</em>, or <em>AI Duel: Qwen3 vs VLM</em> to watch live hierarchical Staff reasoning shape the PPO Corps logits!</div></div>`;
+          labBody.innerHTML =
+            `<div class="lab-card">
+              <div class="lab-card-h"><span>Hierarchical Architecture</span><span>LLM/VLM → PPO</span></div>
+              <div style="font-size:10.5px;color:var(--muted);line-height:1.42">Strategic General Staff (Qwen3-4B GRPO or Qwen3.5-4B Vision) issues structured JSON directives each turn (<code>posture</code>, <code>sector</code>, <code>priority</code>) that bias the Doctrine-FiLM PPO Corps pointer logits.</div>
+            </div>` + listHtml;
+        } else {
+          renderBenchmarksTab();
+        }
+      }
+
+      function renderBenchmarksTab() {
+        if (!researchCache) {
+          labBody.innerHTML = '<div class="lab-card" style="font-family:var(--mono);font-size:10px;color:var(--muted)">Loading experimental benchmarks from results/…</div>';
+          fetch('/api/research').then((r) => r.json()).then((d) => { researchCache = d; renderBenchmarksTab(); }).catch(() => {
+            labBody.innerHTML = '<div class="lab-card" style="font-family:var(--mono);font-size:10px;color:var(--red)">Could not load /api/research.</div>';
+          });
+          return;
+        }
+        const blocks = [];
+        if (researchCache.neural_cl && researchCache.neural_cl.methods.length) {
+          const rows = researchCache.neural_cl.methods.map((m) => `<tr>
+            <td><strong>${m.label}</strong><div class="bench-bar-track"><div class="bench-bar-fill" style="width:${Math.round(m.final_wr * 100)}%"></div></div></td>
+            <td><strong>${(m.final_wr * 100).toFixed(1)}%</strong></td>
+            <td>${(m.forgetting * 100).toFixed(1)}%</td>
+            <td>${m.bwt >= 0 ? '+' : ''}${(m.bwt * 100).toFixed(1)}%</td>
+          </tr>`).join('');
+          blocks.push(`<div class="lab-card"><div class="lab-card-h"><span>1. Neural Continual RL (4 Theaters)</span><span>PPO</span></div>
+            <table class="bench-tbl"><thead><tr><th>Method</th><th>Final WR</th><th>Forget</th><th>BWT</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+        }
+        for (const [key, title] of [['llm_4b', '2. Open-Weight Qwen3-4B MLX LoRA-GRPO'], ['llm_1_7b', '3. Qwen3-1.7B MLX LoRA-GRPO']]) {
+          const list = researchCache[key] || [];
+          if (!list.length) continue;
+          const rows = list.map((m) => `<tr>
+            <td><strong>${m.method}</strong><div class="bench-bar-track"><div class="bench-bar-fill" style="width:${Math.round(m.final_wr * 100)}%;background:var(--blue)"></div></div></td>
+            <td><strong>${(m.final_wr * 100).toFixed(1)}%</strong></td>
+            <td>${(m.forgetting * 100).toFixed(1)}%</td>
+            <td>${m.bwt >= 0 ? '+' : ''}${(m.bwt * 100).toFixed(1)}%</td>
+          </tr>`).join('');
+          blocks.push(`<div class="lab-card"><div class="lab-card-h"><span>${title}</span><span>MLX</span></div>
+            <table class="bench-tbl"><thead><tr><th>GRPO Method</th><th>Final WR</th><th>Forget</th><th>BWT</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+        }
+        if (researchCache.vision_ablation) {
+          const va = researchCache.vision_ablation;
+          const sRows = (va.per_site || []).map((s) => `<tr>
+            <td>${s.site}</td>
+            <td>${Math.round(s.text_wr * 100)}%</td>
+            <td><strong style="color:${s.vision_wr >= s.text_wr ? 'var(--emerald)' : 'var(--red)'}">${Math.round(s.vision_wr * 100)}%</strong></td>
+          </tr>`).join('');
+          blocks.push(`<div class="lab-card"><div class="lab-card-h"><span>4. Vision vs Text Ablation (${va.n_sites} Sites)</span><span>Qwen3.5-4B</span></div>
+            <div class="kpi-grid" style="margin-bottom:6px">
+              <div class="kpi-box"><div class="kpi-lbl">Text-Only WR</div><div class="kpi-val">${(va.text_wr * 100).toFixed(1)}%</div></div>
+              <div class="kpi-box"><div class="kpi-lbl">Vision+Text WR</div><div class="kpi-val" style="color:var(--emerald)">${(va.vision_wr * 100).toFixed(1)}% (${va.delta_wr >= 0 ? '+' : ''}${(va.delta_wr * 100).toFixed(1)}%)</div></div>
+            </div>
+            <table class="bench-tbl"><thead><tr><th>Battle Site</th><th>Text</th><th>Vision</th></tr></thead><tbody>${sRows}</tbody></table></div>`);
+        }
+        if (researchCache.multishape) {
+          const ms = researchCache.multishape;
+          blocks.push(`<div class="lab-card"><div class="lab-card-h"><span>5. 10-Site Spatial Generalization</span><span>PPO</span></div>
+            <div class="kpi-grid">
+              <div class="kpi-box"><div class="kpi-lbl">Single-Site Mean WR</div><div class="kpi-val">${(ms.single_mean * 100).toFixed(1)}%</div></div>
+              <div class="kpi-box"><div class="kpi-lbl">Multi-Shape Mean WR</div><div class="kpi-val">${(ms.multi_mean * 100).toFixed(1)}%</div></div>
+            </div></div>`);
+        }
+        labBody.innerHTML = blocks.join('') || '<div class="lab-card" style="font-size:11px;color:var(--muted)">No benchmark JSONs found in results/.</div>';
       }
 
       function updateHUD() {
@@ -1531,7 +1981,8 @@
         // Floating General Staff Directive Toast (for Qwen3 / Qwen3.5 LLM/VLM)
         const staffToast = document.getElementById('staff-toast');
         const staffOrders = (state.latest_staff || []).filter(Boolean);
-        if (staffOrders.length > 0 && !logDrawer.classList.contains('open')) {
+        const anyRightDrawer = logDrawer.classList.contains('open') || researchDrawer.classList.contains('open');
+        if (staffOrders.length > 0 && !anyRightDrawer) {
           const latest = staffOrders.sort((a, b) => (b.turn || 0) - (a.turn || 0))[0];
           staffToast.style.display = 'block';
           document.getElementById('staff-model-lbl').textContent = latest.model || '';
@@ -1573,7 +2024,9 @@
           if (txt) items.push(`<div class="log-item ${cls}">${txt}</div>`);
         }
         logBox.innerHTML = items.join('') || '<div class="log-item">Forces deployed.</div>';
+        updateResearchLab();
         updateHoverHUD();
+        requestRender();
       }
 
       function scheduleAI() {
@@ -1696,11 +2149,12 @@
         startMatch();
       }
 
-      // Mouse Wheel Zoom & Drag Pan + Hex Click
+      // Mouse Wheel Zoom & Drag Pan + Hex Click + Cursor-Tracking Tooltips
       canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.1 : 0.91;
         camZoom = Math.max(0.75, Math.min(2.2, camZoom * factor));
+        requestRender();
       }, { passive: false });
 
       canvas.addEventListener('mousedown', (e) => {
@@ -1709,24 +2163,55 @@
         dragMoved = false;
         dragStartX = e.clientX; dragStartY = e.clientY;
         panStartX = camPanX; panStartY = camPanY;
+        hexTooltip.style.display = 'none';
       });
 
       window.addEventListener('mousemove', (e) => {
+        lastMouseX = e.clientX; lastMouseY = e.clientY;
         if (dragging) {
           const dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
           if (Math.hypot(dx, dy) > 5) dragMoved = true;
           if (dragMoved) {
             camPanX = panStartX + dx;
             camPanY = panStartY + dy;
+            requestRender();
           }
+          return;
+        }
+        if (uiTooltip.style.display === 'block') {
+          positionTooltip(uiTooltip, e.clientX, e.clientY, 14);
         }
         if (!state) return;
+        if (e.target !== canvas) {
+          if (hoverHex !== -1) { hoverHex = -1; updateHoverHUD(); requestRender(); }
+          return;
+        }
         const rect = canvas.getBoundingClientRect();
         const h = pixelToHex(e.clientX - rect.left, e.clientY - rect.top);
-        if (h !== hoverHex) { hoverHex = h; updateHoverHUD(); }
+        if (h !== hoverHex) {
+          hoverHex = h;
+          updateHoverHUD();
+          requestRender();
+        } else if (hexTooltip.style.display === 'block') {
+          positionTooltip(hexTooltip, e.clientX, e.clientY, 18);
+        }
       });
 
       window.addEventListener('mouseup', () => { dragging = false; });
+      window.addEventListener('resize', () => { terrainCacheKey = ''; requestRender(); });
+
+      // Instant HUD micro-tooltips via data-tip attribute
+      document.addEventListener('mouseover', (e) => {
+        const el = e.target.closest ? e.target.closest('[data-tip]') : null;
+        if (!el) return;
+        uiTooltip.textContent = el.getAttribute('data-tip');
+        uiTooltip.style.display = 'block';
+        positionTooltip(uiTooltip, e.clientX, e.clientY, 14);
+      });
+      document.addEventListener('mouseout', (e) => {
+        const el = e.target.closest ? e.target.closest('[data-tip]') : null;
+        if (el) uiTooltip.style.display = 'none';
+      });
 
       canvas.addEventListener('click', (e) => {
         if (dragMoved || !state || !state.awaiting_human || busy) return;
@@ -1743,7 +2228,22 @@
       });
       document.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-        if (e.key === 'Escape') setupModal.classList.remove('open');
+        if (e.key === 'Escape') {
+          setupModal.classList.remove('open');
+          researchDrawer.classList.remove('open');
+          logDrawer.classList.remove('open');
+        }
+        if (e.key === 'r' || e.key === 'R') {
+          logDrawer.classList.remove('open');
+          researchDrawer.classList.toggle('open');
+          document.getElementById('btn-toggle-lab').classList.toggle('active', researchDrawer.classList.contains('open'));
+          updateHUD();
+        }
+        if (e.key === 'l' || e.key === 'L') {
+          researchDrawer.classList.remove('open');
+          logDrawer.classList.toggle('open');
+          updateHUD();
+        }
         if ((e.code === 'Space' || e.key === 'h' || e.key === 'H') && state && state.awaiting_human) {
           e.preventDefault();
           submitHumanAction(state.hold_action);
@@ -1772,6 +2272,7 @@
         theme = theme === 'parchment' ? 'dark' : 'parchment';
         document.documentElement.setAttribute('data-theme', theme);
         e.target.textContent = theme === 'parchment' ? 'Dark' : '1824 Map';
+        requestRender();
       });
       document.getElementById('btn-sfx').addEventListener('click', (e) => {
         sfxEnabled = !sfxEnabled;
@@ -1779,11 +2280,14 @@
       });
       document.getElementById('btn-reset-cam').addEventListener('click', () => {
         camZoom = 1.0; camPanX = 0; camPanY = 0;
+        requestRender();
       });
       document.getElementById('btn-open-setup').addEventListener('click', () => setupModal.classList.add('open'));
       document.getElementById('btn-close-setup').addEventListener('click', () => setupModal.classList.remove('open'));
       setupModal.addEventListener('click', (e) => { if (e.target === setupModal) setupModal.classList.remove('open'); });
       document.getElementById('btn-toggle-log').addEventListener('click', () => {
+        researchDrawer.classList.remove('open');
+        document.getElementById('btn-toggle-lab').classList.remove('active');
         logDrawer.classList.toggle('open');
         updateHUD();
       });
@@ -1791,6 +2295,24 @@
         logDrawer.classList.remove('open');
         updateHUD();
       });
+      document.getElementById('btn-toggle-lab').addEventListener('click', () => {
+        logDrawer.classList.remove('open');
+        researchDrawer.classList.toggle('open');
+        document.getElementById('btn-toggle-lab').classList.toggle('active', researchDrawer.classList.contains('open'));
+        updateHUD();
+      });
+      document.getElementById('btn-close-lab').addEventListener('click', () => {
+        researchDrawer.classList.remove('open');
+        document.getElementById('btn-toggle-lab').classList.remove('active');
+        updateHUD();
+      });
+      document.querySelectorAll('#lab-tabs .lab-tab').forEach((tab) =>
+        tab.addEventListener('click', () => {
+          activeLabTab = tab.dataset.tab;
+          document.querySelectorAll('#lab-tabs .lab-tab').forEach((t) => t.classList.toggle('active', t === tab));
+          updateResearchLab();
+        })
+      );
 
       document.getElementById('btn-start').addEventListener('click', startMatch);
       document.getElementById('btn-rematch').addEventListener('click', startMatch);
@@ -1815,14 +2337,16 @@
       document.getElementById('btn-supply').addEventListener('click', (e) => {
         showSupply = !showSupply;
         e.target.classList.toggle('active', showSupply);
-        e.target.textContent = `Supply: ${showSupply ? 'ON' : 'OFF'}`;
+        requestRender();
       });
       document.getElementById('btn-grid-idx').addEventListener('click', (e) => {
         showCoords = !showCoords;
         e.target.classList.toggle('active', showCoords);
+        requestRender();
       });
 
-      requestAnimationFrame(animLoop);
+      // Preload research benchmark summary in background
+      fetch('/api/research').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) researchCache = d; }).catch(() => {});
 
       fetch('/api/meta')
         .then((r) => {

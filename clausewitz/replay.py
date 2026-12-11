@@ -40,19 +40,51 @@ class PolicyAgent:
         ).to(self.device)
         self.model.load_state_dict(ckpt["state_dict"])
         self.model.eval()
+        self.last_telemetry: dict | None = None
 
     @torch.no_grad()
     def act(self, env: WargameEnv) -> int:
         side = env.current_player
         obs = encode_observation(env, player=side)
-        act_c, _, _ = self.model.act(
+        logits, value, _ = self.model.forward(
             torch.from_numpy(obs.grid).unsqueeze(0).to(self.device),
             torch.from_numpy(obs.globals).unsqueeze(0).to(self.device),
             torch.from_numpy(obs.action_mask).unsqueeze(0).to(self.device),
             torch.from_numpy(obs.doctrine).unsqueeze(0).to(self.device),
-            deterministic=self.deterministic,
         )
-        return from_canonical_action(int(act_c.item()), side)
+        dist = torch.distributions.Categorical(logits=logits)
+        act_c = logits.argmax(dim=-1) if self.deterministic else dist.sample()
+        act_world = from_canonical_action(int(act_c.item()), side)
+
+        probs = dist.probs.squeeze(0)
+        k = min(3, int(obs.action_mask.sum()))
+        top_p, top_i = torch.topk(probs, k=max(1, k))
+        top_actions = []
+        for p_val, idx_c in zip(top_p.tolist(), top_i.tolist()):
+            if p_val < 0.005:
+                continue
+            w_act = from_canonical_action(int(idx_c), side)
+            if w_act == 144:
+                kind = "hold"
+                r, c = -1, -1
+            else:
+                occ = env.unit_at(w_act)
+                kind = "attack" if (occ is not None and occ.owner != side) else "move"
+                r, c = divmod(w_act, 12)
+            top_actions.append({"action": w_act, "kind": kind, "r": r, "c": c, "prob": round(float(p_val), 3)})
+
+        active = env.active_unit()
+        self.last_telemetry = {
+            "method": self.method,
+            "player": int(side),
+            "turn": int(env.turn),
+            "unit": f"{UNIT_CODES[active.utype]}#{active.uid}" if active is not None else None,
+            "value": round(float(value.item()), 3),
+            "entropy": round(float(dist.entropy().item()), 3),
+            "chosen": act_world,
+            "top_actions": top_actions,
+        }
+        return act_world
 
 
 def record_match(

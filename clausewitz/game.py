@@ -30,7 +30,7 @@ from clausewitz.doctrine import (
     get_doctrine,
 )
 from clausewitz.hexgrid import COLS, DISTANCE, N_HEX, NEIGHBORS, ROWS, rotate_180, to_index
-from clausewitz.maps import MapLayout, generate_map
+from clausewitz.maps import DEFAULT_BOARD_SHAPE, MapLayout, generate_map
 
 HOLD = N_HEX
 N_ACTIONS = N_HEX + 1
@@ -73,20 +73,29 @@ class WargameEnv:
         doctrine: str | DoctrineConfig = "schwerpunkt",
         seed: int | None = None,
         record_history: bool = False,
+        board_shape: str = DEFAULT_BOARD_SHAPE,
     ) -> None:
         self.doctrine = get_doctrine(doctrine)
+        self.board_shape = board_shape
         self.rng = np.random.default_rng(seed)
         self.record_history = record_history
         self.reset()
 
     # ------------------------------------------------------------------ setup
-    def reset(self, seed: int | None = None, doctrine: str | DoctrineConfig | None = None) -> "WargameEnv":
+    def reset(
+        self,
+        seed: int | None = None,
+        doctrine: str | DoctrineConfig | None = None,
+        board_shape: str | None = None,
+    ) -> "WargameEnv":
         if doctrine is not None:
             self.doctrine = get_doctrine(doctrine)
+        if board_shape is not None:
+            self.board_shape = board_shape
         if seed is not None:
             self.rng = np.random.default_rng(seed)
         cfg = self.doctrine
-        self.layout: MapLayout = generate_map(cfg, self.rng)
+        self.layout: MapLayout = generate_map(cfg, self.rng, board_shape=self.board_shape)
         self.terrain = self.layout.terrain.copy()
 
         types = [UnitType(t) for t in UnitType for _ in range(cfg.roster[t])]
@@ -186,6 +195,7 @@ class WargameEnv:
                 v = self.vision_range(o)
                 ranges.append(v)
                 vis_map |= DISTANCE[o.pos] <= v
+            vis_map &= self.terrain != Terrain.VOID
             for e in self.alive_units(1 - player):
                 for o, v in zip(observers, ranges):
                     d = DISTANCE[o.pos, e.pos]
@@ -263,6 +273,8 @@ class WargameEnv:
             if h != u.pos and not is_vedette and zoc[h]:
                 continue  # enemy zone of control pins heavy formations
             for n in NEIGHBORS[h]:
+                if self.terrain[n] == Terrain.VOID:
+                    continue
                 oid = self.occ[n]
                 if oid >= 0 and self.units[oid].owner != u.owner:
                     continue
@@ -589,6 +601,8 @@ class WargameEnv:
             if dist[h] >= limit or (dist[h] > 0 and zoc[h]):
                 continue
             for n in NEIGHBORS[h]:
+                if self.terrain[n] == Terrain.VOID:
+                    continue
                 if dist[n] < 0 and not enemy_occ[n]:
                     dist[n] = dist[h] + 1
                     queue.append(n)

@@ -25,6 +25,7 @@ Continual Reinforcement Learning in a **12×12 Digital *Kriegsspiel* Hex Wargame
   2. **`kleinkrieg`** *(Villages & Squares)* — Dense woods & villages where defense is the stronger form; Line Infantry + Tirailleurs dominate.
   3. **`nebel_vedettes`** *(1806 Deep Fog)* — Restricted base vision & high morale shock; Hussar screens + spotted Artillery + flank pursuit.
   4. **`kulminationspunkt`** *(1812 Winter Logistics)* — High courier Friction (`18%`), short Magazine reach (`4` hexes), severe winter attrition.
+- **10 Point-Symmetric Historical Battle Sites (Spatial Generalization):** `austerlitz` (12×12 Plateau), `somosierra` (12×6 Gorge), `waterloo` (8×12 Ridge Front), `borodino` (10×10 Redoubt), `aspern_essling` (Danube Twin Bridges), `berezina` (Central Ice Causeway), `friedland` (Alle Hourglass), `leipzig` (Nations Octagon), `jena_auerstedt` (Twin Valleys Escarpment), and `wagram` (Marchfeld Oblique), plus `--board-shape random` domain randomization.
 
 ### Continual RL Suite (`clausewitz/rl/`, `clausewitz/cl/`)
 - **`HexPolicyNet`:** Residual Spatial Hex-CNN + 2-layer Pre-LN Transformer over 144 hex tokens + masked pointer policy head (`145` actions) + optional **FiLM Campaign Briefing Conditioning** + built-in **Dormant Neuron Ratio (`ReDo`)** and **Effective Rank** plasticity probes.
@@ -89,6 +90,22 @@ Run a single sequential 4-campaign Continual RL experiment or the full 5-method 
   --rollout-steps 2048 \
   --num-envs 32 \
   --eval-games 20
+```
+
+Post-train an open-weight **Qwen3** General Staff (*Auftragstaktik*) with Apple Silicon **MLX + LoRA + GRPO + Continual Learning** across all 4 campaigns and 10 historical battle sites, then play against it live in the Arena:
+
+```bash
+uv pip install --python .venv/bin/python -e ".[dev,llm]"
+.venv/bin/python -m clausewitz.llm.grpo_cl \
+  --model mlx-community/Qwen3-1.7B-4bit \
+  --method kl_anchored_grpo \
+  --steps-per-theater 12 \
+  --group-size 4 \
+  --board-shape random
+
+.venv/bin/python -m clausewitz.server --port 8767 \
+  --llm-model mlx-community/Qwen3-1.7B-4bit \
+  --llm-adapter results/llm/adapters/Qwen3-1.7B-4bit_kl_anchored_grpo_seed42
 ```
 
 © 2026 Tyler Malka.

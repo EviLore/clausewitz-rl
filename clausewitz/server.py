@@ -26,6 +26,7 @@ from clausewitz.benchmark import METHOD_LABELS
 from clausewitz.doctrine import THEATER_ORDER, UNIT_CODES, UnitType, get_doctrine
 from clausewitz.game import HOLD, N_ACTIONS, WargameEnv
 from clausewitz.hexgrid import DISTANCE
+from clausewitz.maps import BOARD_SHAPE_ORDER, BOARD_SHAPES, DEFAULT_BOARD_SHAPE
 from clausewitz.opponents import RandomBot, TacticalBot
 from clausewitz.replay import PolicyAgent
 
@@ -41,17 +42,58 @@ class AgentSpec:
 
 
 class AgentRegistry:
-    """Registry of playable commanders (Human, bots, trained RL checkpoints, and future LLMs)."""
+    """Registry of playable commanders (Human, bots, trained RL checkpoints, and MLX LLMs)."""
 
-    def __init__(self, checkpoints_dir: Path = Path("results/checkpoints")) -> None:
+    def __init__(
+        self,
+        checkpoints_dir: Path = Path("results/checkpoints"),
+        llm_adapters_dir: Path = Path("results/llm/adapters"),
+    ) -> None:
         self.checkpoints_dir = checkpoints_dir
+        self.llm_adapters_dir = llm_adapters_dir
         self._custom: dict[str, AgentSpec] = {}
         self._ckpt_cache: dict[tuple[Path, bool], PolicyAgent] = {}
+        self._llm_cache: dict[tuple[str, str | None], object] = {}
         self._lock = threading.Lock()
 
     def register(self, spec: AgentSpec) -> None:
         """Register an external commander (e.g., an MLX Qwen3/Qwen3.5 RL agent)."""
         self._custom[spec.agent_id] = spec
+
+    def register_mlx_staff(
+        self,
+        model_id: str,
+        adapter_path: Path | None = None,
+        corps_checkpoint: Path | None = None,
+        label: str | None = None,
+    ) -> None:
+        """Register an MLX open-weight General Staff commander (lazy-loaded on first match)."""
+        from clausewitz.llm.commander import HierarchicalStaffAgent, MLXStaffBackend
+
+        tag = Path(adapter_path).name if adapter_path else Path(model_id).name
+        agent_id = f"llm:{tag}"
+        disp = label or (f"LLM Staff: {Path(model_id).name}" + (f" ({adapter_path.name})" if adapter_path else ""))
+        ckpt = corps_checkpoint
+        if ckpt is None:
+            default_ckpt = self.checkpoints_dir / "doctrine_conditioned_ppo_seed42.pt"
+            if default_ckpt.exists():
+                ckpt = default_ckpt
+
+        def _factory(seed: int, det: bool) -> object:
+            key = (model_id, str(adapter_path) if adapter_path else None)
+            with self._lock:
+                backend = self._llm_cache.get(key)
+                if backend is None:
+                    backend = MLXStaffBackend(model_id=model_id, adapter_path=adapter_path)
+                    self._llm_cache[key] = backend
+            return HierarchicalStaffAgent(
+                backend=backend,
+                corps_checkpoint=ckpt,
+                deterministic_corps=det,
+                seed=seed,
+            )
+
+        self.register(AgentSpec(agent_id=agent_id, label=disp, kind="llm", factory=_factory))
 
     def _load_checkpoint(self, path: Path, deterministic: bool) -> PolicyAgent:
         key = (path.resolve(), bool(deterministic))
@@ -147,7 +189,16 @@ class ArenaManager:
             {"id": s.agent_id, "label": s.label, "kind": s.kind}
             for s in self.registry.all_specs()
         ]
-        return {"theaters": theaters, "agents": agents}
+        board_shapes = [
+            {
+                "key": BOARD_SHAPES[k].key,
+                "name": BOARD_SHAPES[k].name,
+                "description": BOARD_SHAPES[k].description,
+                "obstacle_kind": BOARD_SHAPES[k].obstacle_kind,
+            }
+            for k in BOARD_SHAPE_ORDER
+        ]
+        return {"theaters": theaters, "board_shapes": board_shapes, "agents": agents}
 
     def create_game(
         self,
@@ -156,14 +207,17 @@ class ArenaManager:
         p1_agent: str = "tactical",
         seed: int | None = None,
         deterministic: bool = False,
+        board_shape: str = DEFAULT_BOARD_SHAPE,
     ) -> dict:
         if theater not in THEATER_ORDER:
             raise ValueError(f"Unknown theater {theater!r}; expected one of {THEATER_ORDER}")
+        if board_shape != "random" and board_shape not in BOARD_SHAPES:
+            raise ValueError(f"Unknown board_shape {board_shape!r}; expected one of {BOARD_SHAPE_ORDER}")
         spec0 = self.registry.get(p0_agent)
         spec1 = self.registry.get(p1_agent)
         match_seed = int(seed) if seed is not None else int(np.random.default_rng().integers(1, 100000))
 
-        env = WargameEnv(doctrine=theater, seed=match_seed, record_history=True)
+        env = WargameEnv(doctrine=theater, seed=match_seed, record_history=True, board_shape=board_shape)
         a0 = spec0.factory(match_seed + 101, deterministic)
         a1 = spec1.factory(match_seed + 202, deterministic)
 
@@ -261,12 +315,16 @@ class ArenaManager:
                     "spotted": bool(spotted),
                 })
 
+        shape_spec = BOARD_SHAPES.get(env.layout.board_shape, BOARD_SHAPES[DEFAULT_BOARD_SHAPE])
         awaiting_human = (not env.done) and (match.agents[env.current_player] is None)
         return {
             "game_id": match.game_id,
             "theater": env.doctrine.key,
             "name": env.doctrine.name,
             "description": env.doctrine.description,
+            "board_shape": shape_spec.key,
+            "board_shape_name": shape_spec.name,
+            "obstacle_kind": shape_spec.obstacle_kind,
             "friction_prob": env.doctrine.friction_prob,
             "culmination_dist": env.doctrine.culmination_dist,
             "max_turns": env.doctrine.max_turns,
@@ -379,6 +437,7 @@ def make_handler(docs_dir: Path, manager: ArenaManager) -> type[SimpleHTTPReques
                         p1_agent=str(body.get("p1_agent", "tactical")),
                         seed=body.get("seed"),
                         deterministic=bool(body.get("deterministic", False)),
+                        board_shape=str(body.get("board_shape", DEFAULT_BOARD_SHAPE)),
                     )
                     self._send_json(res, HTTPStatus.CREATED)
                     return
@@ -415,16 +474,21 @@ def serve(
     port: int = 8767,
     docs_dir: Path = Path("docs"),
     checkpoints_dir: Path = Path("results/checkpoints"),
+    llm_model: str | None = None,
+    llm_adapter: Path | None = None,
 ) -> None:
     registry = AgentRegistry(checkpoints_dir=checkpoints_dir)
+    if llm_model:
+        registry.register_mlx_staff(model_id=llm_model, adapter_path=llm_adapter)
     manager = ArenaManager(registry=registry)
     handler = make_handler(docs_dir=docs_dir, manager=manager)
     httpd = ThreadingHTTPServer((host, port), handler)
     meta = manager.list_meta()
     n_ckpts = sum(1 for a in meta["agents"] if a["kind"] == "checkpoint")
+    n_llms = sum(1 for a in meta["agents"] if a["kind"] == "llm")
     print(f"clausewitz-rl Digital Kriegsspiel Arena running at http://{host}:{port}/arena.html")
     print(f"Replay Viewer: http://{host}:{port}/")
-    print(f"Discovered {n_ckpts} trained RL checkpoint(s) in {checkpoints_dir}")
+    print(f"Discovered {n_ckpts} RL checkpoint(s) and {n_llms} MLX LLM Staff commander(s)")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
@@ -439,8 +503,17 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8767)
     parser.add_argument("--docs-dir", type=Path, default=Path("docs"))
     parser.add_argument("--checkpoints-dir", type=Path, default=Path("results/checkpoints"))
+    parser.add_argument("--llm-model", default=None, help="Optional MLX model ID (e.g. mlx-community/Qwen3-1.7B-4bit)")
+    parser.add_argument("--llm-adapter", type=Path, default=None, help="Optional LoRA adapter directory for --llm-model")
     args = parser.parse_args()
-    serve(host=args.host, port=args.port, docs_dir=args.docs_dir, checkpoints_dir=args.checkpoints_dir)
+    serve(
+        host=args.host,
+        port=args.port,
+        docs_dir=args.docs_dir,
+        checkpoints_dir=args.checkpoints_dir,
+        llm_model=args.llm_model,
+        llm_adapter=args.llm_adapter,
+    )
 
 
 if __name__ == "__main__":

@@ -18,6 +18,7 @@ from clausewitz.cl.methods import (
 )
 from clausewitz.cl.metrics import compute_cl_metrics
 from clausewitz.doctrine import THEATER_ORDER
+from clausewitz.maps import BOARD_SHAPE_ORDER, DEFAULT_BOARD_SHAPE
 from clausewitz.rl.models import HexPolicyNet
 from clausewitz.rl.ppo import PPOConfig, collect_rollout, evaluate_on_theater, ppo_update
 
@@ -46,6 +47,7 @@ def run_continual_experiment(
     seed: int = 42,
     device_str: str = "auto",
     opponent: str = "tactical",
+    board_shape: str = DEFAULT_BOARD_SHAPE,
     output_dir: Path = Path("results"),
 ) -> dict:
     """Train sequentially across all 4 theaters and log the 4x4 continual learning matrix."""
@@ -85,7 +87,9 @@ def run_continual_experiment(
     print(f"\n=== clausewitz-rl | method={method} | device={device} | num_envs={num_envs} | seed={seed} ===")
     untrained = np.zeros(T, dtype=np.float64)
     for j, th in enumerate(theaters):
-        ev = evaluate_on_theater(model, th, n_games=eval_games, device=device, seed=seed + 900 + j, opponent_kind=opponent)
+        ev = evaluate_on_theater(
+            model, th, n_games=eval_games, device=device, seed=seed + 900 + j, opponent_kind=opponent, board_shape=board_shape
+        )
         untrained[j] = ev["win_rate"]
     print(f"Untrained win rates: {dict(zip(theaters, [round(float(x), 3) for x in untrained]))}")
 
@@ -116,6 +120,7 @@ def run_continual_experiment(
                 rng=rng,
                 opponent_kind=opponent,
                 num_envs=ppo_cfg.num_envs,
+                board_shape=board_shape,
             )
             stats = ppo_update(
                 model=model,
@@ -165,6 +170,7 @@ def run_continual_experiment(
                 device=device,
                 seed=seed + 1000 * (stage_idx + 1) + j,
                 opponent_kind=opponent,
+                board_shape=board_shape,
             )
             win_matrix[stage_idx, j] = ev["win_rate"]
             row_res[eval_th] = ev["win_rate"]
@@ -231,6 +237,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", default="auto")
     parser.add_argument("--opponent", choices=["tactical", "random"], default="tactical")
+    parser.add_argument("--board-shape", choices=[*BOARD_SHAPE_ORDER, "random"], default=DEFAULT_BOARD_SHAPE)
     parser.add_argument("--output-dir", type=Path, default=Path("results"))
     args = parser.parse_args()
 
@@ -248,6 +255,7 @@ def main() -> None:
         seed=args.seed,
         device_str=args.device,
         opponent=args.opponent,
+        board_shape=args.board_shape,
         output_dir=args.output_dir,
     )
 

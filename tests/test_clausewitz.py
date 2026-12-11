@@ -430,3 +430,90 @@ def test_arena_manager_human_vs_ai_and_ai_vs_ai(tmp_path):
     st_ai = manager.step_ai(ai_gid, steps=5)
     assert st_ai["steps_executed"] == 5
     assert len(st_ai["events"]) >= 1
+
+
+def test_ten_historical_board_shapes_symmetry_connectivity_and_playability():
+    from collections import deque
+    from clausewitz.hexgrid import NEIGHBORS
+    from clausewitz.maps import BOARD_SHAPE_ORDER, board_shape_mask
+
+    assert len(BOARD_SHAPE_ORDER) == 10
+    for idx, shape in enumerate(BOARD_SHAPE_ORDER):
+        mask = board_shape_mask(shape)
+        # Exact 180-degree point symmetry
+        for h in range(N_HEX):
+            assert bool(mask[h]) == bool(mask[rotate_180(h)]), f"Asymmetry on {shape} hex {h}"
+
+        # Single connected component across all playable hexes
+        playable = [h for h in range(N_HEX) if mask[h]]
+        seen = {playable[0]}
+        q = deque([playable[0]])
+        while q:
+            cur = q.popleft()
+            for nb in NEIGHBORS[cur]:
+                if mask[nb] and nb not in seen:
+                    seen.add(nb)
+                    q.append(nb)
+        assert len(seen) == len(playable), f"Disconnected board shape: {shape}"
+
+        # Valid deployment, symmetry, and zero VOID landings across a real match
+        env = WargameEnv(doctrine=THEATER_ORDER[idx % len(THEATER_ORDER)], seed=100 + idx, board_shape=shape)
+        for h in range(N_HEX):
+            assert env.terrain[h] == env.terrain[rotate_180(h)]
+        for u in env.units:
+            assert env.terrain[u.pos] != Terrain.VOID
+        b0, b1 = TacticalBot(seed=idx + 1), TacticalBot(seed=idx + 2)
+        for _ in range(120):
+            if env.done:
+                break
+            act = b0.act(env) if env.current_player == 0 else b1.act(env)
+            if act != HOLD:
+                assert env.terrain[act] != Terrain.VOID
+            env.step(act)
+        obs = encode_observation(env, player=0)
+        assert obs.grid.shape == (OBS_CHANNELS, 12, 12)
+
+
+def test_llm_general_staff_briefing_parsing_and_grpo_scoring(tmp_path):
+    from clausewitz.llm.commander import HierarchicalStaffAgent, RuleBasedStaffBackend
+    from clausewitz.llm.grpo_cl import compute_group_advantages, sample_battle_snapshot, score_order_completion
+    from clausewitz.llm.prompting import parse_operational_order, serialize_staff_briefing
+
+    env = WargameEnv(doctrine="kulminationspunkt", seed=21, board_shape="aspern_essling", record_history=True)
+    briefing = serialize_staff_briefing(env, player=0)
+    assert "Aspern-Essling" in briefing
+    assert "Kulminationspunkt" in briefing
+
+    good = '<think>Hold bridges with guns and raid eastern depot.</think><order>{"posture": "MAGAZINE_RAID", "sector": "EAST", "priority": "HUSSAR"}</order>'
+    parsed = parse_operational_order(good)
+    assert parsed.valid_format is True
+    assert parsed.posture == "MAGAZINE_RAID"
+    assert parsed.sector == "EAST"
+    assert parsed.priority == "HUSSAR"
+
+    bad = parse_operational_order("nonsense without tags")
+    assert bad.valid_format is False
+
+    # Save a tiny HexPolicyNet corps checkpoint and test HierarchicalStaffAgent + GRPO rollout scoring
+    net = HexPolicyNet(d_model=32, n_transformer_layers=2, n_heads=4, condition_on_doctrine=True)
+    ckpt = tmp_path / "corps.pt"
+    torch.save(
+        {"method": "doctrine_conditioned_ppo", "d_model": 32, "condition_on_doctrine": True, "state_dict": net.state_dict()},
+        ckpt,
+    )
+    agent = HierarchicalStaffAgent(backend=RuleBasedStaffBackend(), corps_checkpoint=ckpt, seed=5)
+    act = agent.act(env)
+    assert env.action_mask()[act]
+    assert any(e.get("type") == "staff_order" for e in env.history)
+
+    rng = np.random.default_rng(9)
+    snap, side = sample_battle_snapshot("schwerpunkt", "berezina", rng, agent, warmup_turns=2)
+    r_good, m_good = score_order_completion(snap, side, good, agent, seed=3, lookahead_turns=1)
+    r_bad, m_bad = score_order_completion(snap, side, "invalid output", agent, seed=3, lookahead_turns=1)
+    assert m_good["valid_format"] is True
+    assert m_bad["valid_format"] is False
+    assert np.isfinite(r_good) and np.isfinite(r_bad)
+
+    adv = compute_group_advantages([r_good, r_bad, r_good + 0.1, r_bad - 0.1])
+    assert adv.shape == (4,)
+    assert abs(float(adv.mean())) < 1e-5

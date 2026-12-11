@@ -68,6 +68,7 @@ def collect_rollout(
     rng: np.random.Generator,
     opponent_kind: str = "tactical",
     num_envs: int = 32,
+    board_shape: str = "austerlitz",
 ) -> RolloutBatch:
     """Collect ``rollout_steps`` canonical agent decisions across ``num_envs`` batched environments."""
     model.eval()
@@ -94,7 +95,7 @@ def collect_rollout(
                 th = prior_theaters[int(rng.integers(len(prior_theaters)))]
             else:
                 th = theater
-            env = WargameEnv(doctrine=th, seed=int(rng.integers(1 << 30)))
+            env = WargameEnv(doctrine=th, seed=int(rng.integers(1 << 30)), board_shape=board_shape)
             agent_side = int(rng.integers(2))
             if opponent_kind == "random":
                 opp: object = RandomBot(seed=int(rng.integers(1 << 30)))
@@ -316,6 +317,7 @@ def evaluate_on_theater(
     seed: int = 0,
     opponent_kind: str = "tactical",
     eval_batch_size: int = 32,
+    board_shape: str = "austerlitz",
 ) -> dict[str, float]:
     """Evaluate a policy on a theater across balanced P0/P1 sides using batched inference."""
     model.eval()
@@ -335,7 +337,7 @@ def evaluate_on_theater(
         agent_sides: list[int] = []
         opps: list[object] = []
         for g_idx in range(chunk_start, chunk_end):
-            envs.append(WargameEnv(doctrine=theater, seed=int(rng.integers(1 << 30))))
+            envs.append(WargameEnv(doctrine=theater, seed=int(rng.integers(1 << 30)), board_shape=board_shape))
             agent_sides.append(g_idx % 2)
             opps.append(
                 RandomBot(seed=int(rng.integers(1 << 30)))

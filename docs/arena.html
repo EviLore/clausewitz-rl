@@ -168,8 +168,12 @@
         <div class="card">
           <div class="sec-lbl">Match Setup (Human vs. AI or AI vs. AI)</div>
           <div class="form-row">
-            <label for="sel-theater">Campaign Theater</label>
+            <label for="sel-theater">Campaign Doctrine</label>
             <select id="sel-theater"></select>
+          </div>
+          <div class="form-row">
+            <label for="sel-shape">Historical Battle Site (Board Shape)</label>
+            <select id="sel-shape"></select>
           </div>
           <div class="form-row">
             <label for="sel-p0" style="color: var(--blue)">BLUE Commander (South · P0)</label>
@@ -410,6 +414,27 @@
         for (let i = 0; i < ROWS * COLS; i++) {
           const [x, y] = hexCenter(i, size, ox, oy);
           const t = state.terrain[i];
+          if (t === 4) {
+            if (state.obstacle_kind === 'river') {
+              drawHex(x, y, size * 0.96);
+              ctx.fillStyle = '#071b30';
+              ctx.fill();
+              ctx.lineWidth = 1;
+              ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+              ctx.stroke();
+            } else if (state.obstacle_kind === 'cliff') {
+              drawHex(x, y, size * 0.96);
+              ctx.fillStyle = '#1b1926';
+              ctx.fill();
+              ctx.lineWidth = 1.2;
+              ctx.strokeStyle = 'rgba(148, 163, 184, 0.26)';
+              ctx.stroke();
+              drawHex(x, y, size * 0.55);
+              ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+              ctx.stroke();
+            }
+            continue;
+          }
           drawHex(x, y, size * 0.96);
           ctx.fillStyle = TERRAIN_FILL[t];
           ctx.fill();
@@ -537,7 +562,8 @@
 
         const turnPill = document.getElementById('turn-pill');
         const statusPill = document.getElementById('status-pill');
-        turnPill.textContent = `${state.name} · Turn ${state.turn}/${state.max_turns}`;
+        const siteShort = (state.board_shape_name || '').split('(')[0].trim();
+        turnPill.textContent = `${siteShort ? siteShort + ' · ' : ''}${state.name} · Turn ${state.turn}/${state.max_turns}`;
 
         if (state.done) {
           const win = state.winner === 0 ? `BLUE (${state.p0_label}) WINS` : state.winner === 1 ? `RED (${state.p1_label}) WINS` : 'DRAW';
@@ -618,6 +644,10 @@
           } else if (e.type === 'hold') {
             cls = 'sq';
             txt = `T${e.turn} ${side} ${e.square ? 'FORM SQUARE' : 'RALLY'}${e.rallied ? ` (+${Math.round(e.rallied * 100)}% mor)` : ''}`;
+          } else if (e.type === 'staff_order') {
+            cls = 'sq';
+            const th = e.think ? ` — "${e.think.slice(0, 120)}${e.think.length > 120 ? '…' : ''}"` : '';
+            txt = `T${e.turn} ${side} STAFF [${e.posture} · ${e.sector} · ${e.priority}]${th}`;
           }
           if (txt) items.push(`<div class="log-item ${cls}">${txt}</div>`);
         }
@@ -678,10 +708,11 @@
       async function startMatch() {
         clearTimeout(aiTimer);
         const theater = document.getElementById('sel-theater').value;
+        const board_shape = document.getElementById('sel-shape').value;
         const p0_agent = document.getElementById('sel-p0').value;
         const p1_agent = document.getElementById('sel-p1').value;
         const seedVal = document.getElementById('inp-seed').value.trim();
-        const payload = { theater, p0_agent, p1_agent };
+        const payload = { theater, board_shape, p0_agent, p1_agent };
         if (seedVal !== '') payload.seed = Number(seedVal);
 
         busy = true;
@@ -800,6 +831,13 @@
           selTh.innerHTML = meta.theaters
             .map((t) => `<option value="${t.key}">${t.name}</option>`)
             .join('');
+
+          const selSh = document.getElementById('sel-shape');
+          if (meta.board_shapes) {
+            selSh.innerHTML =
+              meta.board_shapes.map((s) => `<option value="${s.key}">${s.name}</option>`).join('') +
+              '<option value="random">Random Historical Battle Site</option>';
+          }
 
           const opts = meta.agents
             .map((a) => `<option value="${a.id}">${a.label}</option>`)

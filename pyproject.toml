@@ -17,6 +17,10 @@ dev = [
     "pytest>=8.0",
     "matplotlib>=3.8",
 ]
+llm = [
+    "mlx>=0.25",
+    "mlx-lm>=0.24",
+]
 
 [tool.setuptools.packages.find]
 include = ["clausewitz*"]

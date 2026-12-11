@@ -39,10 +39,11 @@ class Terrain(IntEnum):
     COVER = 1  # villages, woods, & orchards: concealment + defense, impedes cavalry
     RIDGE = 2  # commanding heights: +vision, +artillery range, defensive advantage
     DEPOT = 3  # army HQ / fixed supply magazine
+    VOID = 4   # impassable off-board margin or deep river obstacle (shapes & chokes)
 
 
 N_UNIT_TYPES = len(UnitType)
-N_TERRAIN = len(Terrain)
+N_TERRAIN = 4  # playable terrain types (OPEN..DEPOT); VOID is encoded as all-zero terrain channels
 UNIT_CODES = ("INF", "CAV", "ART", "HUS", "TIR")
 
 # Units that exert a zone of control (pin enemy movement & interdict lines of communication).

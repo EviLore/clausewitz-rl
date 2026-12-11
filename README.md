@@ -61,31 +61,35 @@ Zero-shot spatial generalization of `doctrine_conditioned_ppo` (trained only on 
 
 Pairing the Corps executor with a once-per-turn **Qwen3 General Staff** post-trained via Apple Silicon **MLX LoRA-GRPO** (`8` steps/campaign × `G=4` rollouts across randomized 10 battle sites) reveals a clear scale-dependent **RL plasticity vs. alignment-tax** trade-off:
 - **`Qwen3-1.7B-4bit`** starts weak zero-shot (**`0.250`**) and surges **+20.8% (`0.250 → 0.458`)** under online LoRA-GRPO.
-- **`Qwen3-4B-4bit`** already hits **`0.500` zero-shot** (`0.67 / 0.33 / 0.67 / 0.33`) out of the box; aggressive short-horizon GRPO (`lr=2e-5`) erodes general transfer (`0.500 → 0.333`) even with strict format gating (`~98%+` valid orders), while `kl_anchored_grpo` raises immediate mastery over `naive_grpo` (`0.417` vs. `0.292`, peaking at `0.83` on *Kulminationspunkt* and `0.67` on *Kleinkrieg*).
+- **`Qwen3-4B-4bit`** already hits **`0.500` zero-shot** (`0.67 / 0.33 / 0.67 / 0.33`) out of the box. Short-horizon `naive_grpo` / `kl_anchored_grpo` at `lr=2e-5` eroded Campaign 1 retention (`0.00` / `0.17`, final `0.333`), whereas true zero-memory **Base-KL + Prior-Stage-KL anchoring (`base_kl_grpo`, `lr=5e-6`, 3-turn lookahead)** recovered **+8.4% final win rate (`0.417`)**, slashed forgetting **3–5× (`0.056`)**, held Campaign 1 at **`0.50`**, and maintained **`100.0%` valid orders (`128/128`)**.
 
 | Open-Weight Model & Method | Zero-Shot WR | Final Avg WR (10 Sites) | Immediate WR | BWT | Mean Forgetting | Forward Transfer |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Qwen3-1.7B-4bit` (`naive_grpo`) | 0.250 | **0.458** | 0.417 | **+0.056** | 0.167 | **+0.167** |
+| `Qwen3-1.7B-4bit` (`naive_grpo`) | 0.250 | **0.458** | 0.417 | +0.056 | 0.167 | **+0.167** |
 | `Qwen3-1.7B-4bit` (`replay_grpo`) | 0.250 | 0.375 | **0.458** | -0.111 | 0.167 | +0.111 |
-| `Qwen3-1.7B-4bit` (`kl_anchored_grpo`) | 0.250 | 0.375 | **0.458** | -0.111 | **0.111** | **+0.167** |
+| `Qwen3-1.7B-4bit` (`kl_anchored_grpo`) | 0.250 | 0.375 | **0.458** | -0.111 | 0.111 | **+0.167** |
 | `Qwen3-4B-4bit` (`zero-shot base`) | **0.500** | **0.500** | — | — | — | — |
 | `Qwen3-4B-4bit` (`naive_grpo`, gated) | 0.500 | 0.333 | 0.292 | +0.056 | 0.167 | -0.278 |
 | `Qwen3-4B-4bit` (`kl_anchored_grpo`, gated) | 0.500 | 0.333 | 0.417 | -0.111 | 0.278 | -0.278 |
+| **`Qwen3-4B-4bit` (`base_kl_grpo`, gated)** | 0.500 | **0.417** | 0.333 | **+0.111** | **0.056** | -0.222 |
 
 ![Qwen3-1.7B MLX LoRA-GRPO Continual RL](docs/figures/llm_grpo_comparison.png)
 ![Qwen3-4B MLX LoRA-GRPO Continual RL](docs/figures/qwen3_4b_grpo_comparison.png)
 
 ### Vision-Language Ablation (`Qwen3.5-4B-MLX-4bit` via `mlx-vlm`)
 
-Comparing **Text-Only Briefing** vs. **Rendered Fog-of-War Tactical Map PNG + Text** on the exact same `Qwen3.5-4B-MLX-4bit` weights (`6` balanced games/site on *Schwerpunkt*, `100%` valid orders):
+Comparing **Text-Only Briefing** vs. **Rendered Fog-of-War Tactical Map PNG + Text** on the exact same `Qwen3.5-4B-MLX-4bit` weights across 6 topologies (`10` balanced games/site = **120 games total** on *Schwerpunkt*):
 
 | Battle Site Topology | Text-Only WR | Vision (Hex Map) + Text WR | Delta |
 | :--- | :---: | :---: | :---: |
-| *Aspern-Essling* (Danube Twin Bridges) | 0.333 | **0.500** | **+0.167** |
-| *Friedland* (Alle River Hourglass) | 0.000 | **0.333** | **+0.333** |
-| *Berezina* (Single Central Causeway) | **0.500** | 0.167 | -0.333 |
-| *Jena-Auerstedt* (Twin Valleys Escarpment) | 0.167 | **0.500** | **+0.333** |
-| **4-Site Mean** | **0.250** | **0.375** | **+0.125 (+50% rel.)** |
+| *Aspern-Essling* (Danube Twin Bridges) | 0.200 | **0.400** | **+0.200 (2×)** |
+| *Friedland* (Alle River Hourglass) | 0.200 | **0.600** | **+0.400 (3×)** |
+| *Somosierra* (12×6 Alpine Gorge) | 0.200 | **0.300** | **+0.100** |
+| *Berezina* (Single Central Causeway) | 0.300 | 0.300 | 0.000 |
+| *Jena-Auerstedt* (Twin Valleys Escarpment) | 0.400 | 0.400 | 0.000 |
+| *Wagram* (Marchfeld Open Plain) | **0.600** | 0.200 | -0.400 |
+| **Choke-Point Subset (5 sites, 100 games)** | **0.260** | **0.400** | **+0.140 (+53.8% rel.)** |
+| **All 6 Sites Mean (120 games)** | **0.317** | **0.367** | **+0.050 (+15.8% rel.)** |
 
 ![Qwen3.5-4B Vision vs Text-Only Ablation](docs/figures/vision_ablation.png)
 

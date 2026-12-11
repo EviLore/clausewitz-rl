@@ -95,6 +95,41 @@ class AgentRegistry:
 
         self.register(AgentSpec(agent_id=agent_id, label=disp, kind="llm", factory=_factory))
 
+    def register_mlx_vlm_staff(
+        self,
+        model_id: str = "mlx-community/Qwen3.5-4B-MLX-4bit",
+        corps_checkpoint: Path | None = None,
+        label: str | None = None,
+    ) -> None:
+        """Register an MLX Vision-Language General Staff commander (renders hex map PNG each turn)."""
+        from clausewitz.llm.vision import MLXVLMStaffBackend, VisionStaffAgent
+
+        tag = Path(model_id).name
+        agent_id = f"vlm:{tag}"
+        disp = label or f"VLM Staff (Vision): {tag}"
+        ckpt = corps_checkpoint
+        if ckpt is None:
+            default_ckpt = self.checkpoints_dir / "doctrine_conditioned_ppo_seed42.pt"
+            if default_ckpt.exists():
+                ckpt = default_ckpt
+
+        def _factory(seed: int, det: bool) -> object:
+            key = (model_id, "vision")
+            with self._lock:
+                backend = self._llm_cache.get(key)
+                if backend is None:
+                    backend = MLXVLMStaffBackend(model_id=model_id, use_vision=True)
+                    self._llm_cache[key] = backend
+            return VisionStaffAgent(
+                backend=backend,
+                corps_checkpoint=ckpt,
+                deterministic_corps=det,
+                use_vision=True,
+                seed=seed,
+            )
+
+        self.register(AgentSpec(agent_id=agent_id, label=disp, kind="llm", factory=_factory))
+
     def _load_checkpoint(self, path: Path, deterministic: bool) -> PolicyAgent:
         key = (path.resolve(), bool(deterministic))
         with self._lock:
@@ -476,10 +511,13 @@ def serve(
     checkpoints_dir: Path = Path("results/checkpoints"),
     llm_model: str | None = None,
     llm_adapter: Path | None = None,
+    vlm_model: str | None = None,
 ) -> None:
     registry = AgentRegistry(checkpoints_dir=checkpoints_dir)
     if llm_model:
         registry.register_mlx_staff(model_id=llm_model, adapter_path=llm_adapter)
+    if vlm_model:
+        registry.register_mlx_vlm_staff(model_id=vlm_model)
     manager = ArenaManager(registry=registry)
     handler = make_handler(docs_dir=docs_dir, manager=manager)
     httpd = ThreadingHTTPServer((host, port), handler)
@@ -505,6 +543,7 @@ def main() -> None:
     parser.add_argument("--checkpoints-dir", type=Path, default=Path("results/checkpoints"))
     parser.add_argument("--llm-model", default=None, help="Optional MLX model ID (e.g. mlx-community/Qwen3-1.7B-4bit)")
     parser.add_argument("--llm-adapter", type=Path, default=None, help="Optional LoRA adapter directory for --llm-model")
+    parser.add_argument("--vlm-model", default=None, help="Optional MLX Vision model ID (e.g. mlx-community/Qwen3.5-4B-MLX-4bit)")
     args = parser.parse_args()
     serve(
         host=args.host,
@@ -513,6 +552,7 @@ def main() -> None:
         checkpoints_dir=args.checkpoints_dir,
         llm_model=args.llm_model,
         llm_adapter=args.llm_adapter,
+        vlm_model=args.vlm_model,
     )
 
 

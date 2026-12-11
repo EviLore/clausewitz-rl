@@ -38,17 +38,26 @@ from clausewitz.opponents import TacticalBot
 class LLMCLConfig:
     name: str
     replay_prob: float = 0.0
-    kl_anchor_coef: float = 0.02      # Schulman KL penalty vs base / prior-stage adapter
+    kl_anchor_coef: float = 0.02      # Schulman KL penalty vs prior-stage adapter
+    base_kl_coef: float = 0.0         # Schulman KL penalty vs frozen pretrained base model
     lora_anchor_l2: float = 0.0       # quadratic L2 consolidation toward prior-stage LoRA weights
 
 
 LLM_CL_METHODS: dict[str, LLMCLConfig] = {
-    "naive_grpo": LLMCLConfig(name="naive_grpo", replay_prob=0.0, kl_anchor_coef=0.01, lora_anchor_l2=0.0),
-    "replay_grpo": LLMCLConfig(name="replay_grpo", replay_prob=0.30, kl_anchor_coef=0.02, lora_anchor_l2=0.0),
+    "naive_grpo": LLMCLConfig(name="naive_grpo", replay_prob=0.0, kl_anchor_coef=0.0, base_kl_coef=0.0, lora_anchor_l2=0.0),
+    "replay_grpo": LLMCLConfig(name="replay_grpo", replay_prob=0.30, kl_anchor_coef=0.02, base_kl_coef=0.0, lora_anchor_l2=0.0),
     "kl_anchored_grpo": LLMCLConfig(
         name="kl_anchored_grpo",
         replay_prob=0.25,
         kl_anchor_coef=0.05,
+        base_kl_coef=0.0,
+        lora_anchor_l2=0.02,
+    ),
+    "base_kl_grpo": LLMCLConfig(
+        name="base_kl_grpo",
+        replay_prob=0.25,
+        kl_anchor_coef=0.06,
+        base_kl_coef=0.08,
         lora_anchor_l2=0.02,
     ),
 }
@@ -207,6 +216,7 @@ def run_llm_continual_grpo(
     lr: float = 2e-5,
     max_tokens: int = 160,
     temperature: float = 0.75,
+    lookahead_turns: int = 2,
     board_shape: str = DEFAULT_BOARD_SHAPE,
     seed: int = 42,
     output_dir: Path = Path("results/llm"),
@@ -215,7 +225,7 @@ def run_llm_continual_grpo(
     import mlx.core as mx
     import mlx.nn as nn
     import mlx.optimizers as optim
-    from mlx.utils import tree_flatten
+    from mlx.utils import tree_flatten, tree_unflatten
     from mlx_lm.tuner.utils import linear_to_lora_layers
 
     if method not in LLM_CL_METHODS:
@@ -253,9 +263,23 @@ def run_llm_continual_grpo(
         chosen = mx.take_along_axis(comp_lp, comp_tgt[:, None], axis=-1).squeeze(-1)
         return chosen  # [len(comp_ids)]
 
-    anchor_weights: dict[str, mx.array] = {
+    # Snapshot initial LoRA weights (lora_b == 0 -> exact frozen pretrained base model)
+    base_weights: dict[str, mx.array] = {
         k: mx.array(v) for k, v in tree_flatten(model.trainable_parameters())
     }
+    anchor_weights: dict[str, mx.array] = {k: mx.array(v) for k, v in base_weights.items()}
+
+    def _eval_lps_with_weights(
+        w_dict: dict[str, mx.array],
+        prompt_ids: list[int],
+        comp_ids_list: list[list[int]],
+    ) -> list[mx.array]:
+        saved = {k: mx.array(v) for k, v in tree_flatten(model.trainable_parameters())}
+        model.update(tree_unflatten(list(w_dict.items())))
+        lps = [mx.stop_gradient(_seq_completion_logprobs(prompt_ids, c_ids)) for c_ids in comp_ids_list]
+        mx.eval(*lps)
+        model.update(tree_unflatten(list(saved.items())))
+        return lps
 
     theaters = list(THEATER_ORDER)
     T = len(theaters)
@@ -301,32 +325,52 @@ def run_llm_continual_grpo(
                 c_ids = tokenizer.encode(raw, add_special_tokens=False)
                 if not c_ids:
                     c_ids = [tokenizer.eos_token_id or 0]
-                rew, meta = score_order_completion(env_snap, side, raw, corps_agent, seed=rollout_seed)
+                rew, meta = score_order_completion(
+                    env_snap, side, raw, corps_agent, seed=rollout_seed, lookahead_turns=lookahead_turns
+                )
                 comp_ids_list.append(c_ids)
                 rewards.append(rew)
                 valid_count += int(meta["valid_format"])
 
             adv = compute_group_advantages(rewards)
 
-            # 2. Capture frozen-policy reference log-probs for Schulman KL penalty
-            ref_lps = [mx.stop_gradient(_seq_completion_logprobs(prompt_ids, c_ids)) for c_ids in comp_ids_list]
-            mx.eval(*ref_lps)
+            # 2. Capture pre-step policy log-probs + true frozen base & prior-stage teacher log-probs
+            old_lps = [mx.stop_gradient(_seq_completion_logprobs(prompt_ids, c_ids)) for c_ids in comp_ids_list]
+            mx.eval(*old_lps)
+            base_lps = (
+                _eval_lps_with_weights(base_weights, prompt_ids, comp_ids_list)
+                if cl_cfg.base_kl_coef > 0.0
+                else None
+            )
+            prev_lps = (
+                _eval_lps_with_weights(anchor_weights, prompt_ids, comp_ids_list)
+                if (cl_cfg.kl_anchor_coef > 0.0 and stage_idx > 0)
+                else None
+            )
 
-            # 3. Single GRPO policy gradient + Continual Learning anchor update
+            # 3. Single GRPO policy gradient + true Base-KL & Prior-Stage-KL Continual Learning update
             def loss_fn(m):
                 pg_terms = []
-                kl_terms = []
+                base_kl_terms = []
+                prev_kl_terms = []
                 for i, c_ids in enumerate(comp_ids_list):
                     cur_lp = _seq_completion_logprobs(prompt_ids, c_ids)
-                    ref_lp = ref_lps[i]
-                    ratio = mx.exp(mx.clip(cur_lp - ref_lp, -5.0, 5.0))
+                    old_lp = old_lps[i]
+                    ratio = mx.exp(mx.clip(cur_lp - old_lp, -5.0, 5.0))
                     a_i = float(adv[i])
                     pg_terms.append(-mx.mean(ratio * a_i))
-                    # Unbiased Schulman KL(ref || cur)
-                    log_r = ref_lp - cur_lp
-                    kl_terms.append(mx.mean(mx.exp(mx.clip(log_r, -5.0, 5.0)) - log_r - 1.0))
+                    if base_lps is not None:
+                        log_r_b = base_lps[i] - cur_lp
+                        base_kl_terms.append(mx.mean(mx.exp(mx.clip(log_r_b, -5.0, 5.0)) - log_r_b - 1.0))
+                    if prev_lps is not None:
+                        log_r_p = prev_lps[i] - cur_lp
+                        prev_kl_terms.append(mx.mean(mx.exp(mx.clip(log_r_p, -5.0, 5.0)) - log_r_p - 1.0))
 
-                loss = mx.mean(mx.stack(pg_terms)) + cl_cfg.kl_anchor_coef * mx.mean(mx.stack(kl_terms))
+                loss = mx.mean(mx.stack(pg_terms))
+                if base_kl_terms:
+                    loss = loss + cl_cfg.base_kl_coef * mx.mean(mx.stack(base_kl_terms))
+                if prev_kl_terms:
+                    loss = loss + cl_cfg.kl_anchor_coef * mx.mean(mx.stack(prev_kl_terms))
                 if cl_cfg.lora_anchor_l2 > 0.0 and stage_idx > 0:
                     l2_terms = []
                     for k, v in tree_flatten(m.trainable_parameters()):
@@ -429,11 +473,13 @@ def plot_llm_benchmark(reports: list[dict], out_path: Path) -> Path:
         "naive_grpo": "Naive LoRA-GRPO",
         "replay_grpo": "Replay LoRA-GRPO",
         "kl_anchored_grpo": "KL+L2 Anchored GRPO",
+        "base_kl_grpo": "Base+Prev KL GRPO",
     }
     colors = {
         "naive_grpo": "#94a3b8",
         "replay_grpo": "#38bdf8",
-        "kl_anchored_grpo": "#10b981",
+        "kl_anchored_grpo": "#f59e0b",
+        "base_kl_grpo": "#10b981",
     }
 
     n = len(reports)
@@ -508,6 +554,7 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=2e-5)
     parser.add_argument("--max-tokens", type=int, default=160)
     parser.add_argument("--temperature", type=float, default=0.75)
+    parser.add_argument("--lookahead-turns", type=int, default=2)
     parser.add_argument("--board-shape", choices=[*BOARD_SHAPE_ORDER, "random"], default=DEFAULT_BOARD_SHAPE)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output-dir", type=Path, default=Path("results/llm"))
@@ -528,6 +575,7 @@ def main() -> None:
             lr=args.lr,
             max_tokens=args.max_tokens,
             temperature=args.temperature,
+            lookahead_turns=args.lookahead_turns,
             board_shape=args.board_shape,
             seed=args.seed,
             output_dir=args.output_dir,

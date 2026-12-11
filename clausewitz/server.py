@@ -352,6 +352,21 @@ class ArenaManager:
 
         shape_spec = BOARD_SHAPES.get(env.layout.board_shape, BOARD_SHAPES[DEFAULT_BOARD_SHAPE])
         awaiting_human = (not env.done) and (match.agents[env.current_player] is None)
+        hq_contested_by: list[int | None] = [None, None]
+        for side_idx in (0, 1):
+            occ_u = env.unit_at(env.layout.hq[side_idx])
+            if occ_u is not None and occ_u.owner != side_idx:
+                hq_contested_by[side_idx] = int(occ_u.owner)
+
+        latest_staff: list[dict | None] = [None, None]
+        for ev in reversed(env.history):
+            if ev.get("type") == "staff_order":
+                pl = int(ev.get("player", 0))
+                if 0 <= pl <= 1 and latest_staff[pl] is None:
+                    latest_staff[pl] = ev
+                if latest_staff[0] is not None and latest_staff[1] is not None:
+                    break
+
         return {
             "game_id": match.game_id,
             "theater": env.doctrine.key,
@@ -373,6 +388,9 @@ class ArenaManager:
             "done": env.done,
             "winner": env.winner,
             "end_reason": env.end_reason,
+            "hq_contested_by": hq_contested_by,
+            "latest_staff": latest_staff,
+            "event_seq": len(env.history),
             "terrain": env.terrain.tolist(),
             "hq": list(env.layout.hq),
             "supply_nodes": list(env.layout.supply_nodes),
@@ -425,6 +443,11 @@ def make_handler(docs_dir: Path, manager: ArenaManager) -> type[SimpleHTTPReques
         def log_message(self, format: str, *args) -> None:
             # Keep terminal output concise
             pass
+
+        def end_headers(self) -> None:
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+            self.send_header("Pragma", "no-cache")
+            super().end_headers()
 
         def _send_json(self, payload: dict, status: HTTPStatus = HTTPStatus.OK) -> None:
             body = json.dumps(payload, separators=(",", ":")).encode("utf-8")

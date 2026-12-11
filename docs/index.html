@@ -277,13 +277,22 @@
           ctx.strokeRect(x - w / 2 + 3, y - h / 2 + 3, w - 6, h - 6);
         }
 
-        // Subtle Napoleonic diagonal cavalry slash behind CAV text
-        if (unit.type === 'CAV') {
-          ctx.strokeStyle = isBlue ? 'rgba(56, 189, 248, 0.25)' : 'rgba(251, 113, 133, 0.25)';
-          ctx.lineWidth = 1.4;
+        // Subtle Napoleonic arm iconography behind code
+        ctx.strokeStyle = isBlue ? 'rgba(56, 189, 248, 0.24)' : 'rgba(251, 113, 133, 0.24)';
+        ctx.lineWidth = 1.3;
+        if (unit.type === 'INF') {
+          ctx.beginPath();
+          ctx.moveTo(x - w / 2 + 3, y - h / 2 + 3); ctx.lineTo(x + w / 2 - 3, y + h / 2 - 3);
+          ctx.moveTo(x + w / 2 - 3, y - h / 2 + 3); ctx.lineTo(x - w / 2 + 3, y + h / 2 - 3);
+          ctx.stroke();
+        } else if (unit.type === 'CAV') {
           ctx.beginPath();
           ctx.moveTo(x - w / 2 + 2, y + h / 2 - 2);
           ctx.lineTo(x + w / 2 - 2, y - h / 2 + 2);
+          ctx.stroke();
+        } else if (unit.type === 'ART') {
+          ctx.beginPath();
+          ctx.arc(x, y, Math.min(w, h) * 0.28, 0, Math.PI * 2);
           ctx.stroke();
         }
 
@@ -353,10 +362,24 @@
             }
           }
 
+          if (t === 1) {
+            const offsets = [[-0.26, -0.16, 0.20], [0.24, -0.14, 0.19], [0.0, 0.22, 0.21]];
+            for (const [dx, dy, rad] of offsets) {
+              ctx.beginPath();
+              ctx.arc(x + dx * size, y + dy * size, rad * size, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(52, 211, 153, 0.22)';
+              ctx.fill();
+            }
+          }
+
           if (t === 2) {
-            drawHex(x, y, size * 0.62);
-            ctx.strokeStyle = 'rgba(167, 139, 250, 0.28)';
+            drawHex(x, y, size * 0.68);
+            ctx.strokeStyle = 'rgba(196, 181, 253, 0.30)';
             ctx.lineWidth = 1;
+            ctx.stroke();
+            drawHex(x, y, size * 0.40);
+            ctx.strokeStyle = 'rgba(196, 181, 253, 0.24)';
+            ctx.lineWidth = 0.85;
             ctx.stroke();
           }
 

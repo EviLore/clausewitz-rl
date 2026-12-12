@@ -783,6 +783,7 @@
       </div>
     </div>
 
+    <script src="./standalone_engine.js"></script>
     <script>
       const ROWS = 12, COLS = 12;
       const TERRAIN_NAMES = ['Open Plains', 'Woods / Village', 'Commanding Heights', 'HQ / Magazine', 'Impassable'];
@@ -916,6 +917,7 @@
       let victoryDismissed = false;
       let activeLabTab = 'live';
       let activePreset = 'human-ppo';
+      let standaloneMode = false;
 
       // Camera (zoom & pan) + micro screen-shake
       let camZoom = 1.0, camPanX = 0, camPanY = 0;
@@ -2164,7 +2166,7 @@
 
         const blocks = [
           `<div class="lab-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <span style="font-size:11px;color:var(--muted)">All 11-commander Elo, 3-seed Continual RL &amp; 4B GRPO results:</span>
+            <span style="font-size:11px;color:var(--muted)">All 12-commander Elo, 3-seed Continual RL &amp; 4B GRPO results:</span>
             <a class="icon-btn accent" href="./benchmarks.html" style="font-size:10px">Full Page →</a>
           </div>`,
         ];
@@ -2382,13 +2384,18 @@
         if (!gameId || busy || !state || state.done || state.awaiting_human) return;
         busy = true;
         try {
-          const res = await fetch(`/api/games/${gameId}/step`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ steps }),
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || 'Step failed');
+          let data;
+          if (standaloneMode && window.StandaloneArena) {
+            data = window.StandaloneArena.stepAI(gameId, steps);
+          } else {
+            const res = await fetch(`/api/games/${gameId}/step`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ steps }),
+            });
+            data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Step failed');
+          }
           state = data;
           ingestEvents(state);
         } catch (err) {
@@ -2405,13 +2412,18 @@
         if (!gameId || busy || !state || !state.awaiting_human) return;
         busy = true;
         try {
-          const res = await fetch(`/api/games/${gameId}/action`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action }),
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || 'Invalid action');
+          let data;
+          if (standaloneMode && window.StandaloneArena) {
+            data = window.StandaloneArena.humanAction(gameId, action);
+          } else {
+            const res = await fetch(`/api/games/${gameId}/action`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action }),
+            });
+            data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Invalid action');
+          }
           state = data;
           hoverHex = -1;
           ingestEvents(state);
@@ -2443,13 +2455,18 @@
 
         busy = true;
         try {
-          const res = await fetch('/api/games', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || 'Failed to start match');
+          let data;
+          if (standaloneMode && window.StandaloneArena) {
+            data = window.StandaloneArena.createGame(payload);
+          } else {
+            const res = await fetch('/api/games', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed to start match');
+          }
           gameId = data.game_id;
           state = data.state;
           lastEventSeq = state.event_seq || 0;
@@ -2679,52 +2696,84 @@
         requestRender();
       });
 
+      function initFromMeta(meta) {
+        metaCache = meta;
+        if (meta.standalone) {
+          standaloneMode = true;
+          if (!researchCache && window.StandaloneArena) researchCache = window.StandaloneArena.getResearch();
+          const intro = document.querySelector('.lab-intro');
+          if (intro) {
+            intro.innerHTML = '<strong>🌐 Browser Demo Mode</strong> (zero-install JS engine). Run <code>clausewitz-arena</code> locally for 🏆 Champion PPO, 🧠 Qwen3-4B &amp; 👁 Vision VLM.';
+          }
+          const qm = document.getElementById('quick-modes');
+          if (qm) {
+            qm.innerHTML =
+              `<button class="mode-btn active" data-preset="human-ppo"><div class="mode-btn-t">👤 Play vs 🧭 Bot</div><div class="mode-btn-s">You vs TacticalBot</div></button>` +
+              `<button class="mode-btn" data-preset="ppo-bot"><div class="mode-btn-t">🤖 🧭 Bot vs Bot</div><div class="mode-btn-s">Watch AI Battle</div></button>` +
+              `<button class="mode-btn" data-preset="ai-duel"><div class="mode-btn-t">🎲 Bot vs Random</div><div class="mode-btn-s">Baseline Duel</div></button>`;
+            qm.querySelectorAll('.mode-btn').forEach((b) =>
+              b.addEventListener('click', () => {
+                activePreset = b.dataset.preset;
+                const s0 = document.getElementById('sel-p0'), s1 = document.getElementById('sel-p1');
+                if (activePreset === 'human-ppo') { s0.value = 'human'; s1.value = 'tactical'; }
+                else if (activePreset === 'ppo-bot') { s0.value = 'tactical'; s1.value = 'tactical'; }
+                else { s0.value = 'tactical'; s1.value = 'random'; }
+                startMatch();
+              })
+            );
+          }
+        }
+        document.getElementById('sel-theater').innerHTML = meta.theaters
+          .map((t) => `<option value="${t.key}">${t.name}</option>`)
+          .join('');
+
+        const siteGrid = document.getElementById('site-grid');
+        const allSites = [...(meta.board_shapes || []), { key: 'random', name: 'Random Site (All 10)' }];
+        siteGrid.innerHTML = allSites.map((s) => {
+          const parts = s.name.split('(');
+          const main = parts[0].trim();
+          const sub = parts[1] ? parts[1].replace(')', '').trim() : 'Domain Random';
+          return `<button class="site-chip ${s.key === selectedSite ? 'active' : ''}" data-site="${s.key}"><div class="sc-n">${main}</div><div class="sc-t">${sub}</div></button>`;
+        }).join('');
+        siteGrid.querySelectorAll('.site-chip').forEach((c) =>
+          c.addEventListener('click', () => selectSiteChip(c.dataset.site))
+        );
+
+        const opts = meta.agents.map((a) => `<option value="${a.id}">${a.label}</option>`).join('');
+        const selP0 = document.getElementById('sel-p0');
+        const selP1 = document.getElementById('sel-p1');
+        selP0.innerHTML = opts;
+        selP1.innerHTML = opts;
+        selP0.value = 'human';
+        const preferred = meta.agents.find((a) => a.id.includes('champion_ppo_seed42'))
+          || meta.agents.find((a) => a.id.includes('doctrine_conditioned_ppo_seed42'))
+          || meta.agents.find((a) => a.kind === 'checkpoint')
+          || meta.agents.find((a) => a.id === 'tactical');
+        if (preferred) selP1.value = preferred.id;
+
+        startMatch();
+      }
+
       // Preload research benchmark summary in background
       fetch('/api/research').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) researchCache = d; }).catch(() => {});
 
-      fetch('/api/meta')
+      const forceStandalone = new URLSearchParams(window.location.search).get('standalone') === '1';
+      (forceStandalone ? Promise.reject(new Error('standalone')) : fetch('/api/meta'))
         .then((r) => {
-          if (!r.ok) throw new Error('Arena API unavailable. Launch via: python -m clausewitz.server');
+          if (!r.ok) throw new Error('Arena API unavailable');
           return r.json();
         })
-        .then((meta) => {
-          metaCache = meta;
-          document.getElementById('sel-theater').innerHTML = meta.theaters
-            .map((t) => `<option value="${t.key}">${t.name}</option>`)
-            .join('');
-
-          const siteGrid = document.getElementById('site-grid');
-          const allSites = [...(meta.board_shapes || []), { key: 'random', name: 'Random Site (All 10)' }];
-          siteGrid.innerHTML = allSites.map((s) => {
-            const parts = s.name.split('(');
-            const main = parts[0].trim();
-            const sub = parts[1] ? parts[1].replace(')', '').trim() : 'Domain Random';
-            return `<button class="site-chip ${s.key === selectedSite ? 'active' : ''}" data-site="${s.key}"><div class="sc-n">${main}</div><div class="sc-t">${sub}</div></button>`;
-          }).join('');
-          siteGrid.querySelectorAll('.site-chip').forEach((c) =>
-            c.addEventListener('click', () => selectSiteChip(c.dataset.site))
-          );
-
-          const opts = meta.agents.map((a) => `<option value="${a.id}">${a.label}</option>`).join('');
-          const selP0 = document.getElementById('sel-p0');
-          const selP1 = document.getElementById('sel-p1');
-          selP0.innerHTML = opts;
-          selP1.innerHTML = opts;
-          selP0.value = 'human';
-          const preferred = meta.agents.find((a) => a.id.includes('champion_ppo_seed42'))
-            || meta.agents.find((a) => a.id.includes('doctrine_conditioned_ppo_seed42'))
-            || meta.agents.find((a) => a.kind === 'checkpoint')
-            || meta.agents.find((a) => a.id === 'tactical');
-          if (preferred) selP1.value = preferred.id;
-
-          startMatch();
-        })
+        .then((meta) => initFromMeta(meta))
         .catch(() => {
-          errorBanner.innerHTML =
-            `Live Arena requires the local server (<code>clausewitz-arena --port 8767</code>). ` +
-            `Browse static <a href="./index.html" style="color:#fde68a;text-decoration:underline">Replays</a> or ` +
-            `<a href="./benchmarks.html" style="color:#fde68a;text-decoration:underline">Benchmarks</a> instead.`;
-          errorBanner.style.display = 'block';
+          if (window.StandaloneArena) {
+            initFromMeta(window.StandaloneArena.getMeta());
+          } else {
+            errorBanner.innerHTML =
+              `Live Arena requires the local server (<code>clausewitz-arena --port 8767</code>). ` +
+              `Browse static <a href="./index.html" style="color:#fde68a;text-decoration:underline">Replays</a> or ` +
+              `<a href="./benchmarks.html" style="color:#fde68a;text-decoration:underline">Benchmarks</a> instead.`;
+            errorBanner.style.display = 'block';
+          }
         });
     </script>
   </body>

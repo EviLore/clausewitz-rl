@@ -28,9 +28,10 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 ```
 
 Open in your browser:
-- **Live Arena (Human vs. AI / AI vs. AI):** `http://127.0.0.1:8767/arena.html`
+- **Live Arena (Human vs. AI / AI vs. AI):** `http://127.0.0.1:8767/arena.html` *(zero-install browser demo via GitHub Pages: `docs/arena.html` with built-in JS `TacticalBot`)*
 - **Replay Archive (Trained Campaign Replays):** `http://127.0.0.1:8767/`
 - **Benchmarks Explorer (All Plots & Elo Tables):** `http://127.0.0.1:8767/benchmarks.html`
+- **Full Technical Report:** [`REPORT.md`](REPORT.md)
 
 > **Optional — Play against local `Qwen3-4B` or `Qwen3.5-4B Vision` on Apple Silicon:**
 > ```bash
@@ -40,7 +41,7 @@ Open in your browser:
 >   --vlm-model mlx-community/Qwen3.5-4B-MLX-4bit
 > ```
 
-The docked **Command & RL Lab** sits open beside the battlefield by default (collapse/expand anytime with **`R`**) — switch between Human play, `PPO vs Bot`, and `Qwen3 vs VLM` duels in 1 click while inspecting live Critic Value `V(s)`, Policy Entropy `H(π)`, top-3 action probabilities, General Staff `<think>` dispatches, and the 11-commander benchmark leaderboards:
+The docked **Command & RL Lab** sits open beside the battlefield by default (collapse/expand anytime with **`R`**) — switch between Human play, `PPO vs Bot`, and `Qwen3 vs VLM` duels in 1 click while inspecting live Critic Value `V(s)`, Policy Entropy `H(π)`, top-3 action probabilities, General Staff `<think>` dispatches, and the 12-commander benchmark leaderboards:
 
 ![Digital Kriegsspiel Command & RL Lab — Live Elo Leaderboard & Continual RL Benchmarks](docs/figures/arena_research_lab.png)
 

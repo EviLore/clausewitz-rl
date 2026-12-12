@@ -1,0 +1,256 @@
+{
+  "games": [
+    {
+      "theater": "schwerpunkt",
+      "site": "wagram",
+      "side": 0,
+      "world_seed": 991365627,
+      "opponent_seed": 374615394,
+      "executor_seed": 839903312,
+      "score": 1.0,
+      "orders": [
+        {
+          "turn": 1,
+          "posture": "CONSOLIDATE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 2,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 3,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 4,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 5,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 6,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 7,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 8,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "theater": "schwerpunkt",
+      "site": "wagram",
+      "side": 1,
+      "world_seed": 991365627,
+      "opponent_seed": 374615394,
+      "executor_seed": 839903312,
+      "score": 0.0,
+      "orders": [
+        {
+          "turn": 1,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 2,
+          "posture": "MAGAZINE_RAID",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 3,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 4,
+          "posture": "MAGAZINE_RAID",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 5,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 6,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 7,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 8,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 9,
+          "posture": "ARTILLERY_PREP",
+          "sector": "CENTER",
+          "priority": "ARTILLERY",
+          "valid": true
+        },
+        {
+          "turn": 10,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 11,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "ARTILLERY",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "theater": "schwerpunkt",
+      "site": "borodino",
+      "side": 0,
+      "world_seed": 578576696,
+      "opponent_seed": 873781574,
+      "executor_seed": 692072315,
+      "score": 1.0,
+      "orders": [
+        {
+          "turn": 1,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "ARTILLERY",
+          "valid": true
+        },
+        {
+          "turn": 2,
+          "posture": "FLANK_ENVELOP",
+          "sector": "EAST",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 3,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 4,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "ARTILLERY",
+          "valid": true
+        },
+        {
+          "turn": 5,
+          "posture": "MAGAZINE_RAID",
+          "sector": "EAST",
+          "priority": "CAVALRY",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "theater": "schwerpunkt",
+      "site": "borodino",
+      "side": 1,
+      "world_seed": 578576696,
+      "opponent_seed": 873781574,
+      "executor_seed": 692072315,
+      "score": 1.0,
+      "orders": [
+        {
+          "turn": 1,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 2,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 3,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 4,
+          "posture": "FLANK_ENVELOP",
+          "sector": "EAST",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 5,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        }
+      ]
+    }
+  ],
+  "win_rate": 0.75,
+  "wins": 3,
+  "draws": 0,
+  "losses": 1,
+  "valid_order_rate": 1.0
+}

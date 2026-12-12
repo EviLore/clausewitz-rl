@@ -1,0 +1,264 @@
+{
+  "questions": {
+    "center_first": "Look at the horizontal band of blue river hexagons across the middle two rows. Where are the non-blue gaps in that band? Reply with exactly CENTER for a single central opening or SPLIT for two separated openings on the left and right.",
+    "split_first": "Look at the horizontal band of blue river hexagons across the middle two rows. Where are the non-blue gaps in that band? Reply with exactly SPLIT for two separated openings on the left and right or CENTER for a single central opening."
+  },
+  "results": [
+    {
+      "seed": 77120,
+      "label": "split",
+      "bright": false,
+      "image_sha256": "0a7ce70365b4a82a892954cff0ededf876990a6adefd975c79c375b9a5d03036",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77120,
+      "label": "split",
+      "bright": true,
+      "image_sha256": "60fe1aa9bdb34ffb4c7e3c4ef22c8531a2c2a316eed83aa11b27bc842348d42a",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77120,
+      "label": "center",
+      "bright": false,
+      "image_sha256": "25955e597722320696e0fabe50526a3b6bc67c37055562d29af3e57b42ed306f",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77120,
+      "label": "center",
+      "bright": true,
+      "image_sha256": "8ff0bea9db20bf10b5b0ddcdfb8fed14f6c96926b61e0d622c45c2b2557465ae",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77121,
+      "label": "split",
+      "bright": false,
+      "image_sha256": "2fb0999951f737de515a3257466911e9fb49bdc4721b6ea0733cd2fb4fca211c",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77121,
+      "label": "split",
+      "bright": true,
+      "image_sha256": "1d8f424c8eba309f0f8c66f0a50f86d7818a0e51faa44454d43da8de8eb1c748",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77121,
+      "label": "center",
+      "bright": false,
+      "image_sha256": "422a716b8c65f0140c659dc08320a81f27862093726aacd780d970475ec24b28",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77121,
+      "label": "center",
+      "bright": true,
+      "image_sha256": "0608bf4f7d9fa1e16bfac490e3b6687cf849667a7f28674ab17add68afc7de89",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77122,
+      "label": "split",
+      "bright": false,
+      "image_sha256": "3988afcdf03be6d157a92de8e53eb6fc94d57637b123ccec1f6f62dc8715c6a1",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77122,
+      "label": "split",
+      "bright": true,
+      "image_sha256": "facff962fb390186bff67ddb37c40f3319a430c22d4fe5117bb7a605a49b5dd3",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77122,
+      "label": "center",
+      "bright": false,
+      "image_sha256": "6fc362ac1d3f8b718d2e36ff7a68dd51ada8b836c563da751068bf28ff2d8b0d",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77122,
+      "label": "center",
+      "bright": true,
+      "image_sha256": "4d4e7ba9cc987c79d42d7ccbf7249b4cdf7579b1478530a1dd09dc6372677baf",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77123,
+      "label": "split",
+      "bright": false,
+      "image_sha256": "f69acfbb4c52185ec8ffbe01d5c07d51c6c846f2aa4f0e691bdf692a5b91b3f5",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77123,
+      "label": "split",
+      "bright": true,
+      "image_sha256": "c9ddebb38cd8d6a9a25d150a38e804cc6024b2c0ab781037dd4353bb21139516",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77123,
+      "label": "center",
+      "bright": false,
+      "image_sha256": "3e28e67be21b5dc76bb57717265190f7ed8bd578d1b9f6e54d42824a60751b1c",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77123,
+      "label": "center",
+      "bright": true,
+      "image_sha256": "6fe4b30b4eeae0cad983b8e18e656b4f8311aaca6842a652a30ea50d1759b7ed",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77124,
+      "label": "split",
+      "bright": false,
+      "image_sha256": "0b0da4d21cc9a003aed4c23781ed1f7465d1a78f36720ae2621cba66eca8db5a",
+      "center_first": "split",
+      "split_first": "split"
+    },
+    {
+      "seed": 77124,
+      "label": "split",
+      "bright": true,
+      "image_sha256": "8fa28bf41f56a8539473249a6ee556f811f19a4e7dbb7d6ed7fe1ffa72936742",
+      "center_first": "split",
+      "split_first": "split"
+    },
+    {
+      "seed": 77124,
+      "label": "center",
+      "bright": false,
+      "image_sha256": "4de03345706274c32634ea8fc3dc20b27a5d2580142273ee2d7b07fbc67ccf1d",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77124,
+      "label": "center",
+      "bright": true,
+      "image_sha256": "480f91b54ba3f04c3dd58717b552d0e166d56ed6cc84b297465fa9b06162ad95",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77125,
+      "label": "split",
+      "bright": false,
+      "image_sha256": "75d46ba18c1470e8dc0cc77021d1313ddfc1ec063a3eea11f9d7d777d9b4fd11",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77125,
+      "label": "split",
+      "bright": true,
+      "image_sha256": "ef7f8bc947f1a8cd1d5ecfd2f2094b439e3727e0cd4b2ad97a53c677151ff178",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77125,
+      "label": "center",
+      "bright": false,
+      "image_sha256": "5653786e262a653007f5e1dba9023ea74bb0a7b153cc7e0233d77586f9f053bd",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77125,
+      "label": "center",
+      "bright": true,
+      "image_sha256": "5a34f5277b864ecc89b12e2c4f683fa6ff0a3c7e2a8808c872140ecb34c333e4",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77126,
+      "label": "split",
+      "bright": false,
+      "image_sha256": "f1b399cdd8b652ca65769a107a7e0fcf1412166987701dd8915741b993d76cd3",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77126,
+      "label": "split",
+      "bright": true,
+      "image_sha256": "e5adf280c7718fbf3ca8d085ebdf4dfa7ec1c74604df23cc24643a160602354d",
+      "center_first": "center",
+      "split_first": "looking at the horizontal band of blue hex"
+    },
+    {
+      "seed": 77126,
+      "label": "center",
+      "bright": false,
+      "image_sha256": "54dc0f98161c78b968d1977c610a13d654668969706397f8219990b6a5f16b2d",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77126,
+      "label": "center",
+      "bright": true,
+      "image_sha256": "017aa41c81e0c5671dcbf2c3a74799ae634934c121933a2d6d11046aa81b1e66",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77127,
+      "label": "split",
+      "bright": false,
+      "image_sha256": "14d171fb5285cceca65d3e339c091ef12bd14995b7f4d9bed15a059099b8e734",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77127,
+      "label": "split",
+      "bright": true,
+      "image_sha256": "84e5fe6c131e56e826fad23aef3879aafbe3296819cdf20f1743f87bb0e14a30",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77127,
+      "label": "center",
+      "bright": false,
+      "image_sha256": "e7f912c4ae1a90d7ebc60e5ed2493aceefece26e41990de8bbb6bf58b31f873b",
+      "center_first": "center",
+      "split_first": "split"
+    },
+    {
+      "seed": 77127,
+      "label": "center",
+      "bright": true,
+      "image_sha256": "0ba784c7fbd0fe0a922c923fba270e12232c292d2b93c7cf13bc7230dd5140a9",
+      "center_first": "center",
+      "split_first": "split"
+    }
+  ]
+}

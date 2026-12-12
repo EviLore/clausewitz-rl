@@ -1,0 +1,110 @@
+{
+  "theater": "kleinkrieg",
+  "seed": 77123,
+  "side": 1,
+  "brief": "Campaign: Kleinkrieg (Villages & Squares). Turn 1. Side: RED (North). Issue one order.",
+  "image_sha256": {
+    "split": "f69acfbb4c52185ec8ffbe01d5c07d51c6c846f2aa4f0e691bdf692a5b91b3f5",
+    "center": "3e28e67be21b5dc76bb57717265190f7ed8bd578d1b9f6e54d42824a60751b1c"
+  },
+  "perception": {
+    "split": "center",
+    "center": "center"
+  },
+  "orders": {
+    "split": [
+      "MAGAZINE_RAID",
+      "EAST",
+      "HUSSAR"
+    ],
+    "center": [
+      "MAGAZINE_RAID",
+      "EAST",
+      "HUSSAR"
+    ],
+    "blind": [
+      "DEFEND_SQUARE",
+      "CENTER",
+      "HUSSAR"
+    ]
+  },
+  "scores": {
+    "split": {
+      "split": 1.0,
+      "center": 1.0,
+      "blind": 0.5
+    },
+    "center": {
+      "split": 0.5,
+      "center": 0.5,
+      "blind": 0.375
+    }
+  },
+  "outcomes": {
+    "split": {
+      "split": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "center": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "blind": [
+        1.0,
+        1.0,
+        1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        -1.0
+      ]
+    },
+    "center": {
+      "split": [
+        -1.0,
+        1.0,
+        -1.0,
+        1.0,
+        1.0,
+        1.0,
+        -1.0,
+        -1.0
+      ],
+      "center": [
+        -1.0,
+        1.0,
+        -1.0,
+        1.0,
+        1.0,
+        1.0,
+        -1.0,
+        -1.0
+      ],
+      "blind": [
+        -1.0,
+        1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        1.0,
+        -1.0,
+        -1.0
+      ]
+    }
+  },
+  "benefit": 0.0
+}

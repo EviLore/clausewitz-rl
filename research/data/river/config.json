@@ -1,0 +1,20 @@
+{
+  "executor": "champion_ppo_seed42.pt",
+  "sha256": "ac3cff7214772529559f8379d6d7b733ae55f4fde47e70a6a8d863f222ca94bf",
+  "model": "mlx-community/Qwen3.5-4B-MLX-4bit",
+  "versions": {
+    "numpy": "2.5.5",
+    "torch": "2.15.0",
+    "mlx": "0.32.5",
+    "mlx-lm": "0.32.2",
+    "mlx-vlm": "0.8.4",
+    "transformers": "5.27.0"
+  },
+  "seed": 77120,
+  "rollouts": 8,
+  "question": "Look at the horizontal band of blue river hexagons across the middle two rows. Where are the non-blue gaps in that band? Reply with exactly CENTER for a single central opening or SPLIT for two separated openings on the left and right.",
+  "temperature": 0,
+  "max_tokens": 160,
+  "order_prompt": "You are a Napoleonic Chief of Staff grounded in Carl von Clausewitz's *On War* (1832).\nAt the start of each turn, analyze the Fog-of-War operational briefing (doctrine, terrain, board shape, supply reach, moral forces, and spotted enemy corps) and issue ONE mission-type operational order (*Auftragstaktik*) for your corps commanders.\n\nThink briefly inside <think>...</think> (2-4 concise sentences), then output a single JSON object inside <order>...</order> with exact keys:\n- \"posture\": one of [\"ASSAULT_HQ\", \"FLANK_ENVELOP\", \"DEFEND_SQUARE\", \"MAGAZINE_RAID\", \"ARTILLERY_PREP\", \"CONSOLIDATE\"]\n- \"sector\": one of [\"WEST\", \"CENTER\", \"EAST\"] (main effort / Schwerpunkt flank)\n- \"priority\": one of [\"INFANTRY\", \"CAVALRY\", \"ARTILLERY\", \"HUSSAR\", \"TIRAILLEUR\", \"BALANCED\"]\n\nExample:\n<think>Enemy Cuirassiers threaten our eastern flank while their magazine is lightly guarded. Hold our center line in Square and sweep Hussars east to raid their supply line.</think>\n<order>{\"posture\": \"MAGAZINE_RAID\", \"sector\": \"EAST\", \"priority\": \"HUSSAR\"}</order>\n\nIf a rendered top-down Fog-of-War map accompanies this briefing, use its geometry (Blue = South/P0, Red = North/P1, dark blue = impassable river, slate = impassable cliff, green = woods/cover, violet = ridge heights, gold = HQ/Magazines, dimmed hexes = Fog of War). Use only the information provided.",
+  "revision": "32f3e8ecf65426fc3306969496342d504bfa13f3"
+}

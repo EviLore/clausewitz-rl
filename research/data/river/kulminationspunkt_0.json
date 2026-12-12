@@ -1,0 +1,110 @@
+{
+  "theater": "kulminationspunkt",
+  "seed": 77126,
+  "side": 0,
+  "brief": "Campaign: Kulminationspunkt (1812 Winter). Turn 1. Side: BLUE (South). Issue one order.",
+  "image_sha256": {
+    "split": "f1b399cdd8b652ca65769a107a7e0fcf1412166987701dd8915741b993d76cd3",
+    "center": "54dc0f98161c78b968d1977c610a13d654668969706397f8219990b6a5f16b2d"
+  },
+  "perception": {
+    "split": "center",
+    "center": "center"
+  },
+  "orders": {
+    "split": [
+      "MAGAZINE_RAID",
+      "EAST",
+      "HUSSAR"
+    ],
+    "center": [
+      "MAGAZINE_RAID",
+      "EAST",
+      "HUSSAR"
+    ],
+    "blind": [
+      "ASSAULT_HQ",
+      "CENTER",
+      "INFANTRY"
+    ]
+  },
+  "scores": {
+    "split": {
+      "split": 0.125,
+      "center": 0.125,
+      "blind": 0.125
+    },
+    "center": {
+      "split": 0.5,
+      "center": 0.5,
+      "blind": 0.5
+    }
+  },
+  "outcomes": {
+    "split": {
+      "split": [
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        -1.0,
+        -1.0
+      ],
+      "center": [
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        -1.0,
+        -1.0
+      ],
+      "blind": [
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        -1.0,
+        -1.0
+      ]
+    },
+    "center": {
+      "split": [
+        1.0,
+        -1.0,
+        1.0,
+        -1.0,
+        1.0,
+        1.0,
+        -1.0,
+        -1.0
+      ],
+      "center": [
+        1.0,
+        -1.0,
+        1.0,
+        -1.0,
+        1.0,
+        1.0,
+        -1.0,
+        -1.0
+      ],
+      "blind": [
+        1.0,
+        -1.0,
+        1.0,
+        1.0,
+        -1.0,
+        1.0,
+        -1.0,
+        -1.0
+      ]
+    }
+  },
+  "benefit": 0.0
+}

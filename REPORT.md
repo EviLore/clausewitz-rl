@@ -4,6 +4,10 @@
 
 *Author: Tyler Malka · Platform: Single Apple M1 Max (32 GB) · PyTorch MPS + Apple MLX*
 
+> **Current results.** The [visual grounding follow-up](research/roadmap/results.md) covers the paired games against Qwen3-4B GRPO, visual replay, KL and projector studies.
+
+> **Historical results.** The [Phase 0 report](research/phase0-results.md) uses corrected evaluation and training code. The [audit](research/visual-grounding-audit.md) documents sampling and rollout issues. The historical CBP implementation counted resets without writing them back to the network. Interpret its scores as results for the remaining interventions.
+
 ---
 
 ## Abstract
@@ -14,8 +18,8 @@ Our five principal empirical findings are:
 1. **Hierarchical *Auftragstaktik* decisively dethrones our hand-crafted heuristic (`1000 Elo` → `#3`).** In a 444-game, 12-commander Bradley-Terry Elo tournament across all 4 campaigns and 10 battle sites, **`🧠 Qwen3-4B GRPO (Base-KL)`** paired with **`🏆 Champion PPO`** dominates at **`1209.5 Elo` (`86.4%` WR, `38W–6L`)**, adding **`+229.2 Elo`** over standalone `Champion PPO` (`980.3 Elo`). **`👁 Qwen3.5-4B Vision VLM`** takes `#2` at **`1010.3 Elo` (`65.9%` WR)**.
 2. **KL-safe trust-region League RL surpasses its imitation teacher by `+16.4%` WR.** Two-stage **`🏆 Champion PPO`** (`HexPolicyNet`, `d=128`, 3 Transformer layers, FiLM doctrine conditioning) distills multi-doctrine fundamentals to `46.9%` WR vs. `TacticalBot`, then improves via KL-safe PPO (`target_kl=0.015`) + WR-gated Self-Play League to **`63.3%` WR across 192 out-of-sample games**, beating `TacticalBot` on every single campaign (`70.8%` *Schwerpunkt*, `66.7%` *Kleinkrieg*, `61.5%` *Nebel*, `54.2%` *Kulminationspunkt*).
 3. **Replay vs. Doctrine-FiLM trade-off in from-scratch Neural Continual RL (`n=3` seeds).** Across 15 sequential runs, **`🔁 Replay PPO`** achieves the best retention (`0.496 ± 0.075` Final WR, lowest forgetting `0.050 ± 0.071`), while **`🎛 Doctrine-FiLM PPO`** achieves the strongest immediate mastery (`0.442 ± 0.012`) and zero-shot Forward Transfer (`+0.383 ± 0.119`). Classic **`⚓ EWC + KL`** suffers negative backward transfer (`-0.050`) due to weight rigidity.
-4. **Visual Fog-of-War maps deliver massive choke-point gains for VLMs.** Providing `Qwen3.5-4B` with rendered top-down hex maps improves zero-shot win rate by **`+53.8%` relative** (`26.0% → 40.0%`) across 100 choke-point games—doubling win rate on *Aspern-Essling* river bridges (`25% → 50%`) and tripling it on *Friedland* (`20% → 60%`).
-5. **Zero-memory Base+Prior KL anchoring stabilizes MLX LoRA-GRPO, while frozen-vision VLMs exhibit *Visual Grounding Drift*.** On `Qwen3-1.7B`, MLX LoRA-GRPO yields a **`+20.8%`** surge with positive backward transfer; on `Qwen3.5-4B`, language-only LoRA-GRPO improves Text-Only (`31.2% → 37.5%`, `BWT +0.167`) while naive language-adapter updates under a frozen vision tower degrade visual grounding (`56.2% → 25.0%`), motivating our controlled grounded-VLM mitigation study.
+4. **Map effects varied across sites.** Text won 19/60 and vision won 22/60 in the six-site comparison. Excluding Wagram gives 13/50 and 20/50.
+5. **The cause of the VLM decline is unresolved.** Vision went from 9/16 points initially to 4/16 after continual training. The evaluation seeds changed and the original trainer did not record within-group decision diversity.
 
 ---
 
@@ -41,7 +45,7 @@ To prevent spatial overfitting to a rectangular grid, `clausewitz/maps.py` gener
 ## 2. Architectures & Continual Learning Methods
 
 ### 2.1 Tactical Corps Network (`HexPolicyNet`)
-Observations are rotated 180° into a canonical egocentric frame (friendly HQ always south, enemy HQ always north) with `31` spatial channels (`12×12`), `16` global scalars, and a `17`-dim normalized Clausewitzian doctrine vector:
+Observations are rotated 180° into a canonical egocentric frame (friendly HQ always south, enemy HQ always north) with `31` spatial channels (`12×12`), `16` global scalars, and a `30`-dim normalized Clausewitzian doctrine vector:
 - **Encoder:** `3×3` Conv stem + 2 Residual GroupNorm blocks → `144` hex tokens + learned 2D positional embeddings + projected globals → **optional FiLM modulation** (`tokens = tokens * (1 + γ(d)) + β(d)`, zero-initialized) → `2–3` full-board Multi-Head Self-Attention Transformer layers (`4` heads).
 - **Heads:** Per-hex pointer logit head (`[B, 144]`), pooled + active-unit `HOLD` logit head (`[B, 1]`), invalid-action masking (`-1e4`), and pooled Actor-Critic Value head `V(s)`.
 
@@ -54,7 +58,7 @@ Once per friendly turn, an open-weight Apple MLX model (`Qwen3-4B-4bit` or `Qwen
 
 ### 3.1 Cross-Paradigm 12-Commander Round-Robin Elo Tournament (444 Games)
 
-All 12 commanders competed in balanced side-swapped pairings cycled across all 4 campaigns and randomized across all 10 battle sites, rated via order-independent L2-regularized Bradley-Terry MLE anchored at `TacticalBot = 1000 Elo`:
+All 12 commanders competed in alternating seats tied to the campaign cycle across all 4 campaigns and randomized across all 10 battle sites, rated via order-independent L2-regularized Bradley-Terry MLE anchored at `TacticalBot = 1000 Elo`:
 
 | Rank | Commander | Paradigm | Elo | Overall WR | W-D-L |
 | :---: | :--- | :--- | :---: | :---: | :---: |
@@ -97,7 +101,7 @@ Each method trained sequentially (`C1 → C2 → C3 → C4`) from random initial
 
 ### 3.3 Open-Weight Apple MLX LoRA-GRPO Scaling (`Qwen3-1.7B` → `Qwen3-4B`)
 
-Using verifiable wargame rollout rewards (Dr. GRPO without length-bias distortion) on Apple Silicon MLX:
+These historical runs used group standard-deviation scaling with per-reply length normalization. The revised trainers use centered rewards and a fixed token denominator.
 - **`Qwen3-1.7B-4bit` (`+20.8%` surge):** Untrained zero-shot `33.3%` → `kl_anchored_grpo` **`54.2%`** Final WR (`BWT +0.222`, forgetting `0.000`).
 - **`Qwen3-4B-4bit` (Base+Prior KL Anchoring):** Strong zero-shot priors (`50–65%`) degrade under naive GRPO or prior-only KL (`37.5%`), whereas zero-memory **Base+Prior KL anchoring (`base_kl_grpo`)** preserves alignment and reaches **`50.0%`** post-CL WR while winning **`1209.5 Elo`** in full tournament play.
 
@@ -107,9 +111,9 @@ Using verifiable wargame rollout rewards (Dr. GRPO without length-bias distortio
 
 ### 3.4 Vision vs. Text Ablation & Continual VLM-GRPO (`Qwen3.5-4B-MLX-4bit`)
 
-- **100-Game Choke-Point Zero-Shot Ablation (`6` sites):** Providing a rendered Fog-of-War hex map lifts win rate from `26.0%` (Text-Only) to **`40.0%`** (**`+53.8%` relative**), with the largest jumps on geometric bottlenecks: *Aspern-Essling* river bridges (`25% → 50%`) and *Friedland* hourglass (`20% → 60%`).
-- **Continual VLM-GRPO & *Visual Grounding Drift*:** Across 4 sequential campaigns on randomized 10 sites, `Qwen3.5-4B` started **+25.0% ahead with Vision (`56.2%` vs. `31.2%`)**. Standard language-backbone LoRA-GRPO (`lora_layers=8`, `lr=4e-6`, `base_kl=0.10`) boosted Text-Only (`31.2% → 37.5%`, `BWT +0.167`, `0.0%` forgetting), while Vision+Text drifted down to `25.0%` as language-only updates desynchronized cross-modal attention from the frozen `vision_tower`.
-- **Grounded VLM Mitigation (`grounded_vlm_grpo`):** Under identical seeds, corps checkpoint, and randomized 10-site protocol, restricting LoRA to the top 4 layers (`rank=4`, `scale=4.0`, `lr=1.5e-6`, leaving early/mid visual fusion layers frozen) with positive-outcome gating (`max_reward ≥ 0.2`), visual experience replay (`0.35`), and strong Base-KL (`0.25`) reduced gradient norms `10×` (`0.0025–0.013` vs. `0.03–0.15`), lifted per-stage **Immediate Avg WR by `+12.5%` (`25.0% → 37.5%`)**, improved Forward Transfer (`-0.333 → -0.250`), recovered to `43.8%` after C2 (*Kleinkrieg* `75%`) and `37.5%` after C3, and achieved `50%` on C4 *Kulminationspunkt* (vs. `0%` baseline)—yet still dropped to `25.0%` final WR (losing *Schwerpunkt* `75% → 0%`). This rules out noisy negative updates or deep-layer drift as the sole cause: **language-only LoRA-GRPO beneath a frozen `vision_tower` + frozen `mm_projector` inherently incurs a Visual Grounding Drift tax**, whereas keeping the zero-shot VLM frozen atop **`🏆 Champion PPO`** achieves **`1010.3 Elo` (`#2` overall, beating `TacticalBot`)**.
+- The six-site comparison recorded 31.7% for text and 36.7% for vision. The five-site subset excluding Wagram gave 26.0% and 40.0%. On Aspern-Essling, the six-site file records 2/10 versus 4/10.
+- Both vision runs finished at 4/16. The revised evaluation fixes board and executor seeds across checkpoints and tracks scores for each seat.
+- The grounded run changed LoRA depth, rank, learning rate, reward gating, earlier-campaign sampling and KL penalties together. Seven of sixteen groups logged a nonzero gradient norm. These data do not identify a projector effect or establish that the model lost visual grounding.
 
 | `Qwen3.5-4B` Continual GRPO Condition | Zero-Shot WR | Immediate WR | Stage 2 / 3 WR | Final Post-C4 WR | BWT | FWT |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -129,7 +133,7 @@ Beyond offline benchmarks, `clausewitz-rl` ships a zero-overhead interactive bro
 
 ---
 
-## 5. Reproducibility
+## 5. Commands for the revised protocol
 
 ```bash
 # Install
@@ -141,7 +145,7 @@ uv pip install --python .venv/bin/python -e ".[dev,llm,vision]"
 
 # 2. Run 12-Commander Round-Robin Elo Tournament
 HF_HUB_DISABLE_IMPLICIT_TOKEN=1 .venv/bin/python -u -m clausewitz.elo \
-  --games-per-pair 8 --include-llm --include-vlm --llm-games-per-pair 4 --board-shape random
+  --games-per-pair 8 --include-llm --include-vlm --llm-games-per-pair 8 --board-shape random
 
 # 3. Run Grounded Continual VLM-GRPO Mitigation (Qwen3.5-4B MLX)
 HF_HUB_DISABLE_IMPLICIT_TOKEN=1 .venv/bin/python -u -m clausewitz.llm.vlm_grpo_cl \

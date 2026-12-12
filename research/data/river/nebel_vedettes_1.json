@@ -1,0 +1,110 @@
+{
+  "theater": "nebel_vedettes",
+  "seed": 77125,
+  "side": 1,
+  "brief": "Campaign: Nebel & Vedettes (1806 Deep Fog). Turn 1. Side: RED (North). Issue one order.",
+  "image_sha256": {
+    "split": "75d46ba18c1470e8dc0cc77021d1313ddfc1ec063a3eea11f9d7d777d9b4fd11",
+    "center": "5653786e262a653007f5e1dba9023ea74bb0a7b153cc7e0233d77586f9f053bd"
+  },
+  "perception": {
+    "split": "center",
+    "center": "center"
+  },
+  "orders": {
+    "split": [
+      "MAGAZINE_RAID",
+      "EAST",
+      "HUSSAR"
+    ],
+    "center": [
+      "MAGAZINE_RAID",
+      "EAST",
+      "HUSSAR"
+    ],
+    "blind": [
+      "DEFEND_SQUARE",
+      "CENTER",
+      "INFANTRY"
+    ]
+  },
+  "scores": {
+    "split": {
+      "split": 0.875,
+      "center": 0.875,
+      "blind": 1.0
+    },
+    "center": {
+      "split": 0.625,
+      "center": 0.625,
+      "blind": 0.625
+    }
+  },
+  "outcomes": {
+    "split": {
+      "split": [
+        1.0,
+        -1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "center": [
+        1.0,
+        -1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "blind": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "center": {
+      "split": [
+        1.0,
+        1.0,
+        1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        1.0,
+        -1.0
+      ],
+      "center": [
+        1.0,
+        1.0,
+        1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        1.0,
+        -1.0
+      ],
+      "blind": [
+        1.0,
+        1.0,
+        1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        1.0,
+        -1.0
+      ]
+    }
+  },
+  "benefit": 0.0
+}

@@ -47,7 +47,19 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 
 ---
 
-## Research Questions & Key Takeaways
+## Current evaluation protocol
+
+**[Visual grounding roadmap results](research/roadmap/results.md)** · [Follow-up protocol](research/roadmap/protocol.md) · [Reproducible game and training logs](research/data/roadmap-logs.zip)
+
+The locked Qwen3.5 route policy went 15–17 against Qwen3-4B GRPO on 16 natural river boards with both seats played. Training the full projector raised route accuracy from 40/64 to 64/64 and game score against TacticalBot from 60.64% to 63.28% with Champion executing orders. In an exploratory match on the original boards the projector went 13–1–18 against the incumbent. The study found little forgetting across four campaigns that shared the same visual task.
+
+**[First visual study and held-out results](research/grounding-results.md)** · [Protocol](research/grounding-protocol.md) · [Experiment logs](research/data/grounding-logs.zip)
+
+On 16 new boards, matching the map to the position improved the game score by 6.45 percentage points over swapping maps when a sector choice persisted for the whole game. The strongest fixed candidate scored within one point of both models. Training improved route identification by two answers out of 64 on these boards. It did not establish a game-strength gain over frozen Qwen.
+
+See the [paired frozen baseline and visual pilot](research/phase0-results.md), [research review](research/visual-grounding.md) and [audit of the earlier experiments](research/visual-grounding-audit.md). The original leaderboard, figures and training tables below are historical. The old tournament tied side to campaign, the dormant-neuron reset did not write back, and the VLM sampling and rollout protocol could introduce spurious reward differences. Those runs cannot isolate the effects of the projector, continual learning or neuron recycling.
+
+## Historical Research Questions & Key Takeaways
 
 All experiments ran locally on a single **Apple M1 Max (32 GB)** using PyTorch MPS (`num_envs=32`) and Apple MLX (`mlx-lm` / `mlx-vlm`).
 
@@ -55,8 +67,8 @@ All experiments ran locally on a single **Apple M1 Max (32 GB)** using PyTorch M
 | :--- | :--- | :--- |
 | **1. Which Continual RL method retains skill best across 4 shifting campaigns?** | **🔁 `Replay PPO`: 49.6% WR**<br/>**🎛 `Doctrine-FiLM`: 47.9% WR** *(3 seeds)* | Both beat 🌱 `Naive PPO` (39.6%) and ⚓ `EWC` (34.2%). Replay minimizes forgetting (`5.0%`); FiLM adapts fastest to unseen doctrines (`+38.3%` FWT). |
 | **2. Can hierarchical LLM/VLM Staff + RL Corps beat our hand-crafted heuristic?** | **🧠 `Qwen3-4B GRPO`: 1209.5 Elo**<br/>**👁 `Qwen3.5-4B VLM`: 1010.3 Elo**<br/>*(both beat 🧭 `TacticalBot` = 1000)* | Pairing strategic LLM/VLM General Staff with **`🏆 Champion PPO`** (`63.3%` WR vs. `TacticalBot` across 192g) dethrones `TacticalBot` to #3 and adds **+229 Elo** over standalone neural RL. |
-| **3. Does seeing a rendered hex map help a Vision-Language Model?** | **👁 +53.8% rel. on choke points**<br/>*(+25.0% zero-shot across 4 campaigns)* | Visual Fog-of-War maps double win rate on river bridges (*Aspern-Essling*) and triple it on hourglass bottlenecks (*Friedland*) vs. text alone. |
-| **4. Can we post-train LLMs & VLMs continually with Apple MLX LoRA-GRPO?** | **🧠 `Qwen3-1.7B`: +20.8%**<br/>**👁 `Qwen3.5-4B` Text: +6.3%** | Weaker zero-shot models gain strongly with positive transfer; strong 4B models need Base+Prior KL anchoring, and frozen-vision VLMs exhibit *Visual Grounding Drift*. |
+| **3. Did a rendered map help in the historical comparison?** | Six sites, 120 games, **31.7% → 36.7%** | The result varied by site. The five-site subset excluding Wagram gave 26% → 40%. |
+| **4. What happened during continual VLM training?** | Vision score fell from 9/16 to 4/16 | Evaluation boards changed between stages. The role of visual forgetting remains open. |
 
 ---
 
@@ -138,7 +150,7 @@ Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, 
 
 ### 1. Cross-Paradigm Round-Robin Elo Tournament
 
-- **Setup:** 12 commanders played **444 balanced games** cycled across all 4 campaigns and randomized across all 10 battle sites, rated via order-independent Bradley-Terry MLE (`TacticalBot = 1000 Elo`).
+- The historical tournament alternated sides while cycling through four campaigns. The new schedule plays both seats on the same world before moving to the next campaign.
 - **Result:** **Both hierarchical LLM/VLM commanders dethroned 🧭 `TacticalBot` (`1000 Elo` → #3)!** **`🧠 Qwen3-4B GRPO (Base-KL)`** dominated at **`1209.5 Elo` (`86.4%` WR, `38W–6L`)**, beating `TacticalBot` `3–1` and adding **`+229.2 Elo`** over its standalone **`🏆 Champion PPO`** Corps (`980.3 Elo`, `5–3` vs. `TacticalBot` in tournament and `63.3%` WR over 192 out-of-sample games). **`👁 Qwen3.5-4B Vision VLM`** took **#2 at `1010.3 Elo` (`65.9%` WR)**.
 
 | Rank | Commander | Paradigm | Elo | Overall WR | W-D-L |
@@ -156,7 +168,7 @@ Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, 
 | 11 | 🏟 `Doctrine-FiLM PPO (League)` | Cold-Start Self-Play League | 790.5 | 40.0% | 32-0-48 |
 | 12 | 🎲 `RandomBot` | Uniform Legal Random | -345.5 | 0.0% | 0-0-80 |
 
-> **Why did `🧠 Qwen3-4B GRPO + 🏆 Champion PPO` surge to `1209.5 Elo`?** Two compounding discoveries: (1) adding `target_kl=0.015` early stopping + Stage-1 multi-site distillation → Stage-2 KL-safe League PPO lifted standalone neural RL by **+122 Elo** (`858 → 980`, beating `TacticalBot` **63.3%** over 192 games); and (2) steering that stronger neural Corps with once-per-turn strategic directives from `Qwen3-4B GRPO` added another **+229 Elo** (`980 → 1209.5`), sweeping standalone `Champion PPO` `4–0` and beating `TacticalBot` `3–1`!
+> The historical 229.2 Elo gap compares two complete systems. It cannot isolate the effect of learned choices from the order bias or the evaluation schedule.
 
 ![Round-Robin Bradley-Terry Elo Leaderboard](docs/figures/elo_leaderboard.png)
 
@@ -215,14 +227,15 @@ Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, 
 ### 4. Vision-Language Strategy & Continual VLM-GRPO (`Qwen3.5-4B`)
 
 - **Setup:** Controlled comparison of **Rendered Fog-of-War Hex Map PNG + Text** vs. **Text-Only** on identical `Qwen3.5-4B-MLX-4bit` weights—both zero-shot (120 games across 6 topologies) and under 4-campaign Continual LoRA-GRPO (frozen `vision_tower` + per-completion gradient accumulation).
-- **Result:** Vision adds **+53.8% relative** win rate on choke-point maps (*Aspern-Essling* **2×**, *Friedland* **3×**) and **+25.0%** zero-shot across all 4 campaigns (`56.2%` vs. `31.2%`). Under online language-only LoRA-GRPO, **Text-Only improved (`31.2% → 37.5%`, `BWT +0.167`)**, whereas **Vision+Text suffered *Visual Grounding Drift* (`56.2% → 25.0%`)**. Adding shallow top-4 LoRA + positive-outcome gating + visual replay (`grounded_vlm_grpo`, `base_kl=0.25`) lifted per-stage **Immediate WR by +12.5%** (`25.0% → 37.5%`, peaking at `43.8%` after C2 and `50%` vs `0%` on C4), yet still could not match frozen zero-shot vision (`56.2%`)—confirming that **frozen-projector language-only LoRA cannot maintain multimodal grounding**, while pairing frozen zero-shot `Qwen3.5-4B Vision` with **`🏆 Champion PPO`** reaches **`1010.3 Elo` (`#2` overall)**.
+- The six-site comparison recorded 19 text wins and 22 vision wins out of 60 per mode. The continual runs below used four games per campaign and different evaluation seeds across stages. The small samples and sampling issues prevent causal conclusions.
 
 | `Qwen3.5-4B-MLX-4bit` Experiment | Text-Only | Vision + Text (Baseline) | Vision + Text (Grounded Top-4 + Replay) |
 | :--- | :---: | :---: | :---: |
-| **Choke-Point Subset (5 sites, 100 games, zero-shot)** | 26.0% | **40.0%** *(+53.8% rel.)* | — |
-| **4-Campaign × 10-Site Zero-Shot Baseline** | 31.2% | **56.2%** *(+25.0%)* | **56.2%** *(exact control)* |
+| **All six sites (120 games, zero-shot)** | 31.7% | **36.7%** | — |
+| **Five sites excluding Wagram (100 games)** | 26.0% | 40.0% | — |
+| **Four campaigns, random sites, initial score** | 31.2% | 56.2% | 56.2% |
 | **4-Campaign Continual GRPO — Immediate Avg WR** | 25.0% | 25.0% | **37.5%** *(+12.5%)* |
-| **4-Campaign Continual GRPO — Final Post-C4 WR** | **37.5%** *(BWT +0.167)* | 25.0% *(Drift)* | 25.0% *(C4 `50%` vs `0%`, frozen-projector tax)* |
+| **4-Campaign Continual GRPO — Final Post-C4 WR** | **37.5%** | 25.0% | 25.0% |
 
 ![Qwen3.5-4B Continual Vision-Language GRPO vs Text-Only Control](docs/figures/vlm_continual_grpo_comparison.png)
 
@@ -241,7 +254,7 @@ Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, 
 <summary><b>CLI Commands for Tests, Benchmarks, League PPO, MLX GRPO, VLM-GRPO &amp; Elo</b></summary>
 
 ```bash
-# Run unit test suite (22 tests)
+# Run unit test suite
 .venv/bin/pytest -v
 
 # 3-seed x 5-method Neural Continual RL benchmark (MPS / CUDA / CPU)
@@ -259,7 +272,7 @@ Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, 
   --model mlx-community/Qwen3.5-4B-MLX-4bit --method outcome_base_kl_grpo --board-shape random
 
 # Cross-paradigm Round-Robin Bradley-Terry Elo Tournament
-.venv/bin/clausewitz-elo --games-per-pair 8 --llm-games-per-pair 4 --board-shape random --include-llm --include-vlm
+.venv/bin/clausewitz-elo --games-per-pair 8 --llm-games-per-pair 8 --board-shape random --include-llm --include-vlm
 ```
 
 </details>

@@ -1,0 +1,382 @@
+{
+  "games": [
+    {
+      "theater": "kleinkrieg",
+      "site": "aspern_essling",
+      "side": 0,
+      "world_seed": 715253596,
+      "opponent_seed": 988973761,
+      "executor_seed": 65769680,
+      "score": 0.0,
+      "orders": [
+        {
+          "turn": 1,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 2,
+          "posture": "CONSOLIDATE",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 3,
+          "posture": "FLANK_ENVELOP",
+          "sector": "EAST",
+          "priority": "HUSSAR",
+          "valid": true
+        },
+        {
+          "turn": 4,
+          "posture": "MAGAZINE_RAID",
+          "sector": "EAST",
+          "priority": "HUSSAR",
+          "valid": true
+        },
+        {
+          "turn": 5,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 6,
+          "posture": "DEFEND_SQUARE",
+          "sector": "WEST",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 7,
+          "posture": "CONSOLIDATE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 8,
+          "posture": "MAGAZINE_RAID",
+          "sector": "WEST",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 9,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 10,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "ARTILLERY",
+          "valid": true
+        },
+        {
+          "turn": 11,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "theater": "kleinkrieg",
+      "site": "aspern_essling",
+      "side": 1,
+      "world_seed": 715253596,
+      "opponent_seed": 988973761,
+      "executor_seed": 65769680,
+      "score": 0.0,
+      "orders": [
+        {
+          "turn": 1,
+          "posture": "FLANK_ENVELOP",
+          "sector": "WEST",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 2,
+          "posture": "MAGAZINE_RAID",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 3,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 4,
+          "posture": "MAGAZINE_RAID",
+          "sector": "EAST",
+          "priority": "HUSSAR",
+          "valid": true
+        },
+        {
+          "turn": 5,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 6,
+          "posture": "MAGAZINE_RAID",
+          "sector": "EAST",
+          "priority": "HUSSAR",
+          "valid": true
+        },
+        {
+          "turn": 7,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 8,
+          "posture": "MAGAZINE_RAID",
+          "sector": "EAST",
+          "priority": "HUSSAR",
+          "valid": true
+        },
+        {
+          "turn": 9,
+          "posture": "ASSAULT_HQ",
+          "sector": "EAST",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 10,
+          "posture": "FLANK_ENVELOP",
+          "sector": "EAST",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 11,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 12,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "theater": "kleinkrieg",
+      "site": "berezina",
+      "side": 0,
+      "world_seed": 342019119,
+      "opponent_seed": 131091726,
+      "executor_seed": 689175412,
+      "score": 1.0,
+      "orders": [
+        {
+          "turn": 1,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 2,
+          "posture": "FLANK_ENVELOP",
+          "sector": "EAST",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 3,
+          "posture": "MAGAZINE_RAID",
+          "sector": "CENTER",
+          "priority": "HUSSAR",
+          "valid": true
+        },
+        {
+          "turn": 4,
+          "posture": "FLANK_ENVELOP",
+          "sector": "WEST",
+          "priority": "HUSSAR",
+          "valid": true
+        },
+        {
+          "turn": 5,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 6,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 7,
+          "posture": "MAGAZINE_RAID",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 8,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 9,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 10,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 11,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 12,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 13,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 14,
+          "posture": "CONSOLIDATE",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 15,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 16,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 17,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "theater": "kleinkrieg",
+      "site": "berezina",
+      "side": 1,
+      "world_seed": 342019119,
+      "opponent_seed": 131091726,
+      "executor_seed": 689175412,
+      "score": 1.0,
+      "orders": [
+        {
+          "turn": 1,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 2,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 3,
+          "posture": "MAGAZINE_RAID",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 4,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "valid": true
+        },
+        {
+          "turn": 5,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 6,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "HUSSAR",
+          "valid": true
+        },
+        {
+          "turn": 7,
+          "posture": "MAGAZINE_RAID",
+          "sector": "CENTER",
+          "priority": "HUSSAR",
+          "valid": true
+        }
+      ]
+    }
+  ],
+  "win_rate": 0.5,
+  "wins": 2,
+  "draws": 0,
+  "losses": 2,
+  "valid_order_rate": 1.0
+}

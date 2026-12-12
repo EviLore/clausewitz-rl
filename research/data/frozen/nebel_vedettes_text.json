@@ -1,0 +1,312 @@
+{
+  "games": [
+    {
+      "theater": "nebel_vedettes",
+      "site": "jena_auerstedt",
+      "side": 0,
+      "world_seed": 346559995,
+      "opponent_seed": 426236161,
+      "executor_seed": 552237154,
+      "score": 0.0,
+      "orders": [
+        {
+          "turn": 1,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 2,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "ARTILLERY",
+          "valid": true
+        },
+        {
+          "turn": 3,
+          "posture": "FLANK_ENVELOP",
+          "sector": "EAST",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 4,
+          "posture": "CONSOLIDATE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 5,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 6,
+          "posture": "CONSOLIDATE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 7,
+          "posture": "MAGAZINE_RAID",
+          "sector": "EAST",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 8,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "HUSSAR",
+          "valid": true
+        },
+        {
+          "turn": 9,
+          "posture": "FLANK_ENVELOP",
+          "sector": "WEST",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 10,
+          "posture": "ASSAULT_HQ",
+          "sector": "EAST",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 11,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "theater": "nebel_vedettes",
+      "site": "jena_auerstedt",
+      "side": 1,
+      "world_seed": 346559995,
+      "opponent_seed": 426236161,
+      "executor_seed": 552237154,
+      "score": 0.0,
+      "orders": [
+        {
+          "turn": 1,
+          "posture": "MAGAZINE_RAID",
+          "sector": "EAST",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 2,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 3,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 4,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "ARTILLERY",
+          "valid": true
+        },
+        {
+          "turn": 5,
+          "posture": "MAGAZINE_RAID",
+          "sector": "EAST",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 6,
+          "posture": "CONSOLIDATE",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 7,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "ARTILLERY",
+          "valid": true
+        },
+        {
+          "turn": 8,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "theater": "nebel_vedettes",
+      "site": "austerlitz",
+      "side": 0,
+      "world_seed": 666100479,
+      "opponent_seed": 861205592,
+      "executor_seed": 709919333,
+      "score": 1.0,
+      "orders": [
+        {
+          "turn": 1,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 2,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 3,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "HUSSAR",
+          "valid": true
+        },
+        {
+          "turn": 4,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": false
+        },
+        {
+          "turn": 5,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "ARTILLERY",
+          "valid": true
+        },
+        {
+          "turn": 6,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 7,
+          "posture": "MAGAZINE_RAID",
+          "sector": "EAST",
+          "priority": "HUSSAR",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "theater": "nebel_vedettes",
+      "site": "austerlitz",
+      "side": 1,
+      "world_seed": 666100479,
+      "opponent_seed": 861205592,
+      "executor_seed": 709919333,
+      "score": 1.0,
+      "orders": [
+        {
+          "turn": 1,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 2,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 3,
+          "posture": "CONSOLIDATE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 4,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 5,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "ARTILLERY",
+          "valid": true
+        },
+        {
+          "turn": 6,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 7,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "HUSSAR",
+          "valid": true
+        },
+        {
+          "turn": 8,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "valid": true
+        },
+        {
+          "turn": 9,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "valid": true
+        },
+        {
+          "turn": 10,
+          "posture": "CONSOLIDATE",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "valid": true
+        },
+        {
+          "turn": 11,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "ARTILLERY",
+          "valid": true
+        }
+      ]
+    }
+  ],
+  "win_rate": 0.5,
+  "wins": 2,
+  "draws": 0,
+  "losses": 2,
+  "valid_order_rate": 0.973
+}

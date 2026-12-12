@@ -1,0 +1,382 @@
+{
+  "model_id": "mlx-community/Qwen3.5-4B-MLX-4bit",
+  "method": "outcome_base_kl_grpo",
+  "board_shape": "random",
+  "seed": 42,
+  "steps_per_theater": 1,
+  "group_size": 4,
+  "theaters": [
+    "schwerpunkt",
+    "kleinkrieg",
+    "nebel_vedettes",
+    "kulminationspunkt"
+  ],
+  "untrained_win_rates": null,
+  "win_matrix": [],
+  "evaluations": [],
+  "cl_metrics": null,
+  "elapsed_sec": 106.7,
+  "history": [
+    {
+      "stage": 0,
+      "theater": "schwerpunkt",
+      "sampled_theater": "schwerpunkt",
+      "step": 1,
+      "generation_seed": 2538906875,
+      "rollout_seed": 1535823438,
+      "site": "berezina",
+      "side": 1,
+      "turn": 3,
+      "distinct_valid_orders": 2,
+      "samples": [
+        {
+          "valid_format": true,
+          "posture": "MAGAZINE_RAID",
+          "sector": "EAST",
+          "priority": "HUSSAR",
+          "delta_pot": -0.1835,
+          "terminal": -1.0,
+          "outcomes": [
+            -1.0,
+            -1.0
+          ],
+          "reward": -1.0,
+          "stop": "eos",
+          "tokens": 67
+        },
+        {
+          "valid_format": true,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "HUSSAR",
+          "delta_pot": -0.1576,
+          "terminal": -1.0,
+          "outcomes": [
+            -1.0,
+            -1.0
+          ],
+          "reward": -1.0,
+          "stop": "eos",
+          "tokens": 80
+        },
+        {
+          "valid_format": true,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "HUSSAR",
+          "delta_pot": -0.1576,
+          "terminal": -1.0,
+          "outcomes": [
+            -1.0,
+            -1.0
+          ],
+          "reward": -1.0,
+          "stop": "eos",
+          "tokens": 85
+        },
+        {
+          "valid_format": true,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "HUSSAR",
+          "delta_pot": -0.1576,
+          "terminal": -1.0,
+          "outcomes": [
+            -1.0,
+            -1.0
+          ],
+          "reward": -1.0,
+          "stop": "eos",
+          "tokens": 98
+        }
+      ],
+      "valid_frac": 1.0,
+      "mean_reward": -1.0,
+      "max_reward": -1.0,
+      "skip": "no_reward_contrast",
+      "grad_norm": 0.0
+    },
+    {
+      "stage": 1,
+      "theater": "kleinkrieg",
+      "sampled_theater": "kleinkrieg",
+      "step": 1,
+      "generation_seed": 2195751784,
+      "rollout_seed": 1038725696,
+      "site": "somosierra",
+      "side": 0,
+      "turn": 3,
+      "distinct_valid_orders": 2,
+      "samples": [
+        {
+          "valid_format": true,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "CAVALRY",
+          "delta_pot": 0.5535,
+          "terminal": 1.0,
+          "outcomes": [
+            1.0,
+            1.0
+          ],
+          "reward": 1.0,
+          "stop": "eos",
+          "tokens": 82
+        },
+        {
+          "valid_format": false,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "delta_pot": 0.0,
+          "terminal": 0.0,
+          "reward": -1.5,
+          "stop": "length",
+          "tokens": 160
+        },
+        {
+          "valid_format": true,
+          "posture": "FLANK_ENVELOP",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "delta_pot": 0.6101,
+          "terminal": 1.0,
+          "outcomes": [
+            1.0,
+            1.0
+          ],
+          "reward": 1.0,
+          "stop": "eos",
+          "tokens": 82
+        },
+        {
+          "valid_format": false,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "BALANCED",
+          "delta_pot": 0.0,
+          "terminal": 0.0,
+          "reward": -1.5,
+          "stop": "length",
+          "tokens": 160
+        }
+      ],
+      "valid_frac": 0.5,
+      "mean_reward": -0.25,
+      "max_reward": 1.0,
+      "skip": null,
+      "loss": 0.3051837384700775,
+      "clip_fraction": 0.0,
+      "mean_abs_logp_delta": 0.018761801766231656,
+      "base_kl": 0.0,
+      "prior_kl": 0.0,
+      "grad_norm": 0.7821729779243469
+    },
+    {
+      "stage": 2,
+      "theater": "nebel_vedettes",
+      "sampled_theater": "nebel_vedettes",
+      "step": 1,
+      "generation_seed": 2605964486,
+      "rollout_seed": 4287128740,
+      "site": "aspern_essling",
+      "side": 0,
+      "turn": 4,
+      "distinct_valid_orders": 4,
+      "samples": [
+        {
+          "valid_format": true,
+          "posture": "ARTILLERY_PREP",
+          "sector": "WEST",
+          "priority": "ARTILLERY",
+          "delta_pot": -0.248,
+          "terminal": 0.0,
+          "outcomes": [
+            1.0,
+            -1.0
+          ],
+          "reward": 0.0,
+          "stop": "eos",
+          "tokens": 115
+        },
+        {
+          "valid_format": true,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "INFANTRY",
+          "delta_pot": -0.248,
+          "terminal": 0.0,
+          "outcomes": [
+            1.0,
+            -1.0
+          ],
+          "reward": 0.0,
+          "stop": "eos",
+          "tokens": 102
+        },
+        {
+          "valid_format": true,
+          "posture": "ASSAULT_HQ",
+          "sector": "CENTER",
+          "priority": "ARTILLERY",
+          "delta_pot": -0.1451,
+          "terminal": 1.0,
+          "outcomes": [
+            1.0,
+            1.0
+          ],
+          "reward": 1.0,
+          "stop": "eos",
+          "tokens": 84
+        },
+        {
+          "valid_format": true,
+          "posture": "ARTILLERY_PREP",
+          "sector": "CENTER",
+          "priority": "TIRAILLEUR",
+          "delta_pot": -0.248,
+          "terminal": 0.0,
+          "outcomes": [
+            1.0,
+            -1.0
+          ],
+          "reward": 0.0,
+          "stop": "eos",
+          "tokens": 67
+        }
+      ],
+      "valid_frac": 1.0,
+      "mean_reward": 0.25,
+      "max_reward": 1.0,
+      "skip": null,
+      "loss": 0.01217101700603962,
+      "clip_fraction": 0.005150103475898504,
+      "mean_abs_logp_delta": 0.023193733766674995,
+      "base_kl": 0.0008990699425339699,
+      "prior_kl": 0.0,
+      "grad_norm": 0.2326064258813858
+    },
+    {
+      "stage": 3,
+      "theater": "kulminationspunkt",
+      "sampled_theater": "kulminationspunkt",
+      "step": 1,
+      "generation_seed": 490306072,
+      "rollout_seed": 3266378896,
+      "site": "leipzig",
+      "side": 1,
+      "turn": 1,
+      "distinct_valid_orders": 3,
+      "samples": [
+        {
+          "valid_format": true,
+          "posture": "MAGAZINE_RAID",
+          "sector": "WEST",
+          "priority": "CAVALRY",
+          "delta_pot": 0.2509,
+          "terminal": 0.0,
+          "outcomes": [
+            1.0,
+            -1.0
+          ],
+          "reward": 0.0,
+          "stop": "eos",
+          "tokens": 82
+        },
+        {
+          "valid_format": true,
+          "posture": "FLANK_ENVELOP",
+          "sector": "WEST",
+          "priority": "HUSSAR",
+          "delta_pot": 0.2509,
+          "terminal": 0.0,
+          "outcomes": [
+            1.0,
+            -1.0
+          ],
+          "reward": 0.0,
+          "stop": "eos",
+          "tokens": 70
+        },
+        {
+          "valid_format": true,
+          "posture": "DEFEND_SQUARE",
+          "sector": "CENTER",
+          "priority": "HUSSAR",
+          "delta_pot": 0.0581,
+          "terminal": -1.0,
+          "outcomes": [
+            -1.0,
+            -1.0
+          ],
+          "reward": -1.0,
+          "stop": "eos",
+          "tokens": 99
+        },
+        {
+          "valid_format": true,
+          "posture": "FLANK_ENVELOP",
+          "sector": "WEST",
+          "priority": "HUSSAR",
+          "delta_pot": 0.2509,
+          "terminal": 0.0,
+          "outcomes": [
+            1.0,
+            -1.0
+          ],
+          "reward": 0.0,
+          "stop": "eos",
+          "tokens": 77
+        }
+      ],
+      "valid_frac": 1.0,
+      "mean_reward": -0.25,
+      "max_reward": 0.0,
+      "skip": null,
+      "loss": 0.02680620551109314,
+      "clip_fraction": 0.0025252525229007006,
+      "mean_abs_logp_delta": 0.02009352995082736,
+      "base_kl": 0.0008379163045901805,
+      "prior_kl": 0.0,
+      "grad_norm": 0.2511264383792877
+    }
+  ],
+  "updates": 3,
+  "config": {
+    "name": "outcome_base_kl_grpo",
+    "replay_prob": 0.3,
+    "kl_anchor_coef": 0.06,
+    "base_kl_coef": 0.1,
+    "lora_anchor_l2": 0.02,
+    "executor": "champion_ppo_seed42.pt",
+    "sha256": "ac3cff7214772529559f8379d6d7b733ae55f4fde47e70a6a8d863f222ca94bf",
+    "objective": "dr_grpo",
+    "lora": {
+      "rank": 4,
+      "scale": 8.0,
+      "dropout": 0.0
+    },
+    "layers": 4,
+    "lr": 4e-06,
+    "eval_games": 0,
+    "eval_temperature": 0.0,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0,
+    "max_tokens": 160,
+    "lookahead_turns": 0,
+    "rollouts_per_completion": 2,
+    "min_max_reward": -1000000000.0,
+    "versions": {
+      "numpy": "2.5.5",
+      "torch": "2.15.0",
+      "mlx": "0.32.5",
+      "mlx-lm": "0.32.2",
+      "mlx-vlm": "0.8.4",
+      "transformers": "5.27.0"
+    }
+  },
+  "mode": "vision",
+  "use_vision": true,
+  "revision": "32f3e8ecf65426fc3306969496342d504bfa13f3"
+}

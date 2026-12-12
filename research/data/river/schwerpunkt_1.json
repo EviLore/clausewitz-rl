@@ -1,0 +1,110 @@
+{
+  "theater": "schwerpunkt",
+  "seed": 77121,
+  "side": 1,
+  "brief": "Campaign: Schwerpunkt (1805 Open Maneuver). Turn 1. Side: RED (North). Issue one order.",
+  "image_sha256": {
+    "split": "2fb0999951f737de515a3257466911e9fb49bdc4721b6ea0733cd2fb4fca211c",
+    "center": "422a716b8c65f0140c659dc08320a81f27862093726aacd780d970475ec24b28"
+  },
+  "perception": {
+    "split": "center",
+    "center": "center"
+  },
+  "orders": {
+    "split": [
+      "MAGAZINE_RAID",
+      "EAST",
+      "HUSSAR"
+    ],
+    "center": [
+      "MAGAZINE_RAID",
+      "EAST",
+      "HUSSAR"
+    ],
+    "blind": [
+      "ASSAULT_HQ",
+      "CENTER",
+      "INFANTRY"
+    ]
+  },
+  "scores": {
+    "split": {
+      "split": 0.5,
+      "center": 0.5,
+      "blind": 0.5625
+    },
+    "center": {
+      "split": 0.3125,
+      "center": 0.3125,
+      "blind": 0.375
+    }
+  },
+  "outcomes": {
+    "split": {
+      "split": [
+        1.0,
+        1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        -1.0,
+        1.0,
+        -1.0
+      ],
+      "center": [
+        1.0,
+        1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        -1.0,
+        1.0,
+        -1.0
+      ],
+      "blind": [
+        1.0,
+        1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        0.0,
+        1.0,
+        -1.0
+      ]
+    },
+    "center": {
+      "split": [
+        0.0,
+        -1.0,
+        0.0,
+        -1.0,
+        -1.0,
+        1.0,
+        0.0,
+        -1.0
+      ],
+      "center": [
+        0.0,
+        -1.0,
+        0.0,
+        -1.0,
+        -1.0,
+        1.0,
+        0.0,
+        -1.0
+      ],
+      "blind": [
+        -1.0,
+        -1.0,
+        0.0,
+        1.0,
+        -1.0,
+        1.0,
+        0.0,
+        -1.0
+      ]
+    }
+  },
+  "benefit": 0.0
+}

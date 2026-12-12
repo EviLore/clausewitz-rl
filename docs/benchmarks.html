@@ -128,7 +128,8 @@
     <main>
       <div class="hero">
         <h1>Continual RL, Open-Weight MLX GRPO &amp; Vision-Language Strategy</h1>
-        <p>Complete experimental results from <code>clausewitz-rl</code> across 4 sequential Clausewitzian campaigns (<em>Schwerpunkt → Kleinkrieg → Nebel &amp; Vedettes → Kulminationspunkt</em>) and 10 point-symmetric Napoleonic battle-site topologies, executed on Apple M1 Max (PyTorch MPS + Apple MLX).</p>
+        <p>Historical results from <code>clausewitz-rl</code> across 4 sequential Clausewitzian campaigns (<em>Schwerpunkt → Kleinkrieg → Nebel &amp; Vedettes → Kulminationspunkt</em>) and 10 point-symmetric Napoleonic battle-site topologies, executed on Apple M1 Max (PyTorch MPS + Apple MLX).</p>
+        <p>These figures predate corrections to VLM sampling, rollout comparisons, tournament seat assignment and dormant-neuron resets.</p>
         <div class="kpi-strip">
           <div class="kpi">
             <div class="kpi-lbl">#1 Overall Commander</div>
@@ -141,9 +142,9 @@
             <div class="kpi-sub">Replay PPO · FiLM 47.9% (+0.383 FWT)</div>
           </div>
           <div class="kpi">
-            <div class="kpi-lbl">Vision Choke-Point Lift</div>
-            <div class="kpi-val" style="color: var(--blue)">+53.8% rel.</div>
-            <div class="kpi-sub">Qwen3.5-4B: 26.0% → 40.0% (100g)</div>
+            <div class="kpi-lbl">Historical vision comparison</div>
+            <div class="kpi-val" style="color: var(--blue)">+5.0 points</div>
+            <div class="kpi-sub">Qwen3.5-4B · 31.7% → 36.7% (120 games)</div>
           </div>
           <div class="kpi">
             <div class="kpi-lbl">Text-Only VLM Continual CL</div>
@@ -195,7 +196,7 @@
         </table>
         <div class="fig-box">
           <img src="./figures/elo_leaderboard.png" alt="Round-Robin Bradley-Terry Elo Leaderboard" />
-          <div class="fig-cap">Bradley-Terry Elo ratings across all 12 commanders (444 balanced games on randomized 10 sites).</div>
+          <div class="fig-cap">Historical Bradley-Terry ratings across 444 games. Seat assignments varied by campaign.</div>
         </div>
       </section>
 
@@ -228,7 +229,7 @@
           <h2>3. Open-Weight MLX LoRA-GRPO &amp; Continual Vision-Language RL</h2>
           <span class="sec-tag">Qwen3-1.7B · Qwen3-4B · Qwen3.5-4B-MLX-4bit (10 Battle Sites)</span>
         </div>
-        <p class="note"><strong>Visual Grounding Drift &amp; Grounded Top-4 Mitigation:</strong> On <code>Qwen3.5-4B</code>, rendered hex maps deliver a +25.0% zero-shot advantage across all 4 campaigns (<code>56.2%</code> vs. <code>31.2%</code>) and +53.8% rel. on choke points. Online language-only LoRA-GRPO boosts Text-Only (<code>31.2% → 37.5%</code>, <code>BWT +0.167</code>) while drifting under a frozen vision tower (<code>25.0%</code>). Shallow Top-4 LoRA + Visual Replay + Positive-Outcome Gating (<code>grounded_vlm_grpo</code>) lifts per-stage Immediate WR by <strong>+12.5%</strong> (<code>25.0% → 37.5%</code>; Stage 2 <code>43.8%</code>, C4 <code>50%</code> vs. <code>0%</code>), yet still trails frozen zero-shot vision—confirming that frozen-projector language LoRA incurs a grounding tax, whereas frozen zero-shot <code>Qwen3.5-4B Vision</code> atop 🏆 <code>Champion PPO</code> reaches <strong>1010.3 Elo (#2 overall)</strong>.</p>
+        <p class="note"><strong>Historical VLM runs.</strong> Both vision runs finished at 4/16 after starting at 9/16. The evaluation boards changed between stages. Sampling and rollout issues prevent these runs from establishing that visual grounding deteriorated. The original six-site comparison recorded 19/60 wins with text and 22/60 with vision.</p>
         <div class="fig-grid">
           <div class="fig-box"><img src="./figures/vlm_continual_grpo_comparison.png" alt="Qwen3.5-4B Continual VLM-GRPO" /><div class="fig-cap">Qwen3.5-4B Vision+Text CL vs. Text-Only CL (4 campaigns × 10 sites).</div></div>
           <div class="fig-box"><img src="./figures/vision_ablation.png" alt="Qwen3.5-4B Vision vs Text Ablation" /><div class="fig-cap">120-game zero-shot Vision vs. Text-Only ablation across 6 topologies.</div></div>

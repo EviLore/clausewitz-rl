@@ -162,10 +162,10 @@
         <table>
           <thead><tr><th>Family</th><th>Commander(s)</th><th>How It Works</th></tr></thead>
           <tbody>
-            <tr><td><strong>Heuristics</strong></td><td><code>RandomBot</code>, <code>TacticalBot</code></td><td>Non-learned reference baselines. <code>TacticalBot</code> encodes Napoleonic combined-arms rules (Squares vs. Cavalry, flanking, recon) and serves as the fixed training opponent &amp; <code>1000 Elo</code> anchor.</td></tr>
-            <tr><td><strong>Neural Continual RL</strong><br/><em>(HexPolicyNet + PPO)</em></td><td><code>Naive PPO</code>, <code>Replay PPO</code>, <code>EWC + KL PPO</code>, <code>CBP / S&amp;P PPO</code>, <code>Doctrine-FiLM PPO</code></td><td>Same from-scratch Hex-CNN + Transformer + masked pointer network trained sequentially on Campaigns C1→C4. <strong>Replay</strong> mixes past-campaign rollouts; <strong>EWC+KL</strong> penalizes moving Fisher-important weights; <strong>CBP/S&amp;P</strong> resets dormant (<code>ReDo</code>) neurons to preserve plasticity; <strong>Doctrine-FiLM</strong> modulates board features via FiLM layers conditioned on the 30-dim Clausewitzian campaign vector + replay + KL.</td></tr>
-            <tr><td><strong>Generalization &amp; Self-Play</strong></td><td><code>Doctrine-FiLM (10-Sites)</code>, <code>Doctrine-FiLM (League)</code></td><td><strong>10-Sites</strong> trains with domain randomization across all 10 historical battle-site shapes; <strong>League</strong> mixes 50% cold-start self-play against frozen past snapshots.</td></tr>
-            <tr><td><strong>Hierarchical LLM / VLM</strong><br/><em>(Auftragstaktik)</em></td><td><code>Qwen3-4B GRPO (Base-KL)</code>, <code>Qwen3.5-4B Vision VLM</code></td><td>Once per turn, an open-weight Apple MLX LLM or Vision-Language Model reads a Fog-of-War briefing (plus rendered hex-map PNG for VLM) and issues a structured JSON order (<code>posture</code>, <code>sector</code>, <code>priority</code>) biasing the underlying <code>Doctrine-FiLM PPO</code> Corps executor. <code>Base-KL</code> tethers LoRA-GRPO to both the base model and prior campaign stage.</td></tr>
+            <tr><td><strong>Heuristics</strong></td><td>🎲 <code>RandomBot</code>, 🧭 <code>TacticalBot</code></td><td>Non-learned reference baselines. 🧭 <code>TacticalBot</code> directly queries exact engine damage/pathfinding rules (Squares vs. Cavalry, flanking, recon) and serves as the fixed training opponent &amp; <code>1000 Elo</code> anchor.</td></tr>
+            <tr><td><strong>Neural Continual RL</strong><br/><em>(HexPolicyNet + PPO)</em></td><td>🌱 <code>Naive</code>, 🔁 <code>Replay</code>, ⚓ <code>EWC+KL</code>, 🧬 <code>CBP/S&amp;P</code>, 🎛 <code>Doctrine-FiLM</code></td><td>Same from-scratch Hex-CNN + Transformer + masked pointer network trained sequentially on Campaigns C1→C4. 🔁 <strong>Replay</strong> mixes past-campaign rollouts; ⚓ <strong>EWC+KL</strong> penalizes moving Fisher-important weights; 🧬 <strong>CBP/S&amp;P</strong> resets dormant (<code>ReDo</code>) neurons to preserve plasticity; 🎛 <strong>Doctrine-FiLM</strong> modulates board features via FiLM layers conditioned on the 30-dim Clausewitzian campaign vector + replay + KL.</td></tr>
+            <tr><td><strong>Generalization &amp; Self-Play</strong></td><td>🗺 <code>Doctrine-FiLM (10-Sites)</code>, 🏟 <code>Doctrine-FiLM (League)</code></td><td>🗺 <strong>10-Sites</strong> trains with domain randomization across all 10 historical battle-site shapes; 🏟 <strong>League</strong> mixes 50% cold-start self-play against frozen past snapshots.</td></tr>
+            <tr><td><strong>Hierarchical LLM / VLM</strong><br/><em>(Auftragstaktik)</em></td><td>🧠 <code>Qwen3-4B GRPO (Base-KL)</code>, 👁 <code>Qwen3.5-4B Vision VLM</code></td><td>Once per turn, an open-weight Apple MLX LLM or Vision-Language Model reads a Fog-of-War briefing (plus rendered hex-map PNG for 👁 VLM) and issues a structured JSON order (<code>posture</code>, <code>sector</code>, <code>priority</code>) biasing the underlying 🎛 <code>Doctrine-FiLM PPO</code> Corps executor. <code>Base-KL</code> tethers LoRA-GRPO to both the base model and prior campaign stage.</td></tr>
           </tbody>
         </table>
       </section>
@@ -179,17 +179,17 @@
         <table>
           <thead><tr><th>Rank</th><th>Commander</th><th>Paradigm</th><th>Elo</th><th>WR</th><th>W-D-L</th></tr></thead>
           <tbody>
-            <tr><td>#1</td><td>TacticalBot</td><td>Heuristic Anchor</td><td>1000.0</td><td>75.0%</td><td>54-0-18</td></tr>
-            <tr class="hl"><td>#2</td><td>Qwen3-4B GRPO (Base-KL)</td><td>Hierarchical LLM Staff → PPO</td><td>968.1</td><td>70.0%</td><td>28-0-12</td></tr>
-            <tr class="hl"><td>#3</td><td>Doctrine-FiLM PPO</td><td>Neural Continual RL (FiLM)</td><td>932.2</td><td>66.7%</td><td>48-0-24</td></tr>
-            <tr><td>#4</td><td>CBP / S&amp;P PPO</td><td>Neural Continual RL (ReDo)</td><td>859.1</td><td>56.9%</td><td>41-0-31</td></tr>
-            <tr><td>#5</td><td>Doctrine-FiLM PPO (10-Sites)</td><td>Multi-Shape Continual RL</td><td>859.1</td><td>56.9%</td><td>41-0-31</td></tr>
-            <tr><td>#6</td><td>Qwen3.5-4B Vision VLM</td><td>Zero-Shot Multimodal VLM Staff</td><td>835.7</td><td>52.5%</td><td>21-0-19</td></tr>
-            <tr><td>#7</td><td>Replay PPO</td><td>Neural Continual RL (Replay)</td><td>828.3</td><td>52.8%</td><td>38-0-34</td></tr>
-            <tr><td>#8</td><td>Naive PPO</td><td>Sequential PPO Baseline</td><td>818.0</td><td>51.4%</td><td>37-0-35</td></tr>
-            <tr><td>#9</td><td>EWC + KL PPO</td><td>Neural Continual RL (EWC)</td><td>732.5</td><td>40.3%</td><td>29-0-43</td></tr>
-            <tr><td>#10</td><td>Doctrine-FiLM PPO (League)</td><td>Cold-Start Self-Play League</td><td>709.6</td><td>37.5%</td><td>27-0-45</td></tr>
-            <tr><td>#11</td><td>RandomBot</td><td>Uniform Legal Random</td><td>-390.4</td><td>0.0%</td><td>0-0-72</td></tr>
+            <tr><td>#1</td><td>🧭 TacticalBot</td><td>Heuristic Anchor</td><td>1000.0</td><td>75.0%</td><td>54-0-18</td></tr>
+            <tr class="hl"><td>#2</td><td>🧠 Qwen3-4B GRPO (Base-KL)</td><td>Hierarchical LLM Staff → PPO</td><td>968.1</td><td>70.0%</td><td>28-0-12</td></tr>
+            <tr class="hl"><td>#3</td><td>🎛 Doctrine-FiLM PPO</td><td>Neural Continual RL (FiLM)</td><td>932.2</td><td>66.7%</td><td>48-0-24</td></tr>
+            <tr><td>#4</td><td>🧬 CBP / S&amp;P PPO</td><td>Neural Continual RL (ReDo)</td><td>859.1</td><td>56.9%</td><td>41-0-31</td></tr>
+            <tr><td>#5</td><td>🗺 Doctrine-FiLM PPO (10-Sites)</td><td>Multi-Shape Continual RL</td><td>859.1</td><td>56.9%</td><td>41-0-31</td></tr>
+            <tr><td>#6</td><td>👁 Qwen3.5-4B Vision VLM</td><td>Zero-Shot Multimodal VLM Staff</td><td>835.7</td><td>52.5%</td><td>21-0-19</td></tr>
+            <tr><td>#7</td><td>🔁 Replay PPO</td><td>Neural Continual RL (Replay)</td><td>828.3</td><td>52.8%</td><td>38-0-34</td></tr>
+            <tr><td>#8</td><td>🌱 Naive PPO</td><td>Sequential PPO Baseline</td><td>818.0</td><td>51.4%</td><td>37-0-35</td></tr>
+            <tr><td>#9</td><td>⚓ EWC + KL PPO</td><td>Neural Continual RL (EWC)</td><td>732.5</td><td>40.3%</td><td>29-0-43</td></tr>
+            <tr><td>#10</td><td>🏟 Doctrine-FiLM PPO (League)</td><td>Cold-Start Self-Play League</td><td>709.6</td><td>37.5%</td><td>27-0-45</td></tr>
+            <tr><td>#11</td><td>🎲 RandomBot</td><td>Uniform Legal Random</td><td>-390.4</td><td>0.0%</td><td>0-0-72</td></tr>
           </tbody>
         </table>
         <div class="fig-box">
@@ -207,11 +207,11 @@
         <table>
           <thead><tr><th>Method</th><th>Final WR</th><th>Immediate WR</th><th>BWT</th><th>Forgetting</th><th>Forward Transfer</th><th>Dormant (C4)</th></tr></thead>
           <tbody>
-            <tr class="hl"><td>Replay PPO</td><td>0.496 ± 0.075</td><td>0.412 ± 0.077</td><td>+0.111 ± 0.119</td><td>0.050 ± 0.071</td><td>+0.317 ± 0.041</td><td>36.5 ± 4.9%</td></tr>
-            <tr class="hl"><td>Doctrine-FiLM PPO</td><td>0.479 ± 0.091</td><td>0.442 ± 0.012</td><td>+0.050 ± 0.106</td><td>0.078 ± 0.069</td><td>+0.383 ± 0.119</td><td>32.7 ± 6.2%</td></tr>
-            <tr><td>CBP / S&amp;P PPO</td><td>0.429 ± 0.024</td><td>0.350 ± 0.044</td><td>+0.105 ± 0.091</td><td>0.072 ± 0.051</td><td>+0.278 ± 0.070</td><td>37.5 ± 1.3%</td></tr>
-            <tr><td>Naive PPO</td><td>0.396 ± 0.072</td><td>0.346 ± 0.056</td><td>+0.067 ± 0.167</td><td>0.072 ± 0.067</td><td>+0.300 ± 0.027</td><td>39.6 ± 2.9%</td></tr>
-            <tr><td>EWC + KL PPO</td><td>0.342 ± 0.041</td><td>0.379 ± 0.016</td><td>-0.050 ± 0.036</td><td>0.100 ± 0.024</td><td>+0.289 ± 0.091</td><td>32.2 ± 1.8%</td></tr>
+            <tr class="hl"><td>🔁 Replay PPO</td><td>0.496 ± 0.075</td><td>0.412 ± 0.077</td><td>+0.111 ± 0.119</td><td>0.050 ± 0.071</td><td>+0.317 ± 0.041</td><td>36.5 ± 4.9%</td></tr>
+            <tr class="hl"><td>🎛 Doctrine-FiLM PPO</td><td>0.479 ± 0.091</td><td>0.442 ± 0.012</td><td>+0.050 ± 0.106</td><td>0.078 ± 0.069</td><td>+0.383 ± 0.119</td><td>32.7 ± 6.2%</td></tr>
+            <tr><td>🧬 CBP / S&amp;P PPO</td><td>0.429 ± 0.024</td><td>0.350 ± 0.044</td><td>+0.105 ± 0.091</td><td>0.072 ± 0.051</td><td>+0.278 ± 0.070</td><td>37.5 ± 1.3%</td></tr>
+            <tr><td>🌱 Naive PPO</td><td>0.396 ± 0.072</td><td>0.346 ± 0.056</td><td>+0.067 ± 0.167</td><td>0.072 ± 0.067</td><td>+0.300 ± 0.027</td><td>39.6 ± 2.9%</td></tr>
+            <tr><td>⚓ EWC + KL PPO</td><td>0.342 ± 0.041</td><td>0.379 ± 0.016</td><td>-0.050 ± 0.036</td><td>0.100 ± 0.024</td><td>+0.289 ± 0.091</td><td>32.2 ± 1.8%</td></tr>
           </tbody>
         </table>
         <div class="fig-grid">

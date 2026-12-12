@@ -52,10 +52,10 @@ All experiments ran locally on a single **Apple M1 Max (32 GB)** using PyTorch M
 
 | Research Question | Headline Result | Key Takeaway |
 | :--- | :--- | :--- |
-| **1. Which Continual RL method retains skill best across 4 shifting campaigns?** | **`Replay PPO`: 49.6% WR**<br/>**`Doctrine-FiLM`: 47.9% WR** *(3 seeds)* | Both beat `Naive PPO` (39.6%) and `EWC` (34.2%). Replay minimizes forgetting (`5.0%`); FiLM adapts fastest to unseen doctrines (`+38.3%` FWT). |
-| **2. Does a hierarchical LLM General Staff beat pure neural RL head-to-head?** | **`Qwen3-4B GRPO`: 968.1 Elo**<br/>*(70.0% WR · #1 learned AI)* | Pairing a strategic LLM Staff with a PPO Corps beats the standalone PPO Corps by **+36 Elo** across 364 round-robin games. |
-| **3. Does seeing a rendered hex map help a Vision-Language Model?** | **+53.8% rel. on choke points**<br/>*(+25.0% zero-shot across 4 campaigns)* | Visual Fog-of-War maps double win rate on river bridges (*Aspern-Essling*) and triple it on hourglass bottlenecks (*Friedland*) vs. text alone. |
-| **4. Can we post-train LLMs & VLMs continually with Apple MLX LoRA-GRPO?** | **`Qwen3-1.7B`: +20.8%**<br/>**`Qwen3.5-4B` Text: +6.3%** | Weaker zero-shot models gain strongly with positive transfer; strong 4B models need Base+Prior KL anchoring, and frozen-vision VLMs exhibit *Visual Grounding Drift*. |
+| **1. Which Continual RL method retains skill best across 4 shifting campaigns?** | **🔁 `Replay PPO`: 49.6% WR**<br/>**🎛 `Doctrine-FiLM`: 47.9% WR** *(3 seeds)* | Both beat 🌱 `Naive PPO` (39.6%) and ⚓ `EWC` (34.2%). Replay minimizes forgetting (`5.0%`); FiLM adapts fastest to unseen doctrines (`+38.3%` FWT). |
+| **2. Does a hierarchical LLM General Staff beat pure neural RL head-to-head?** | **🧠 `Qwen3-4B GRPO`: 968.1 Elo**<br/>*(70.0% WR · #1 learned AI)* | Pairing a strategic LLM Staff with a PPO Corps beats the standalone 🎛 PPO Corps by **+36 Elo** across 364 round-robin games. |
+| **3. Does seeing a rendered hex map help a Vision-Language Model?** | **👁 +53.8% rel. on choke points**<br/>*(+25.0% zero-shot across 4 campaigns)* | Visual Fog-of-War maps double win rate on river bridges (*Aspern-Essling*) and triple it on hourglass bottlenecks (*Friedland*) vs. text alone. |
+| **4. Can we post-train LLMs & VLMs continually with Apple MLX LoRA-GRPO?** | **🧠 `Qwen3-1.7B`: +20.8%**<br/>**👁 `Qwen3.5-4B` Text: +6.3%** | Weaker zero-shot models gain strongly with positive transfer; strong 4B models need Base+Prior KL anchoring, and frozen-vision VLMs exhibit *Visual Grounding Drift*. |
 
 ---
 
@@ -83,13 +83,13 @@ flowchart LR
 
 ### Combined Arms & Sequential Campaigns
 
-| Code | Formation | Role & Clausewitzian Mechanic |
-| :---: | :--- | :--- |
-| **`INF`** | **Line Infantry** | Holds ground; `HOLD` forms **Infantry Square (*Le Carré*)** (`0.45×` vs. Cavalry, `1.45×` vulnerable to Artillery). |
-| **`CAV`** | **Heavy Cuirassiers** | Open-ground shock & **Pursuit** (`1.45×` vs. Shaken troops `< 30%` morale, `1.60×` vs. Artillery); penalized in woods. |
-| **`ART`** | **Gribeauval Artillery** | Range `2–4` (`+1` on Ridges); shatters Squares & morale; requires forward spotting at range `≥ 3`. |
-| **`HUS`** | **Hussar Vedettes** | Fast recon piercing **Fog of War** (vision `4–5`), spotting concealed woods units & Artillery targets, raiding Magazines. |
-| **`TIR`** | **Tirailleurs / Jäger** | Loose-order skirmishers thriving in woods & villages (`1.25–1.45×` bonus, move cost `1`) with range-2 fire. |
+| Icon | Code | Formation | Role & Clausewitzian Mechanic |
+| :---: | :---: | :--- | :--- |
+| <img src="docs/icons/inf.svg" width="24" height="24" alt="INF" /> | **`INF`** | **Line Infantry** | Holds ground; `HOLD` forms **Infantry Square (*Le Carré*)** (`0.45×` vs. Cavalry, `1.45×` vulnerable to Artillery). |
+| <img src="docs/icons/cav.svg" width="24" height="24" alt="CAV" /> | **`CAV`** | **Heavy Cuirassiers** | Open-ground shock & **Pursuit** (`1.45×` vs. Shaken troops `< 30%` morale, `1.60×` vs. Artillery); penalized in woods. |
+| <img src="docs/icons/art.svg" width="24" height="24" alt="ART" /> | **`ART`** | **Gribeauval Artillery** | Range `2–4` (`+1` on Ridges); shatters Squares & morale; requires forward spotting at range `≥ 3`. |
+| <img src="docs/icons/hus.svg" width="24" height="24" alt="HUS" /> | **`HUS`** | **Hussar Vedettes** | Fast recon piercing **Fog of War** (vision `4–5`), spotting concealed woods units & Artillery targets, raiding Magazines. |
+| <img src="docs/icons/tir.svg" width="24" height="24" alt="TIR" /> | **`TIR`** | **Tirailleurs / Jäger** | Loose-order skirmishers thriving in woods & villages (`1.25–1.45×` bonus, move cost `1`) with range-2 fire. |
 
 | Stage | Campaign | Operational Shift |
 | :---: | :--- | :--- |
@@ -107,25 +107,25 @@ All campaigns run across **10 point-symmetric Napoleonic battle-site topologies*
 Every commander in our benchmarks and live Arena belongs to one of four clear families:
 
 ### 1. Heuristic Reference Baselines (Non-Learned)
-- **`RandomBot`**: Uniformly samples any legal move, attack, or `HOLD` order. Serves as a lower-bound sanity check.
-- **`TacticalBot` *(1000 Elo Reference Anchor)***: Hand-crafted Napoleonic combined-arms heuristic—advances on objectives, forms Infantry Squares against nearby Cavalry, screens with Hussars, and targets high-expected-damage flanks. Serves as the fixed training opponent and the `1000 Elo` tournament calibration anchor.
+- 🎲 **`RandomBot`**: Uniformly samples any legal move, attack, or `HOLD` order. Serves as a lower-bound sanity check.
+- 🧭 **`TacticalBot` *(1000 Elo Reference Anchor)***: Hand-crafted Napoleonic combined-arms heuristic—advances on objectives, forms Infantry Squares against nearby Cavalry, screens with Hussars, and targets high-expected-damage flanks. Serves as the fixed training opponent and the `1000 Elo` tournament calibration anchor.
 
 ### 2. Neural Continual RL Policies (`HexPolicyNet` + PPO)
 All five share the exact same from-scratch PyTorch neural architecture—a **Residual Hex-CNN + 2-layer Transformer** over all 144 hexes with an invalid-action-masked 145-action pointer head—trained sequentially on Campaigns `C1 → C2 → C3 → C4` with PPO. They differ **only** in how they combat catastrophic forgetting and loss of plasticity:
-- **`Naive PPO`**: Plain sequential PPO with no continual-learning mechanism. Measures baseline forgetting when campaign rules shift.
-- **`Replay PPO` *(Episodic Experience Replay)***: Mixes live rollouts from previously completed campaigns back into current-campaign training so earlier doctrines stay sharp.
-- **`EWC + KL PPO` *(Elastic Weight Consolidation + Policy KL Anchor)***: Estimates which weights were critical on past campaigns (diagonal Fisher information) and penalizes moving them, paired with a KL penalty toward past action distributions. Tests classic weight-rigidity CL in RL.
-- **`CBP / S&P PPO` *(Continual Backprop / ReDo + Shrink-and-Perturb)***: Targets *loss of plasticity* rather than forgetting—periodically finds "dormant" neurons whose activations have died (`ReDo` / *Nature* 2024 Continual Backprop) and resets them, plus gently shrinks and perturbs weights between campaigns.
-- **`Doctrine-FiLM PPO` *(Feature-wise Linear Modulation + Replay + KL)***: Feeds the active campaign's 30-dimensional Clausewitzian briefing vector (friction rate, cover defense, supply range, roster, etc.) into **FiLM** layers that scale and shift (`γ·h + β`) the spatial board features—allowing a single shared network to adapt its tactical posture on cue when the campaign doctrine changes, combined with replay and gentle KL anchoring.
+- 🌱 **`Naive PPO`**: Plain sequential PPO with no continual-learning mechanism. Measures baseline forgetting when campaign rules shift.
+- 🔁 **`Replay PPO` *(Episodic Experience Replay)***: Mixes live rollouts from previously completed campaigns back into current-campaign training so earlier doctrines stay sharp.
+- ⚓ **`EWC + KL PPO` *(Elastic Weight Consolidation + Policy KL Anchor)***: Estimates which weights were critical on past campaigns (diagonal Fisher information) and penalizes moving them, paired with a KL penalty toward past action distributions. Tests classic weight-rigidity CL in RL.
+- 🧬 **`CBP / S&P PPO` *(Continual Backprop / ReDo + Shrink-and-Perturb)***: Targets *loss of plasticity* rather than forgetting—periodically finds "dormant" neurons whose activations have died (`ReDo` / *Nature* 2024 Continual Backprop) and resets them, plus gently shrinks and perturbs weights between campaigns.
+- 🎛 **`Doctrine-FiLM PPO` *(Feature-wise Linear Modulation + Replay + KL)***: Feeds the active campaign's 30-dimensional Clausewitzian briefing vector (friction rate, cover defense, supply range, roster, etc.) into **FiLM** layers that scale and shift (`γ·h + β`) the spatial board features—allowing a single shared network to adapt its tactical posture on cue when the campaign doctrine changes, combined with replay and gentle KL anchoring.
 
 ### 3. Generalization & Self-Play Variants
-- **`Doctrine-FiLM PPO (10-Sites)`**: Identical `Doctrine-FiLM PPO` architecture, but trained with domain randomization across **all 10 battle-site geometries** (`--board-shape random`) instead of only 12×12 *Austerlitz*—testing spatial generalization to rivers, bridges, and mountain gorges.
-- **`Doctrine-FiLM PPO (League)`**: Cold-start **Self-Play League** variant trained 50% against `TacticalBot` and 50% against a rolling pool of frozen past snapshots of itself across all 10 sites—testing whether early self-play strengthens or dilutes learning under a fixed 60-update budget.
+- 🗺 **`Doctrine-FiLM PPO (10-Sites)`**: Identical `Doctrine-FiLM PPO` architecture, but trained with domain randomization across **all 10 battle-site geometries** (`--board-shape random`) instead of only 12×12 *Austerlitz*—testing spatial generalization to rivers, bridges, and mountain gorges.
+- 🏟 **`Doctrine-FiLM PPO (League)`**: Cold-start **Self-Play League** variant trained 50% against `TacticalBot` and 50% against a rolling pool of frozen past snapshots of itself across all 10 sites—testing whether early self-play strengthens or dilutes learning under a fixed 60-update budget.
 
 ### 4. Hierarchical Open-Weight LLM & Vision-Language Commanders (*Auftragstaktik*)
 Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, these commanders mirror Prussian mission-type command: once per turn, the model reads a Fog-of-War intelligence briefing and issues a structured JSON operational directive (`posture`, `sector`, `priority`, plus `<think>` reasoning), which biases the action logits of the underlying `Doctrine-FiLM PPO` Corps executor:
-- **`Qwen3-4B GRPO (Base-KL)` *(plus `Qwen3-1.7B` scaling study)***: Open-weight 4B language model post-trained locally on Apple Silicon via **MLX LoRA-GRPO** (Group Relative Policy Optimization on verifiable wargame rollouts) with zero-memory **Base+Prior KL anchoring**—simultaneously tethering the LoRA adapter to the pretrained base model (preventing alignment collapse) and the prior campaign's adapter (preventing forgetting).
-- **`Qwen3.5-4B Vision VLM`**: Open-weight 4B multimodal Vision-Language Model (`mlx-vlm`) that sees a **rendered top-down Fog-of-War hex map PNG** alongside the text briefing every turn—evaluated zero-shot (Elo tournament & 120-game choke-point ablation) and post-trained across all 4 campaigns via **Continual VLM-GRPO**.
+- 🧠 **`Qwen3-4B GRPO (Base-KL)` *(plus `Qwen3-1.7B` scaling study)***: Open-weight 4B language model post-trained locally on Apple Silicon via **MLX LoRA-GRPO** (Group Relative Policy Optimization on verifiable wargame rollouts) with zero-memory **Base+Prior KL anchoring**—simultaneously tethering the LoRA adapter to the pretrained base model (preventing alignment collapse) and the prior campaign's adapter (preventing forgetting).
+- 👁 **`Qwen3.5-4B Vision VLM`**: Open-weight 4B multimodal Vision-Language Model (`mlx-vlm`) that sees a **rendered top-down Fog-of-War hex map PNG** alongside the text briefing every turn—evaluated zero-shot (Elo tournament & 120-game choke-point ablation) and post-trained across all 4 campaigns via **Continual VLM-GRPO**.
 
 ---
 
@@ -141,17 +141,19 @@ Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, 
 
 | Rank | Commander | Paradigm | Elo | Overall WR | W-D-L |
 | :---: | :--- | :--- | :---: | :---: | :---: |
-| **1** | `TacticalBot` | Heuristic Anchor | **1000.0** | 75.0% | 54-0-18 |
-| **2** | **`Qwen3-4B GRPO (Base-KL)`** | **Hierarchical LLM Staff → PPO** | **968.1** | **70.0%** | **28-0-12** |
-| **3** | **`Doctrine-FiLM PPO`** | **Neural Continual RL (FiLM)** | **932.2** | **66.7%** | **48-0-24** |
-| 4 | `CBP / S&P PPO` | Neural Continual RL (ReDo) | 859.1 | 56.9% | 41-0-31 |
-| 5 | `Doctrine-FiLM PPO (10-Sites)` | Multi-Shape Continual RL | 859.1 | 56.9% | 41-0-31 |
-| 6 | `Qwen3.5-4B Vision VLM` | Zero-Shot Multimodal VLM Staff | 835.7 | 52.5% | 21-0-19 |
-| 7 | `Replay PPO` | Neural Continual RL (Replay) | 828.3 | 52.8% | 38-0-34 |
-| 8 | `Naive PPO` | Sequential PPO Baseline | 818.0 | 51.4% | 37-0-35 |
-| 9 | `EWC + KL PPO` | Neural Continual RL (EWC) | 732.5 | 40.3% | 29-0-43 |
-| 10 | `Doctrine-FiLM PPO (League)` | Cold-Start Self-Play League | 709.6 | 37.5% | 27-0-45 |
-| 11 | `RandomBot` | Uniform Legal Random | -390.4 | 0.0% | 0-0-72 |
+| **1** | 🧭 `TacticalBot` | Heuristic Anchor | **1000.0** | 75.0% | 54-0-18 |
+| **2** | **🧠 `Qwen3-4B GRPO (Base-KL)`** | **Hierarchical LLM Staff → PPO** | **968.1** | **70.0%** | **28-0-12** |
+| **3** | **🎛 `Doctrine-FiLM PPO`** | **Neural Continual RL (FiLM)** | **932.2** | **66.7%** | **48-0-24** |
+| 4 | 🧬 `CBP / S&P PPO` | Neural Continual RL (ReDo) | 859.1 | 56.9% | 41-0-31 |
+| 5 | 🗺 `Doctrine-FiLM PPO (10-Sites)` | Multi-Shape Continual RL | 859.1 | 56.9% | 41-0-31 |
+| 6 | 👁 `Qwen3.5-4B Vision VLM` | Zero-Shot Multimodal VLM Staff | 835.7 | 52.5% | 21-0-19 |
+| 7 | 🔁 `Replay PPO` | Neural Continual RL (Replay) | 828.3 | 52.8% | 38-0-34 |
+| 8 | 🌱 `Naive PPO` | Sequential PPO Baseline | 818.0 | 51.4% | 37-0-35 |
+| 9 | ⚓ `EWC + KL PPO` | Neural Continual RL (EWC) | 732.5 | 40.3% | 29-0-43 |
+| 10 | 🏟 `Doctrine-FiLM PPO (League)` | Cold-Start Self-Play League | 709.6 | 37.5% | 27-0-45 |
+| 11 | 🎲 `RandomBot` | Uniform Legal Random | -390.4 | 0.0% | 0-0-72 |
+
+> **Why does 🧭 `TacticalBot` still sit at #1 (`1000 Elo`)?** Unlike the RL models—which learned combined arms, Fog of War, and 4 shifting doctrines from scratch in only `~123k` steps/campaign on open 12×12 *Austerlitz*—`TacticalBot` directly queries the engine's exact `expected_damage()` and shortest-path math zero-shot on unseen bridges and gorges, and sweeps weaker tournament entrants (`RandomBot`, `EWC`, cold-start `League`). Head-to-head on *Austerlitz*, 🎛 `Doctrine-FiLM PPO` beats `TacticalBot` **80%** on *Schwerpunkt* (**54–55%** across all 4 campaigns), tied it **50% (4–4)** across all 10 sites, and 👁 `Qwen3.5-4B Vision VLM` beat it **75% (3–1)** head-to-head in the tournament.
 
 ![Round-Robin Bradley-Terry Elo Leaderboard](docs/figures/elo_leaderboard.png)
 
@@ -164,11 +166,11 @@ Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, 
 
 | Method | Final Avg WR | Immediate WR | BWT | Forgetting | Forward Transfer | Dormant (C4) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`replay_ppo`** | **0.496 ± 0.075** | 0.412 ± 0.077 | **+0.111 ± 0.119** | **0.050 ± 0.071** | +0.317 ± 0.041 | 36.5 ± 4.9% |
-| **`doctrine_conditioned_ppo`** | **0.479 ± 0.091** | **0.442 ± 0.012** | +0.050 ± 0.106 | 0.078 ± 0.069 | **+0.383 ± 0.119** | 32.7 ± 6.2% |
-| `cbp_ppo` | 0.429 ± 0.024 | 0.350 ± 0.044 | +0.105 ± 0.091 | 0.072 ± 0.051 | +0.278 ± 0.070 | 37.5 ± 1.3% |
-| `naive_ppo` | 0.396 ± 0.072 | 0.346 ± 0.056 | +0.067 ± 0.167 | 0.072 ± 0.067 | +0.300 ± 0.027 | 39.6 ± 2.9% |
-| `ewc_kl_ppo` | 0.342 ± 0.041 | 0.379 ± 0.016 | -0.050 ± 0.036 | 0.100 ± 0.024 | +0.289 ± 0.091 | **32.2 ± 1.8%** |
+| **🔁 `replay_ppo`** | **0.496 ± 0.075** | 0.412 ± 0.077 | **+0.111 ± 0.119** | **0.050 ± 0.071** | +0.317 ± 0.041 | 36.5 ± 4.9% |
+| **🎛 `doctrine_conditioned_ppo`** | **0.479 ± 0.091** | **0.442 ± 0.012** | +0.050 ± 0.106 | 0.078 ± 0.069 | **+0.383 ± 0.119** | 32.7 ± 6.2% |
+| 🧬 `cbp_ppo` | 0.429 ± 0.024 | 0.350 ± 0.044 | +0.105 ± 0.091 | 0.072 ± 0.051 | +0.278 ± 0.070 | 37.5 ± 1.3% |
+| 🌱 `naive_ppo` | 0.396 ± 0.072 | 0.346 ± 0.056 | +0.067 ± 0.167 | 0.072 ± 0.067 | +0.300 ± 0.027 | 39.6 ± 2.9% |
+| ⚓ `ewc_kl_ppo` | 0.342 ± 0.041 | 0.379 ± 0.016 | -0.050 ± 0.036 | 0.100 ± 0.024 | +0.289 ± 0.091 | **32.2 ± 1.8%** |
 
 ![Continual RL Metrics Comparison (3-Seed Mean ± Std)](docs/figures/cl_metrics_comparison.png)
 

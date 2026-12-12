@@ -75,9 +75,9 @@ class AgentRegistry:
         disp = label or (f"🧠 LLM Staff: {Path(model_id).name}" + (f" ({adapter_path.name})" if adapter_path else ""))
         ckpt = corps_checkpoint
         if ckpt is None:
+            champ_ckpt = self.checkpoints_dir / "champion_ppo_seed42.pt"
             default_ckpt = self.checkpoints_dir / "doctrine_conditioned_ppo_seed42.pt"
-            if default_ckpt.exists():
-                ckpt = default_ckpt
+            ckpt = champ_ckpt if champ_ckpt.exists() else (default_ckpt if default_ckpt.exists() else None)
 
         def _factory(seed: int, det: bool) -> object:
             key = (model_id, str(adapter_path) if adapter_path else None)
@@ -109,9 +109,9 @@ class AgentRegistry:
         disp = label or f"👁 VLM Staff (Vision): {tag}"
         ckpt = corps_checkpoint
         if ckpt is None:
+            champ_ckpt = self.checkpoints_dir / "champion_ppo_seed42.pt"
             default_ckpt = self.checkpoints_dir / "doctrine_conditioned_ppo_seed42.pt"
-            if default_ckpt.exists():
-                ckpt = default_ckpt
+            ckpt = champ_ckpt if champ_ckpt.exists() else (default_ckpt if default_ckpt.exists() else None)
 
         def _factory(seed: int, det: bool) -> object:
             key = (model_id, "vision")
@@ -155,7 +155,10 @@ class AgentRegistry:
             stem = path.stem
             # Pretty label: e.g. doctrine_conditioned_ppo_seed42 -> 🎛 Doctrine-FiLM PPO (seed42)
             label = stem
-            if stem.startswith("doctrine_conditioned_ppo_league"):
+            if stem.startswith("champion_ppo"):
+                suffix = stem[len("champion_ppo"):].lstrip("_")
+                label = f"🏆 Champion PPO ({suffix})" if suffix else "🏆 Champion PPO"
+            elif stem.startswith("doctrine_conditioned_ppo_league"):
                 suffix = stem[len("doctrine_conditioned_ppo_league"):].lstrip("_")
                 label = f"🏟 Doctrine-FiLM PPO League ({suffix})" if suffix else "🏟 Doctrine-FiLM PPO League"
             elif stem.startswith("doctrine_conditioned_ppo_10sites"):

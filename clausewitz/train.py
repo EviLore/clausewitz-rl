@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import time
 from pathlib import Path
 
@@ -48,8 +49,11 @@ def run_continual_experiment(
     lr: float = 5e-4,
     shaping_coef: float = 1.0,
     ent_coef: float = 0.01,
+    ent_coef_end: float | None = None,
+    cosine_lr: bool = False,
     eval_games: int = 20,
     d_model: int = 96,
+    n_transformer_layers: int = 2,
     seed: int = 42,
     device_str: str = "auto",
     opponent: str = "tactical",
@@ -57,6 +61,9 @@ def run_continual_experiment(
     output_dir: Path = Path("results"),
     save_suffix: str = "",
     league_self_play_prob: float = 0.50,
+    league_gate_wr: float = 0.0,
+    consolidation_updates: int = 0,
+    init_checkpoint: Path | None = None,
 ) -> dict:
     """Train sequentially across all 4 theaters and log the 4x4 continual learning matrix."""
     if method not in CL_METHODS:
@@ -78,10 +85,14 @@ def run_continual_experiment(
 
     model = HexPolicyNet(
         d_model=d_model,
-        n_transformer_layers=2,
+        n_transformer_layers=n_transformer_layers,
         n_heads=4,
         condition_on_doctrine=cl_cfg.condition_on_doctrine,
     ).to(device)
+    if init_checkpoint is not None and init_checkpoint.exists():
+        ckpt = torch.load(init_checkpoint, map_location=device, weights_only=True)
+        model.load_state_dict(ckpt["state_dict"])
+        print(f"Loaded initial RL weights from {init_checkpoint}")
     optimizer = torch.optim.AdamW(model.parameters(), lr=ppo_cfg.lr, eps=1e-5)
 
     ewc_anchor = EWCAnchor()
@@ -89,7 +100,18 @@ def run_continual_experiment(
 
     theaters = list(THEATER_ORDER)
     T = len(theaters)
+    total_updates = max(1, T * updates_per_theater + max(0, int(consolidation_updates)))
     win_matrix = np.zeros((T, T), dtype=np.float64)
+
+    def _apply_schedules(step_idx: int) -> None:
+        frac = min(1.0, max(0.0, (step_idx - 1) / max(1, total_updates - 1)))
+        if cosine_lr:
+            min_lr = lr * 0.08
+            cur_lr = min_lr + 0.5 * (lr - min_lr) * (1.0 + math.cos(math.pi * frac))
+            for pg in optimizer.param_groups:
+                pg["lr"] = cur_lr
+        if ent_coef_end is not None:
+            ppo_cfg.ent_coef = float(ent_coef + (ent_coef_end - ent_coef) * frac)
 
     # Zero-shot untrained baseline for Forward Transfer (FWT)
     eval_opponent = "random" if opponent == "random" else "tactical"
@@ -117,6 +139,7 @@ def run_continual_experiment(
         last_batch = None
         for u in range(1, updates_per_theater + 1):
             global_update += 1
+            _apply_schedules(global_update)
             batch = collect_rollout(
                 model=model,
                 theater=theater,
@@ -144,9 +167,9 @@ def run_continual_experiment(
                 kl_anchor=kl_anchor,
                 update_step=global_update,
             )
-            if opponent == "league" and u % 15 == 0:
+            if opponent == "league" and u % 15 == 0 and batch.win_rate >= league_gate_wr:
                 league_pool.append(FrozenPolicyOpponent(model, device=device, deterministic=False))
-                if len(league_pool) > 4:
+                if len(league_pool) > 6:
                     league_pool.pop(0)
             last_batch = batch
             rec = {
@@ -158,9 +181,9 @@ def run_continual_experiment(
                 **stats,
             }
             history.append(rec)
-            if u == 1 or u == updates_per_theater or u % max(1, updates_per_theater // 4) == 0:
+            if u == 1 or u == updates_per_theater or u % min(10, max(1, updates_per_theater // 4)) == 0:
                 print(
-                    f"  upd {u:3d}/{updates_per_theater} | wr={batch.win_rate:.3f} "
+                    f"  upd {u:3d}/{updates_per_theater} ({time.time() - t0:5.0f}s) | wr={batch.win_rate:.3f} "
                     f"ret={batch.mean_return:+.3f} ent={stats['entropy']:.3f} "
                     f"kl={stats['approx_kl']:.4f} clip={stats['clip_frac']:.3f}"
                 )
@@ -202,6 +225,73 @@ def run_continual_experiment(
         prior_theaters.append(theater)
 
     cl_summary = compute_cl_metrics(win_matrix, untrained_scores=untrained)
+
+    post_consolidation_wr: dict[str, float] | None = None
+    if consolidation_updates > 0:
+        print(f"\n[Consolidation] Multi-theater mixed pass ({consolidation_updates} updates, league_pool={len(league_pool)})")
+        for u in range(1, consolidation_updates + 1):
+            global_update += 1
+            _apply_schedules(global_update)
+            batch = collect_rollout(
+                model=model,
+                theater="all",
+                prior_theaters=[],
+                replay_prob=0.0,
+                rollout_steps=ppo_cfg.rollout_steps,
+                gamma=ppo_cfg.gamma,
+                gae_lambda=ppo_cfg.gae_lambda,
+                shaping_coef=ppo_cfg.shaping_coef,
+                device=device,
+                rng=rng,
+                opponent_kind=opponent,
+                num_envs=ppo_cfg.num_envs,
+                board_shape=board_shape,
+                league_pool=league_pool,
+                league_self_play_prob=league_self_play_prob,
+            )
+            stats = ppo_update(
+                model=model,
+                optimizer=optimizer,
+                batch=batch,
+                cfg=ppo_cfg,
+                cl_cfg=cl_cfg,
+                ewc_anchor=ewc_anchor,
+                kl_anchor=kl_anchor,
+                update_step=global_update,
+            )
+            if opponent == "league" and u % 20 == 0 and batch.win_rate >= league_gate_wr:
+                league_pool.append(FrozenPolicyOpponent(model, device=device, deterministic=False))
+                if len(league_pool) > 6:
+                    league_pool.pop(0)
+            history.append({
+                "stage": T,
+                "theater": "all",
+                "update": global_update,
+                "rollout_wr": round(batch.win_rate, 4),
+                "mean_return": round(batch.mean_return, 4),
+                **stats,
+            })
+            if u == 1 or u == consolidation_updates or u % min(10, max(1, consolidation_updates // 4)) == 0:
+                print(
+                    f"  cons {u:3d}/{consolidation_updates} ({time.time() - t0:5.0f}s) | wr={batch.win_rate:.3f} "
+                    f"ret={batch.mean_return:+.3f} ent={stats['entropy']:.3f} "
+                    f"lr={optimizer.param_groups[0]['lr']:.1e}"
+                )
+        post_consolidation_wr = {}
+        for j, eval_th in enumerate(theaters):
+            ev = evaluate_on_theater(
+                model,
+                eval_th,
+                n_games=eval_games,
+                device=device,
+                seed=seed + 9000 + j,
+                opponent_kind=eval_opponent,
+                board_shape=board_shape,
+            )
+            post_consolidation_wr[eval_th] = round(float(ev["win_rate"]), 4)
+        mean_post = round(float(np.mean(list(post_consolidation_wr.values()))), 4)
+        print(f"  Post-Consolidation Eval: {post_consolidation_wr} | Mean WR={mean_post:.3f}")
+
     elapsed = round(time.time() - t0, 1)
     print(f"\nCL Summary ({method}, {elapsed}s): {json.dumps(cl_summary)}")
 
@@ -211,11 +301,18 @@ def run_continual_experiment(
         "seed": seed,
         "opponent": opponent,
         "updates_per_theater": updates_per_theater,
+        "consolidation_updates": consolidation_updates,
         "rollout_steps": rollout_steps,
+        "d_model": d_model,
+        "n_transformer_layers": n_transformer_layers,
         "theaters": theaters,
         "untrained_win_rates": [round(float(x), 4) for x in untrained],
         "win_matrix": [[round(float(v), 4) for v in row] for row in win_matrix],
         "cl_metrics": cl_summary,
+        "post_consolidation_win_rates": post_consolidation_wr,
+        "post_consolidation_mean_wr": (
+            round(float(np.mean(list(post_consolidation_wr.values()))), 4) if post_consolidation_wr else None
+        ),
         "plasticity": plasticity_log,
         "elapsed_sec": elapsed,
         "history": history,
@@ -230,9 +327,12 @@ def run_continual_experiment(
         {
             "method": f"{method}{sfx}",
             "d_model": d_model,
+            "n_transformer_layers": n_transformer_layers,
+            "n_heads": 4,
             "condition_on_doctrine": cl_cfg.condition_on_doctrine,
             "state_dict": model.state_dict(),
             "cl_metrics": cl_summary,
+            "post_consolidation_win_rates": post_consolidation_wr,
         },
         ckpt_dir / f"{method}{sfx}_seed{seed}.pt",
     )
@@ -247,10 +347,13 @@ def main() -> None:
     parser.add_argument("--num-envs", type=int, default=32)
     parser.add_argument("--minibatch-size", type=int, default=256)
     parser.add_argument("--lr", type=float, default=5e-4)
+    parser.add_argument("--cosine-lr", action="store_true")
     parser.add_argument("--shaping-coef", type=float, default=1.0)
     parser.add_argument("--ent-coef", type=float, default=0.01)
+    parser.add_argument("--ent-coef-end", type=float, default=None)
     parser.add_argument("--eval-games", type=int, default=20)
     parser.add_argument("--d-model", type=int, default=96)
+    parser.add_argument("--n-transformer-layers", type=int, default=2)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", default="auto")
     parser.add_argument("--opponent", choices=["tactical", "random", "league"], default="tactical")
@@ -258,6 +361,9 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=Path("results"))
     parser.add_argument("--save-suffix", default="", help="Optional suffix appended to run JSON and checkpoint names (e.g. 'league')")
     parser.add_argument("--league-self-play-prob", type=float, default=0.50)
+    parser.add_argument("--league-gate-wr", type=float, default=0.0)
+    parser.add_argument("--consolidation-updates", type=int, default=0)
+    parser.add_argument("--init-checkpoint", type=Path, default=None)
     args = parser.parse_args()
 
     run_continual_experiment(
@@ -269,8 +375,11 @@ def main() -> None:
         lr=args.lr,
         shaping_coef=args.shaping_coef,
         ent_coef=args.ent_coef,
+        ent_coef_end=args.ent_coef_end,
+        cosine_lr=args.cosine_lr,
         eval_games=args.eval_games,
         d_model=args.d_model,
+        n_transformer_layers=args.n_transformer_layers,
         seed=args.seed,
         device_str=args.device,
         opponent=args.opponent,
@@ -278,6 +387,9 @@ def main() -> None:
         output_dir=args.output_dir,
         save_suffix=args.save_suffix,
         league_self_play_prob=args.league_self_play_prob,
+        league_gate_wr=args.league_gate_wr,
+        consolidation_updates=args.consolidation_updates,
+        init_checkpoint=args.init_checkpoint,
     )
 
 

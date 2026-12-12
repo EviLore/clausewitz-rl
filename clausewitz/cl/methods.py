@@ -18,6 +18,7 @@ CLMethodName = Literal[
     "ewc_kl_ppo",
     "cbp_ppo",
     "doctrine_conditioned_ppo",
+    "champion_ppo",
 ]
 
 
@@ -49,6 +50,13 @@ CL_METHODS: dict[str, CLMethodConfig] = {
         condition_on_doctrine=True,
         replay_prob=0.25,
         kl_anchor_coef=0.08,
+    ),
+    "champion_ppo": CLMethodConfig(
+        name="champion_ppo",
+        condition_on_doctrine=True,
+        replay_prob=0.35,
+        kl_anchor_coef=0.04,
+        reset_dormant_every=20,
     ),
 }
 

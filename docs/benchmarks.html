@@ -131,9 +131,9 @@
         <p>Complete experimental results from <code>clausewitz-rl</code> across 4 sequential Clausewitzian campaigns (<em>Schwerpunkt → Kleinkrieg → Nebel &amp; Vedettes → Kulminationspunkt</em>) and 10 point-symmetric Napoleonic battle-site topologies, executed on Apple M1 Max (PyTorch MPS + Apple MLX).</p>
         <div class="kpi-strip">
           <div class="kpi">
-            <div class="kpi-lbl">#1 Learned Commander</div>
-            <div class="kpi-val" style="color: var(--amber)">968.1 Elo</div>
-            <div class="kpi-sub">Qwen3-4B GRPO (70.0% WR · 364g Elo)</div>
+            <div class="kpi-lbl">#1 Overall Commander</div>
+            <div class="kpi-val" style="color: var(--amber)">1209.5 Elo</div>
+            <div class="kpi-sub">🧠 Qwen3-4B GRPO (86.4% WR · 444g Elo)</div>
           </div>
           <div class="kpi">
             <div class="kpi-lbl">3-Seed Neural CL Top WR</div>
@@ -155,7 +155,7 @@
 
       <section class="card">
         <div class="sec-head">
-          <h2>0. Meet the 11 Commanders &amp; Metrics</h2>
+          <h2>0. Meet the 12 Commanders &amp; Metrics</h2>
           <span class="sec-tag">4 Families · From Heuristics to Continual RL, LLM-GRPO &amp; Vision-Language Models</span>
         </div>
         <p class="note">Every commander belongs to one of four families so cross-paradigm comparisons are transparent:</p>
@@ -164,8 +164,8 @@
           <tbody>
             <tr><td><strong>Heuristics</strong></td><td>🎲 <code>RandomBot</code>, 🧭 <code>TacticalBot</code></td><td>Non-learned reference baselines. 🧭 <code>TacticalBot</code> directly queries exact engine damage/pathfinding rules (Squares vs. Cavalry, flanking, recon) and serves as the fixed training opponent &amp; <code>1000 Elo</code> anchor.</td></tr>
             <tr><td><strong>Neural Continual RL</strong><br/><em>(HexPolicyNet + PPO)</em></td><td>🌱 <code>Naive</code>, 🔁 <code>Replay</code>, ⚓ <code>EWC+KL</code>, 🧬 <code>CBP/S&amp;P</code>, 🎛 <code>Doctrine-FiLM</code></td><td>Same from-scratch Hex-CNN + Transformer + masked pointer network trained sequentially on Campaigns C1→C4. 🔁 <strong>Replay</strong> mixes past-campaign rollouts; ⚓ <strong>EWC+KL</strong> penalizes moving Fisher-important weights; 🧬 <strong>CBP/S&amp;P</strong> resets dormant (<code>ReDo</code>) neurons to preserve plasticity; 🎛 <strong>Doctrine-FiLM</strong> modulates board features via FiLM layers conditioned on the 30-dim Clausewitzian campaign vector + replay + KL.</td></tr>
-            <tr><td><strong>Generalization &amp; Self-Play</strong></td><td>🗺 <code>Doctrine-FiLM (10-Sites)</code>, 🏟 <code>Doctrine-FiLM (League)</code></td><td>🗺 <strong>10-Sites</strong> trains with domain randomization across all 10 historical battle-site shapes; 🏟 <strong>League</strong> mixes 50% cold-start self-play against frozen past snapshots.</td></tr>
-            <tr><td><strong>Hierarchical LLM / VLM</strong><br/><em>(Auftragstaktik)</em></td><td>🧠 <code>Qwen3-4B GRPO (Base-KL)</code>, 👁 <code>Qwen3.5-4B Vision VLM</code></td><td>Once per turn, an open-weight Apple MLX LLM or Vision-Language Model reads a Fog-of-War briefing (plus rendered hex-map PNG for 👁 VLM) and issues a structured JSON order (<code>posture</code>, <code>sector</code>, <code>priority</code>) biasing the underlying 🎛 <code>Doctrine-FiLM PPO</code> Corps executor. <code>Base-KL</code> tethers LoRA-GRPO to both the base model and prior campaign stage.</td></tr>
+            <tr><td><strong>Generalization, Self-Play &amp; Champion</strong></td><td>🏆 <code>Champion PPO</code>, 🗺 <code>Doctrine-FiLM (10-Sites)</code>, 🏟 <code>Doctrine-FiLM (League)</code></td><td>🏆 <strong>Champion PPO</strong> uses two-stage AlphaGo-style training (multi-doctrine 10-site distillation → KL-safe League PPO, <code>d=128×3</code>), beating <code>TacticalBot</code> <strong>63.3%</strong> over 192 games (+16.4% pure RL gain over Stage 1); 🗺 <strong>10-Sites</strong> domain-randomizes all 10 battle sites; 🏟 <strong>League</strong> tests cold-start self-play.</td></tr>
+            <tr><td><strong>Hierarchical LLM / VLM</strong><br/><em>(Auftragstaktik)</em></td><td>🧠 <code>Qwen3-4B GRPO (Base-KL)</code>, 👁 <code>Qwen3.5-4B Vision VLM</code></td><td>Once per turn, an open-weight Apple MLX LLM or Vision-Language Model reads a Fog-of-War briefing (plus rendered hex-map PNG for 👁 VLM) and issues a structured JSON order (<code>posture</code>, <code>sector</code>, <code>priority</code>) biasing the underlying 🏆 <code>Champion PPO</code> Corps executor. <code>Base-KL</code> tethers LoRA-GRPO to both the base model and prior campaign stage.</td></tr>
           </tbody>
         </table>
       </section>
@@ -173,28 +173,29 @@
       <section class="card">
         <div class="sec-head">
           <h2>1. Cross-Paradigm Round-Robin Bradley-Terry Elo Leaderboard</h2>
-          <span class="sec-tag">11 Commanders · 364 Games · All 4 Campaigns × 10 Sites</span>
+          <span class="sec-tag">12 Commanders · 444 Games · All 4 Campaigns × 10 Sites</span>
         </div>
-        <p class="note">Order-independent L2-regularized Bradley-Terry MLE anchored at <code>TacticalBot = 1000 Elo</code>. Hierarchical <strong>Qwen3-4B GRPO (Base-KL)</strong> outperforms its own underlying <code>Doctrine-FiLM PPO</code> Corps executor by +36 Elo.</p>
+        <p class="note">Order-independent L2-regularized Bradley-Terry MLE anchored at <code>TacticalBot = 1000 Elo</code>. Both hierarchical open-weight commanders dethrone <code>TacticalBot</code>: <strong>🧠 Qwen3-4B GRPO (Base-KL)</strong> dominates at <strong>1209.5 Elo (86.4% WR)</strong>—adding +229 Elo over its standalone 🏆 <code>Champion PPO</code> Corps (980.3 Elo; 63.3% WR vs. <code>TacticalBot</code> over 192g)—and <strong>👁 Qwen3.5-4B Vision VLM</strong> takes #2 at <strong>1010.3 Elo</strong>.</p>
         <table>
           <thead><tr><th>Rank</th><th>Commander</th><th>Paradigm</th><th>Elo</th><th>WR</th><th>W-D-L</th></tr></thead>
           <tbody>
-            <tr><td>#1</td><td>🧭 TacticalBot</td><td>Heuristic Anchor</td><td>1000.0</td><td>75.0%</td><td>54-0-18</td></tr>
-            <tr class="hl"><td>#2</td><td>🧠 Qwen3-4B GRPO (Base-KL)</td><td>Hierarchical LLM Staff → PPO</td><td>968.1</td><td>70.0%</td><td>28-0-12</td></tr>
-            <tr class="hl"><td>#3</td><td>🎛 Doctrine-FiLM PPO</td><td>Neural Continual RL (FiLM)</td><td>932.2</td><td>66.7%</td><td>48-0-24</td></tr>
-            <tr><td>#4</td><td>🧬 CBP / S&amp;P PPO</td><td>Neural Continual RL (ReDo)</td><td>859.1</td><td>56.9%</td><td>41-0-31</td></tr>
-            <tr><td>#5</td><td>🗺 Doctrine-FiLM PPO (10-Sites)</td><td>Multi-Shape Continual RL</td><td>859.1</td><td>56.9%</td><td>41-0-31</td></tr>
-            <tr><td>#6</td><td>👁 Qwen3.5-4B Vision VLM</td><td>Zero-Shot Multimodal VLM Staff</td><td>835.7</td><td>52.5%</td><td>21-0-19</td></tr>
-            <tr><td>#7</td><td>🔁 Replay PPO</td><td>Neural Continual RL (Replay)</td><td>828.3</td><td>52.8%</td><td>38-0-34</td></tr>
-            <tr><td>#8</td><td>🌱 Naive PPO</td><td>Sequential PPO Baseline</td><td>818.0</td><td>51.4%</td><td>37-0-35</td></tr>
-            <tr><td>#9</td><td>⚓ EWC + KL PPO</td><td>Neural Continual RL (EWC)</td><td>732.5</td><td>40.3%</td><td>29-0-43</td></tr>
-            <tr><td>#10</td><td>🏟 Doctrine-FiLM PPO (League)</td><td>Cold-Start Self-Play League</td><td>709.6</td><td>37.5%</td><td>27-0-45</td></tr>
-            <tr><td>#11</td><td>🎲 RandomBot</td><td>Uniform Legal Random</td><td>-390.4</td><td>0.0%</td><td>0-0-72</td></tr>
+            <tr class="hl"><td>#1</td><td>🧠 Qwen3-4B GRPO (Base-KL)</td><td>Hierarchical LLM Staff → Champion PPO</td><td>1209.5</td><td>86.4%</td><td>38-0-6</td></tr>
+            <tr class="hl"><td>#2</td><td>👁 Qwen3.5-4B Vision VLM</td><td>Hierarchical Vision VLM → Champion PPO</td><td>1010.3</td><td>65.9%</td><td>29-0-15</td></tr>
+            <tr><td>#3</td><td>🧭 TacticalBot</td><td>Heuristic Anchor</td><td>1000.0</td><td>67.5%</td><td>54-0-26</td></tr>
+            <tr class="hl"><td>#4</td><td>🏆 Champion PPO (FiLM+Replay+League)</td><td>Distill → KL-Safe League RL (10-Site)</td><td>980.3</td><td>65.0%</td><td>52-0-28</td></tr>
+            <tr><td>#5</td><td>🧬 CBP / S&amp;P PPO</td><td>Neural Continual RL (ReDo)</td><td>937.4</td><td>59.4%</td><td>47-1-32</td></tr>
+            <tr><td>#6</td><td>🔁 Replay PPO</td><td>Neural Continual RL (Replay)</td><td>881.5</td><td>51.9%</td><td>41-1-38</td></tr>
+            <tr><td>#7</td><td>🌱 Naive PPO</td><td>Sequential PPO Baseline</td><td>867.5</td><td>50.0%</td><td>40-0-40</td></tr>
+            <tr><td>#8</td><td>🎛 Doctrine-FiLM PPO</td><td>Neural Continual RL (FiLM)</td><td>858.2</td><td>48.8%</td><td>39-0-41</td></tr>
+            <tr><td>#9</td><td>🗺 Doctrine-FiLM PPO (10-Sites)</td><td>Multi-Shape Continual RL</td><td>839.3</td><td>46.2%</td><td>37-0-43</td></tr>
+            <tr><td>#10</td><td>⚓ EWC + KL PPO</td><td>Neural Continual RL (EWC)</td><td>810.4</td><td>42.5%</td><td>34-0-46</td></tr>
+            <tr><td>#11</td><td>🏟 Doctrine-FiLM PPO (League)</td><td>Cold-Start Self-Play League</td><td>790.5</td><td>40.0%</td><td>32-0-48</td></tr>
+            <tr><td>#12</td><td>🎲 RandomBot</td><td>Uniform Legal Random</td><td>-345.5</td><td>0.0%</td><td>0-0-80</td></tr>
           </tbody>
         </table>
         <div class="fig-box">
           <img src="./figures/elo_leaderboard.png" alt="Round-Robin Bradley-Terry Elo Leaderboard" />
-          <div class="fig-cap">Bradley-Terry Elo ratings across all 11 commanders (364 balanced games on randomized 10 sites).</div>
+          <div class="fig-cap">Bradley-Terry Elo ratings across all 12 commanders (444 balanced games on randomized 10 sites).</div>
         </div>
       </section>
 

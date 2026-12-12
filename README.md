@@ -53,7 +53,7 @@ All experiments ran locally on a single **Apple M1 Max (32 GB)** using PyTorch M
 | Research Question | Headline Result | Key Takeaway |
 | :--- | :--- | :--- |
 | **1. Which Continual RL method retains skill best across 4 shifting campaigns?** | **🔁 `Replay PPO`: 49.6% WR**<br/>**🎛 `Doctrine-FiLM`: 47.9% WR** *(3 seeds)* | Both beat 🌱 `Naive PPO` (39.6%) and ⚓ `EWC` (34.2%). Replay minimizes forgetting (`5.0%`); FiLM adapts fastest to unseen doctrines (`+38.3%` FWT). |
-| **2. Does a hierarchical LLM General Staff beat pure neural RL head-to-head?** | **🧠 `Qwen3-4B GRPO`: 968.1 Elo**<br/>*(70.0% WR · #1 learned AI)* | Pairing a strategic LLM Staff with a PPO Corps beats the standalone 🎛 PPO Corps by **+36 Elo** across 364 round-robin games. |
+| **2. Can hierarchical LLM/VLM Staff + RL Corps beat our hand-crafted heuristic?** | **🧠 `Qwen3-4B GRPO`: 1209.5 Elo**<br/>**👁 `Qwen3.5-4B VLM`: 1010.3 Elo**<br/>*(both beat 🧭 `TacticalBot` = 1000)* | Pairing strategic LLM/VLM General Staff with **`🏆 Champion PPO`** (`63.3%` WR vs. `TacticalBot` across 192g) dethrones `TacticalBot` to #3 and adds **+229 Elo** over standalone neural RL. |
 | **3. Does seeing a rendered hex map help a Vision-Language Model?** | **👁 +53.8% rel. on choke points**<br/>*(+25.0% zero-shot across 4 campaigns)* | Visual Fog-of-War maps double win rate on river bridges (*Aspern-Essling*) and triple it on hourglass bottlenecks (*Friedland*) vs. text alone. |
 | **4. Can we post-train LLMs & VLMs continually with Apple MLX LoRA-GRPO?** | **🧠 `Qwen3-1.7B`: +20.8%**<br/>**👁 `Qwen3.5-4B` Text: +6.3%** | Weaker zero-shot models gain strongly with positive transfer; strong 4B models need Base+Prior KL anchoring, and frozen-vision VLMs exhibit *Visual Grounding Drift*. |
 
@@ -102,7 +102,7 @@ All campaigns run across **10 point-symmetric Napoleonic battle-site topologies*
 
 ---
 
-## Meet the 11 Commanders
+## Meet the 12 Commanders
 
 Every commander in our benchmarks and live Arena belongs to one of four clear families:
 
@@ -118,12 +118,13 @@ All five share the exact same from-scratch PyTorch neural architecture—a **Res
 - 🧬 **`CBP / S&P PPO` *(Continual Backprop / ReDo + Shrink-and-Perturb)***: Targets *loss of plasticity* rather than forgetting—periodically finds "dormant" neurons whose activations have died (`ReDo` / *Nature* 2024 Continual Backprop) and resets them, plus gently shrinks and perturbs weights between campaigns.
 - 🎛 **`Doctrine-FiLM PPO` *(Feature-wise Linear Modulation + Replay + KL)***: Feeds the active campaign's 30-dimensional Clausewitzian briefing vector (friction rate, cover defense, supply range, roster, etc.) into **FiLM** layers that scale and shift (`γ·h + β`) the spatial board features—allowing a single shared network to adapt its tactical posture on cue when the campaign doctrine changes, combined with replay and gentle KL anchoring.
 
-### 3. Generalization & Self-Play Variants
+### 3. Generalization, Self-Play & Champion RL Variants
+- 🏆 **`Champion PPO (FiLM + Replay + League)`**: Two-stage AlphaGo/AlphaStar-style neural commander (`HexPolicyNet`, `d=128`, 3 Transformer layers, FiLM doctrine conditioning): Stage 1 distills multi-doctrine combined-arms fundamentals across all 4 campaigns × 10 battle sites (`46.9%` WR vs. `TacticalBot`), then Stage 2 runs **KL-safe trust-region PPO** (`target_kl=0.015`, Cosine LR, soft teacher KL anchor, WR-gated Self-Play League) to surpass its teacher—hitting **`63.3%` WR across 192 games** (`70.8%` *Schwerpunkt*, `66.7%` *Kleinkrieg*, `61.5%` *Nebel*, `54.2%` *Kulminationspunkt*; **`+16.4%`** pure RL gain over Stage-1 distillation).
 - 🗺 **`Doctrine-FiLM PPO (10-Sites)`**: Identical `Doctrine-FiLM PPO` architecture, but trained with domain randomization across **all 10 battle-site geometries** (`--board-shape random`) instead of only 12×12 *Austerlitz*—testing spatial generalization to rivers, bridges, and mountain gorges.
 - 🏟 **`Doctrine-FiLM PPO (League)`**: Cold-start **Self-Play League** variant trained 50% against `TacticalBot` and 50% against a rolling pool of frozen past snapshots of itself across all 10 sites—testing whether early self-play strengthens or dilutes learning under a fixed 60-update budget.
 
 ### 4. Hierarchical Open-Weight LLM & Vision-Language Commanders (*Auftragstaktik*)
-Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, these commanders mirror Prussian mission-type command: once per turn, the model reads a Fog-of-War intelligence briefing and issues a structured JSON operational directive (`posture`, `sector`, `priority`, plus `<think>` reasoning), which biases the action logits of the underlying `Doctrine-FiLM PPO` Corps executor:
+Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, these commanders mirror Prussian mission-type command: once per turn, the model reads a Fog-of-War intelligence briefing and issues a structured JSON operational directive (`posture`, `sector`, `priority`, plus `<think>` reasoning), which biases the action logits of the underlying **`🏆 Champion PPO`** Corps executor:
 - 🧠 **`Qwen3-4B GRPO (Base-KL)` *(plus `Qwen3-1.7B` scaling study)***: Open-weight 4B language model post-trained locally on Apple Silicon via **MLX LoRA-GRPO** (Group Relative Policy Optimization on verifiable wargame rollouts) with zero-memory **Base+Prior KL anchoring**—simultaneously tethering the LoRA adapter to the pretrained base model (preventing alignment collapse) and the prior campaign's adapter (preventing forgetting).
 - 👁 **`Qwen3.5-4B Vision VLM`**: Open-weight 4B multimodal Vision-Language Model (`mlx-vlm`) that sees a **rendered top-down Fog-of-War hex map PNG** alongside the text briefing every turn—evaluated zero-shot (Elo tournament & 120-game choke-point ablation) and post-trained across all 4 campaigns via **Continual VLM-GRPO**.
 
@@ -136,24 +137,25 @@ Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, 
 
 ### 1. Cross-Paradigm Round-Robin Elo Tournament
 
-- **Setup:** 11 commanders played **364 balanced games** cycled across all 4 campaigns and randomized across all 10 battle sites, rated via order-independent Bradley-Terry MLE (`TacticalBot = 1000 Elo`).
-- **Result:** **`Qwen3-4B GRPO (Base-KL)`** finished **#1 among all learned commanders (`968.1 Elo`, `70.0%` WR)**, beating its own underlying `Doctrine-FiLM PPO` Corps executor (`932.2 Elo`) by **+36 Elo**. Cold-start self-play (`709.6 Elo`) lagged because early weak snapshots (`upd 15`) diluted tactical pressure.
+- **Setup:** 12 commanders played **444 balanced games** cycled across all 4 campaigns and randomized across all 10 battle sites, rated via order-independent Bradley-Terry MLE (`TacticalBot = 1000 Elo`).
+- **Result:** **Both hierarchical LLM/VLM commanders dethroned 🧭 `TacticalBot` (`1000 Elo` → #3)!** **`🧠 Qwen3-4B GRPO (Base-KL)`** dominated at **`1209.5 Elo` (`86.4%` WR, `38W–6L`)**, beating `TacticalBot` `3–1` and adding **`+229.2 Elo`** over its standalone **`🏆 Champion PPO`** Corps (`980.3 Elo`, `5–3` vs. `TacticalBot` in tournament and `63.3%` WR over 192 out-of-sample games). **`👁 Qwen3.5-4B Vision VLM`** took **#2 at `1010.3 Elo` (`65.9%` WR)**.
 
 | Rank | Commander | Paradigm | Elo | Overall WR | W-D-L |
 | :---: | :--- | :--- | :---: | :---: | :---: |
-| **1** | 🧭 `TacticalBot` | Heuristic Anchor | **1000.0** | 75.0% | 54-0-18 |
-| **2** | **🧠 `Qwen3-4B GRPO (Base-KL)`** | **Hierarchical LLM Staff → PPO** | **968.1** | **70.0%** | **28-0-12** |
-| **3** | **🎛 `Doctrine-FiLM PPO`** | **Neural Continual RL (FiLM)** | **932.2** | **66.7%** | **48-0-24** |
-| 4 | 🧬 `CBP / S&P PPO` | Neural Continual RL (ReDo) | 859.1 | 56.9% | 41-0-31 |
-| 5 | 🗺 `Doctrine-FiLM PPO (10-Sites)` | Multi-Shape Continual RL | 859.1 | 56.9% | 41-0-31 |
-| 6 | 👁 `Qwen3.5-4B Vision VLM` | Zero-Shot Multimodal VLM Staff | 835.7 | 52.5% | 21-0-19 |
-| 7 | 🔁 `Replay PPO` | Neural Continual RL (Replay) | 828.3 | 52.8% | 38-0-34 |
-| 8 | 🌱 `Naive PPO` | Sequential PPO Baseline | 818.0 | 51.4% | 37-0-35 |
-| 9 | ⚓ `EWC + KL PPO` | Neural Continual RL (EWC) | 732.5 | 40.3% | 29-0-43 |
-| 10 | 🏟 `Doctrine-FiLM PPO (League)` | Cold-Start Self-Play League | 709.6 | 37.5% | 27-0-45 |
-| 11 | 🎲 `RandomBot` | Uniform Legal Random | -390.4 | 0.0% | 0-0-72 |
+| **1** | **🧠 `Qwen3-4B GRPO (Base-KL)`** | **Hierarchical LLM Staff → Champion PPO** | **1209.5** | **86.4%** | **38-0-6** |
+| **2** | **👁 `Qwen3.5-4B Vision VLM`** | **Hierarchical Vision VLM → Champion PPO** | **1010.3** | **65.9%** | **29-0-15** |
+| **3** | 🧭 `TacticalBot` | Heuristic Anchor | **1000.0** | 67.5% | 54-0-26 |
+| **4** | **🏆 `Champion PPO (FiLM+Replay+League)`** | **Distill → KL-Safe League RL (10-Site)** | **980.3** | **65.0%** | **52-0-28** |
+| 5 | 🧬 `CBP / S&P PPO` | Neural Continual RL (ReDo) | 937.4 | 59.4% | 47-1-32 |
+| 6 | 🔁 `Replay PPO` | Neural Continual RL (Replay) | 881.5 | 51.9% | 41-1-38 |
+| 7 | 🌱 `Naive PPO` | Sequential PPO Baseline | 867.5 | 50.0% | 40-0-40 |
+| 8 | 🎛 `Doctrine-FiLM PPO` | Neural Continual RL (FiLM) | 858.2 | 48.8% | 39-0-41 |
+| 9 | 🗺 `Doctrine-FiLM PPO (10-Sites)` | Multi-Shape Continual RL | 839.3 | 46.2% | 37-0-43 |
+| 10 | ⚓ `EWC + KL PPO` | Neural Continual RL (EWC) | 810.4 | 42.5% | 34-0-46 |
+| 11 | 🏟 `Doctrine-FiLM PPO (League)` | Cold-Start Self-Play League | 790.5 | 40.0% | 32-0-48 |
+| 12 | 🎲 `RandomBot` | Uniform Legal Random | -345.5 | 0.0% | 0-0-80 |
 
-> **Why does 🧭 `TacticalBot` still sit at #1 (`1000 Elo`)?** Unlike the RL models—which learned combined arms, Fog of War, and 4 shifting doctrines from scratch in only `~123k` steps/campaign on open 12×12 *Austerlitz*—`TacticalBot` directly queries the engine's exact `expected_damage()` and shortest-path math zero-shot on unseen bridges and gorges, and sweeps weaker tournament entrants (`RandomBot`, `EWC`, cold-start `League`). Head-to-head on *Austerlitz*, 🎛 `Doctrine-FiLM PPO` beats `TacticalBot` **80%** on *Schwerpunkt* (**54–55%** across all 4 campaigns), tied it **50% (4–4)** across all 10 sites, and 👁 `Qwen3.5-4B Vision VLM` beat it **75% (3–1)** head-to-head in the tournament.
+> **Why did `🧠 Qwen3-4B GRPO + 🏆 Champion PPO` surge to `1209.5 Elo`?** Two compounding discoveries: (1) adding `target_kl=0.015` early stopping + Stage-1 multi-site distillation → Stage-2 KL-safe League PPO lifted standalone neural RL by **+122 Elo** (`858 → 980`, beating `TacticalBot` **63.3%** over 192 games); and (2) steering that stronger neural Corps with once-per-turn strategic directives from `Qwen3-4B GRPO` added another **+229 Elo** (`980 → 1209.5`), sweeping standalone `Champion PPO` `4–0` and beating `TacticalBot` `3–1`!
 
 ![Round-Robin Bradley-Terry Elo Leaderboard](docs/figures/elo_leaderboard.png)
 

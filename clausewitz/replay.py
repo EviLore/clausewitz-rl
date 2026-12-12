@@ -34,8 +34,8 @@ class PolicyAgent:
         self.method = str(ckpt.get("method", checkpoint_path.stem))
         self.model = HexPolicyNet(
             d_model=int(ckpt.get("d_model", 96)),
-            n_transformer_layers=2,
-            n_heads=4,
+            n_transformer_layers=int(ckpt.get("n_transformer_layers", 2)),
+            n_heads=int(ckpt.get("n_heads", 4)),
             condition_on_doctrine=bool(ckpt.get("condition_on_doctrine", False)),
         ).to(self.device)
         self.model.load_state_dict(ckpt["state_dict"])

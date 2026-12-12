@@ -2147,6 +2147,7 @@
         }
         function commanderIcon(idOrLabel) {
           const s = String(idOrLabel || '').toLowerCase();
+          if (s.includes('champion')) return '🏆 ';
           if (s.includes('vlm') || s.includes('vision')) return '👁 ';
           if (s.includes('qwen') || s.includes('llm')) return '🧠 ';
           if (s.includes('league')) return '🏟 ';
@@ -2479,7 +2480,9 @@
         activePreset = preset;
         const agents = metaCache.agents;
         const find = (pred) => (agents.find(pred) || agents.find((a) => a.id === 'tactical')).id;
-        const ppoId = find((a) => a.id.includes('doctrine_conditioned_ppo_seed42'));
+        const ppoId = (agents.find((a) => a.id.includes('champion_ppo_seed42'))
+          || agents.find((a) => a.id.includes('doctrine_conditioned_ppo_seed42'))
+          || agents.find((a) => a.id === 'tactical')).id;
         const qwenId = find((a) => a.id.startsWith('llm:'));
         const vlmId = find((a) => a.id.startsWith('vlm:'));
         const selP0 = document.getElementById('sel-p0');
@@ -2708,7 +2711,8 @@
           selP0.innerHTML = opts;
           selP1.innerHTML = opts;
           selP0.value = 'human';
-          const preferred = meta.agents.find((a) => a.id.includes('doctrine_conditioned_ppo_seed42'))
+          const preferred = meta.agents.find((a) => a.id.includes('champion_ppo_seed42'))
+            || meta.agents.find((a) => a.id.includes('doctrine_conditioned_ppo_seed42'))
             || meta.agents.find((a) => a.kind === 'checkpoint')
             || meta.agents.find((a) => a.id === 'tactical');
           if (preferred) selP1.value = preferred.id;

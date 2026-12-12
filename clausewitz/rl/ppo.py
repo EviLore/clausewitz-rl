@@ -16,7 +16,7 @@ from clausewitz.cl.methods import (
     PolicyKLAnchor,
     reset_dormant_ffn_neurons,
 )
-from clausewitz.doctrine import DOCTRINE_DIM
+from clausewitz.doctrine import DOCTRINE_DIM, THEATER_ORDER
 from clausewitz.game import N_ACTIONS, WargameEnv
 from clausewitz.hexgrid import COLS, ROWS
 from clausewitz.obs import GLOBAL_DIM, OBS_CHANNELS, encode_observation, from_canonical_action
@@ -38,6 +38,7 @@ class PPOConfig:
     ppo_epochs: int = 4
     minibatch_size: int = 256
     shaping_coef: float = 1.00
+    target_kl: float | None = None
 
 
 @dataclass
@@ -155,7 +156,9 @@ def collect_rollout(
 
     def _new_episode() -> tuple[WargameEnv, int, object, float]:
         while True:
-            if prior_theaters and replay_prob > 0.0 and float(rng.random()) < replay_prob:
+            if theater == "all":
+                th = THEATER_ORDER[int(rng.integers(len(THEATER_ORDER)))]
+            elif prior_theaters and replay_prob > 0.0 and float(rng.random()) < replay_prob:
                 th = prior_theaters[int(rng.integers(len(prior_theaters)))]
             else:
                 th = theater
@@ -166,8 +169,13 @@ def collect_rollout(
             elif opponent_kind == "league" and league_pool and float(rng.random()) < league_self_play_prob:
                 opp = league_pool[int(rng.integers(len(league_pool)))]
             else:
-                noise = 0.14 if opponent_kind == "league" else 0.20
-                opp = TacticalBot(aggression=1.05 if opponent_kind == "league" else 1.0, noise=noise, seed=int(rng.integers(1 << 30)))
+                if opponent_kind == "league":
+                    noise = 0.08
+                    agg = float(rng.uniform(0.95, 1.15))
+                else:
+                    noise = 0.20
+                    agg = 1.0
+                opp = TacticalBot(aggression=agg, noise=noise, seed=int(rng.integers(1 << 30)))
             while not env.done and env.current_player != agent_side:
                 env.step(opp.act(env))
             if not env.done:
@@ -312,6 +320,7 @@ def ppo_update(
 
     for _ in range(cfg.ppo_epochs):
         perm = torch.randperm(n, device=device)
+        epoch_kls: list[float] = []
         for start in range(0, n, cfg.minibatch_size):
             idx = perm[start : start + cfg.minibatch_size]
             new_lp, ent, vals, _ = model.evaluate_actions(
@@ -355,7 +364,10 @@ def ppo_update(
             vf_losses.append(float(vf_loss.item()))
             entropies.append(float(ent_loss.item()))
             kls.append(float(approx_kl))
+            epoch_kls.append(float(approx_kl))
             clips.append(float(clip_frac))
+        if cfg.target_kl is not None and epoch_kls and float(np.mean(epoch_kls)) > 1.5 * cfg.target_kl:
+            break
 
     n_dormant_reset = 0
     if cl_cfg.reset_dormant_every > 0 and update_step > 0 and update_step % cl_cfg.reset_dormant_every == 0:

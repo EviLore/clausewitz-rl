@@ -97,6 +97,8 @@ def play_match(
 
 
 def _pretty_ckpt_label(stem: str) -> str:
+    if stem.startswith("champion_ppo"):
+        return "Champion PPO (FiLM+Replay+League)"
     if stem.startswith("doctrine_conditioned_ppo_league"):
         return "Doctrine-FiLM PPO (League)"
     if stem.startswith("doctrine_conditioned_ppo_10sites"):
@@ -115,6 +117,7 @@ def discover_competitors(
     llm_adapter: Path | None = Path("results/llm_4b/adapters/Qwen3-4B-4bit_base_kl_grpo_seed42"),
     vlm_model: str = "mlx-community/Qwen3.5-4B-MLX-4bit",
     device: torch.device = torch.device("cpu"),
+    seed_filter: str | None = "seed42",
 ) -> list[Competitor]:
     comps: list[Competitor] = [
         Competitor("random", "RandomBot", "heuristic", lambda s: RandomBot(seed=s)),
@@ -124,6 +127,8 @@ def discover_competitors(
     ckpt_cache: dict[Path, PolicyAgent] = {}
     if checkpoints_dir.exists():
         for path in sorted(checkpoints_dir.glob("*.pt")):
+            if seed_filter and not path.stem.endswith(seed_filter):
+                continue
             def _make_ckpt(p: Path) -> Callable[[int], object]:
                 def _fn(_seed: int) -> object:
                     if p not in ckpt_cache:
@@ -132,7 +137,9 @@ def discover_competitors(
                 return _fn
             comps.append(Competitor(f"ckpt:{path.stem}", _pretty_ckpt_label(path.stem), "checkpoint", _make_ckpt(path)))
 
-    corps_ckpt = checkpoints_dir / "doctrine_conditioned_ppo_seed42.pt"
+    corps_ckpt = checkpoints_dir / "champion_ppo_seed42.pt"
+    if not corps_ckpt.exists():
+        corps_ckpt = checkpoints_dir / "doctrine_conditioned_ppo_seed42.pt"
     if not corps_ckpt.exists():
         corps_ckpt = checkpoints_dir / "doctrine_conditioned_ppo_league_seed42.pt"
 

@@ -67,6 +67,13 @@ LLM_CL_METHODS: dict[str, LLMCLConfig] = {
         base_kl_coef=0.10,
         lora_anchor_l2=0.02,
     ),
+    "grounded_vlm_grpo": LLMCLConfig(
+        name="grounded_vlm_grpo",
+        replay_prob=0.35,
+        kl_anchor_coef=0.10,
+        base_kl_coef=0.25,
+        lora_anchor_l2=0.05,
+    ),
 }
 
 

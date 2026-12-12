@@ -215,14 +215,14 @@ Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, 
 ### 4. Vision-Language Strategy & Continual VLM-GRPO (`Qwen3.5-4B`)
 
 - **Setup:** Controlled comparison of **Rendered Fog-of-War Hex Map PNG + Text** vs. **Text-Only** on identical `Qwen3.5-4B-MLX-4bit` weights—both zero-shot (120 games across 6 topologies) and under 4-campaign Continual LoRA-GRPO (frozen `vision_tower` + per-completion gradient accumulation).
-- **Result:** Vision adds **+53.8% relative** win rate on choke-point maps (*Aspern-Essling* **2×**, *Friedland* **3×**) and **+25.0%** zero-shot across all 4 campaigns (`56.2%` vs. `31.2%`). Under online language-only LoRA-GRPO, **Text-Only improved (`31.2% → 37.5%`, `BWT +0.167`)**, whereas **Vision+Text suffered *Visual Grounding Drift* (`56.2% → 25.0%`)** beneath the frozen vision encoder.
+- **Result:** Vision adds **+53.8% relative** win rate on choke-point maps (*Aspern-Essling* **2×**, *Friedland* **3×**) and **+25.0%** zero-shot across all 4 campaigns (`56.2%` vs. `31.2%`). Under online language-only LoRA-GRPO, **Text-Only improved (`31.2% → 37.5%`, `BWT +0.167`)**, whereas **Vision+Text suffered *Visual Grounding Drift* (`56.2% → 25.0%`)**. Adding shallow top-4 LoRA + positive-outcome gating + visual replay (`grounded_vlm_grpo`, `base_kl=0.25`) lifted per-stage **Immediate WR by +12.5%** (`25.0% → 37.5%`, peaking at `43.8%` after C2 and `50%` vs `0%` on C4), yet still could not match frozen zero-shot vision (`56.2%`)—confirming that **frozen-projector language-only LoRA cannot maintain multimodal grounding**, while pairing frozen zero-shot `Qwen3.5-4B Vision` with **`🏆 Champion PPO`** reaches **`1010.3 Elo` (`#2` overall)**.
 
-| `Qwen3.5-4B-MLX-4bit` Experiment | Text-Only | Vision + Text | Delta |
+| `Qwen3.5-4B-MLX-4bit` Experiment | Text-Only | Vision + Text (Baseline) | Vision + Text (Grounded Top-4 + Replay) |
 | :--- | :---: | :---: | :---: |
-| **Choke-Point Subset (5 sites, 100 games, zero-shot)** | 26.0% | **40.0%** | **+14.0% (+53.8% rel.)** |
-| **All 6 Topologies Mean (120 games, zero-shot)** | 31.7% | **36.7%** | **+5.0% (+15.8% rel.)** |
-| **4-Campaign × 10-Site Zero-Shot Baseline** | 31.2% | **56.2%** | **+25.0%** |
-| **4-Campaign Continual LoRA-GRPO (Post-CL)** | **37.5%** *(+6.3%, BWT +0.167)* | 25.0% *(Visual Grounding Drift)* | -12.5% |
+| **Choke-Point Subset (5 sites, 100 games, zero-shot)** | 26.0% | **40.0%** *(+53.8% rel.)* | — |
+| **4-Campaign × 10-Site Zero-Shot Baseline** | 31.2% | **56.2%** *(+25.0%)* | **56.2%** *(exact control)* |
+| **4-Campaign Continual GRPO — Immediate Avg WR** | 25.0% | 25.0% | **37.5%** *(+12.5%)* |
+| **4-Campaign Continual GRPO — Final Post-C4 WR** | **37.5%** *(BWT +0.167)* | 25.0% *(Drift)* | 25.0% *(C4 `50%` vs `0%`, frozen-projector tax)* |
 
 ![Qwen3.5-4B Continual Vision-Language GRPO vs Text-Only Control](docs/figures/vlm_continual_grpo_comparison.png)
 

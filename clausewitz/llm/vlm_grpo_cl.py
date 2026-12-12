@@ -92,6 +92,8 @@ def run_vlm_continual_grpo(
     eval_games: int = 4,
     lora_rank: int = 8,
     lora_layers: int = 8,
+    lora_scale: float | None = None,
+    min_max_reward: float = -1e9,
     lr: float = 4e-6,
     max_tokens: int = 160,
     temperature: float = 0.70,
@@ -124,7 +126,8 @@ def run_vlm_continual_grpo(
 
     # Freeze entire VLM (including vision_tower) and attach LoRA to language backbone
     model.freeze()
-    lora_cfg = {"rank": int(lora_rank), "scale": float(lora_rank * 2), "dropout": 0.0}
+    scale_val = float(lora_scale) if lora_scale is not None else float(lora_rank * 2)
+    lora_cfg = {"rank": int(lora_rank), "scale": scale_val, "dropout": 0.0}
     target_lm = getattr(model, "language_model", model)
     linear_to_lora_layers(target_lm, num_layers=int(lora_layers), config=lora_cfg)
     optimizer = optim.AdamW(learning_rate=lr)
@@ -269,10 +272,11 @@ def run_vlm_continual_grpo(
                     rewards.append(rew)
                     valid_count += int(meta["valid_format"])
 
-                adv = compute_group_advantages(rewards, min_std=0.25)
+                adv = compute_group_advantages(rewards, min_std=0.35 if method == "grounded_vlm_grpo" else 0.25)
                 rew_span = float(max(rewards) - min(rewards)) if rewards else 0.0
+                max_rew = float(max(rewards)) if rewards else -1e9
 
-                if rew_span < 0.10:
+                if rew_span < 0.10 or max_rew < min_max_reward:
                     grad_norm = 0.0
                 else:
                     batches = [_build_completion_batch(p_inputs, c_ids) for c_ids in comp_ids_list]
@@ -403,6 +407,8 @@ def main() -> None:
     parser.add_argument("--eval-games", type=int, default=4)
     parser.add_argument("--lora-rank", type=int, default=8)
     parser.add_argument("--lora-layers", type=int, default=8)
+    parser.add_argument("--lora-scale", type=float, default=None)
+    parser.add_argument("--min-max-reward", type=float, default=-1e9)
     parser.add_argument("--lr", type=float, default=4e-6)
     parser.add_argument("--max-tokens", type=int, default=160)
     parser.add_argument("--temperature", type=float, default=0.70)
@@ -423,6 +429,8 @@ def main() -> None:
         eval_games=args.eval_games,
         lora_rank=args.lora_rank,
         lora_layers=args.lora_layers,
+        lora_scale=args.lora_scale,
+        min_max_reward=args.min_max_reward,
         lr=args.lr,
         max_tokens=args.max_tokens,
         temperature=args.temperature,

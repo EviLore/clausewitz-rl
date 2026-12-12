@@ -11,7 +11,7 @@
 
 `clausewitz-rl` is a playable **12×12 Fog-of-War Napoleonic hex wargame** grounded in Carl von Clausewitz's ***On War*** (1832), built to study how neural RL policies, open-weight LLMs (`Qwen3`), and Vision-Language Models (`Qwen3.5`) adapt—or forget—across **4 shifting operational campaigns** and **10 historical battle-site topologies**.
 
-![Digital Kriegsspiel Live Arena — 1824 Prussian Map, Napoleonic Unit Counters & Tactical Hover Tooltips](docs/figures/arena_showcase.png)
+![Digital Kriegsspiel Live Arena — Split-Workspace 1824 Prussian Map & Live Neural RL Lab](docs/figures/arena_showcase.png)
 
 ---
 
@@ -40,9 +40,9 @@ Open in your browser:
 >   --vlm-model mlx-community/Qwen3.5-4B-MLX-4bit
 > ```
 
-Press **`R`** inside the Arena to open the **Scientific Research Lab**—inspect live Critic Value `V(s)`, Policy Entropy `H(π)`, top-3 action probabilities, General Staff `<think>` dispatches, and all experimental leaderboards alongside live gameplay:
+The docked **Command & RL Lab** sits open beside the battlefield by default (collapse/expand anytime with **`R`**) — switch between Human play, `PPO vs Bot`, and `Qwen3 vs VLM` duels in 1 click while inspecting live Critic Value `V(s)`, Policy Entropy `H(π)`, top-3 action probabilities, General Staff `<think>` dispatches, and the 11-commander benchmark leaderboards:
 
-![Digital Kriegsspiel Scientific Research Lab — Live RL Telemetry, Doctrine Vector & Benchmarks](docs/figures/arena_research_lab.png)
+![Digital Kriegsspiel Command & RL Lab — Live Elo Leaderboard & Continual RL Benchmarks](docs/figures/arena_research_lab.png)
 
 ---
 

@@ -4,13 +4,37 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "clausewitz-rl"
-version = "0.1.0"
-description = "Continual Reinforcement Learning in a 12x12 Fog-of-War Combined-Arms Hex Wargame"
+version = "0.2.0"
+description = "Continual Reinforcement Learning, Open-Weight MLX LoRA-GRPO, and Vision-Language Strategy in a 12x12 Digital Kriegsspiel Hex Wargame"
+readme = "README.md"
+authors = [{ name = "Tyler Malka" }]
 requires-python = ">=3.11"
+keywords = [
+    "reinforcement-learning",
+    "continual-learning",
+    "grpo",
+    "mlx",
+    "vision-language-models",
+    "wargame",
+    "kriegsspiel",
+    "clausewitz",
+    "ppo",
+]
 dependencies = [
     "numpy>=1.26",
     "torch>=2.2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/EviLore/clausewitz-rl"
+Repository = "https://github.com/EviLore/clausewitz-rl"
+
+[project.scripts]
+clausewitz-arena = "clausewitz.server:main"
+clausewitz-train = "clausewitz.train:main"
+clausewitz-benchmark = "clausewitz.benchmark:main"
+clausewitz-elo = "clausewitz.elo:main"
+clausewitz-replay = "clausewitz.replay:main"
 
 [project.optional-dependencies]
 dev = [

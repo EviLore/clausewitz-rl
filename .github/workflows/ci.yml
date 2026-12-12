@@ -22,5 +22,12 @@ jobs:
           pip install --index-url https://download.pytorch.org/whl/cpu torch
           pip install -e ".[dev]"
 
-      - name: Run unit tests
+      - name: Verify CLI entrypoints
+        run: |
+          clausewitz-arena --help > /dev/null
+          clausewitz-train --help > /dev/null
+          clausewitz-benchmark --help > /dev/null
+          clausewitz-elo --help > /dev/null
+
+      - name: Run unit test suite
         run: pytest -v

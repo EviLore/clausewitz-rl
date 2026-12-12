@@ -431,7 +431,8 @@
       <div class="hud-panel hud-wing blue">
         <div class="util-strip" style="margin-left: 0; margin-right: 4px">
           <button id="btn-open-setup" class="icon-btn accent" data-tip="Configure Battle Site (10 Napoleonic geometries), Clausewitzian Doctrine, and AI/Human Commanders">⚔ Battle</button>
-          <a class="icon-btn" href="./index.html" data-tip="Open the static Kriegsspiel Replay & Benchmark Viewer">Replays</a>
+          <a class="icon-btn" href="./index.html" data-tip="Open the static Kriegsspiel Replay Archive">Replays</a>
+          <a class="icon-btn" href="./benchmarks.html" data-tip="Open the full Research &amp; Benchmarks Showcase">Results</a>
         </div>
         <div class="crest blue" data-tip="Blue Corps (Player 0 · South). Controls Southern HQ & supply network.">I</div>
         <div class="force-meta">
@@ -2509,7 +2510,13 @@
 
           startMatch();
         })
-        .catch((err) => showError(err.message));
+        .catch(() => {
+          errorBanner.innerHTML =
+            `Live Arena requires the local server (<code>clausewitz-arena --port 8767</code>). ` +
+            `Browse static <a href="./index.html" style="color:#fde68a;text-decoration:underline">Replays</a> or ` +
+            `<a href="./benchmarks.html" style="color:#fde68a;text-decoration:underline">Benchmarks</a> instead.`;
+          errorBanner.style.display = 'block';
+        });
     </script>
   </body>
 </html>

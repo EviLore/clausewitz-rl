@@ -1,122 +1,115 @@
-# clausewitz-rl
+# CLAUSEWITZ-RL
 
-Continual Reinforcement Learning in a **12×12 Digital *Kriegsspiel* Hex Wargame** grounded in Carl von Clausewitz's ***On War*** (*Vom Kriege*, 1832) and Napoleonic combined-arms operational doctrine.
+**A Digital *Kriegsspiel* Wargame & Research Platform for Continual RL, Open-Weight MLX LoRA-GRPO, and Vision-Language Strategy**
 
-## Overview
+<p>
+  <a href="https://github.com/EviLore/clausewitz-rl/actions/workflows/ci.yml"><img src="https://github.com/EviLore/clausewitz-rl/actions/workflows/ci.yml/badge.svg" alt="CI" height="20" /></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11%2B-3776ab" alt="Python 3.11+" height="20" /></a>
+  <a href="https://pytorch.org/"><img src="https://img.shields.io/badge/PyTorch-MPS%20%7C%20CUDA%20%7C%20CPU-ee4c2c" alt="PyTorch" height="20" /></a>
+  <a href="https://github.com/ml-explore/mlx"><img src="https://img.shields.io/badge/Apple%20MLX-LoRA--GRPO%20%7C%20VLM-111827" alt="Apple MLX" height="20" /></a>
+</p>
 
-`clausewitz-rl` is a deterministic PyTorch, Apple MLX, & NumPy operational wargaming environment built to study **Reinforcement Learning** (PPO with invalid-action masking + LoRA-GRPO), **Continual Learning** (catastrophic forgetting & loss of plasticity), and **Multimodal Vision-Language Strategy** across sequential non-stationary campaigns.
+`clausewitz-rl` is a playable **12×12 Fog-of-War Napoleonic hex wargame** grounded in Carl von Clausewitz's ***On War*** (1832), built to study how neural RL policies, open-weight LLMs (`Qwen3`), and Vision-Language Models (`Qwen3.5`) adapt—or forget—across **4 shifting operational campaigns** and **10 historical battle-site topologies**.
 
 ![Digital Kriegsspiel Live Arena — 1824 Prussian Map, Napoleonic Unit Counters & Tactical Hover Tooltips](docs/figures/arena_showcase.png)
+
+---
+
+## Quick Launch (Try It in 30 Seconds)
+
+Clone, install, and start the interactive browser Arena (play as Human vs. AI, or watch AI vs. AI):
+
+```bash
+git clone https://github.com/EviLore/clausewitz-rl.git
+cd clausewitz-rl
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -e ".[dev]"
+.venv/bin/clausewitz-arena --port 8767
+```
+
+Open in your browser:
+- **Live Arena (Human vs. AI / AI vs. AI):** `http://127.0.0.1:8767/arena.html`
+- **Replay Archive (Trained Campaign Replays):** `http://127.0.0.1:8767/`
+- **Benchmarks Explorer (All Plots & Elo Tables):** `http://127.0.0.1:8767/benchmarks.html`
+
+> **Optional — Play against local `Qwen3-4B` or `Qwen3.5-4B Vision` on Apple Silicon:**
+> ```bash
+> uv pip install --python .venv/bin/python -e ".[dev,llm,vision]"
+> .venv/bin/clausewitz-arena --port 8767 \
+>   --llm-model mlx-community/Qwen3-4B-4bit \
+>   --vlm-model mlx-community/Qwen3.5-4B-MLX-4bit
+> ```
+
+Press **`R`** inside the Arena to open the **Scientific Research Lab**—inspect live Critic Value `V(s)`, Policy Entropy `H(π)`, top-3 action probabilities, General Staff `<think>` dispatches, and all experimental leaderboards alongside live gameplay:
+
 ![Digital Kriegsspiel Scientific Research Lab — Live RL Telemetry, Doctrine Vector & Benchmarks](docs/figures/arena_research_lab.png)
 
-### Clausewitzian Mechanics & Napoleonic Arms (`clausewitz/`)
-- **12×12 Point-Symmetric Hex Grid (`144` hexes):** Odd-r hex geometry with precomputed distance/neighbor tables and exact 180° egocentric board rotation (`P0` south, `P1` north).
-- **5 Napoleonic Corps Arms (*On War*, Book V Ch. 4 — *Relation of the Three Arms*):**
-  - **`INF` Line Infantry:** Backbone of the army; holding position (`HOLD`) forms **Infantry Square (*Le Carré*)** — halving incoming Cavalry shock while exposing the dense formation to Gribeauval Artillery (`1.45×`) and Tirailleurs.
-  - **`CAV` Heavy Cavalry (Cuirassiers):** Open-ground shock breakthrough & **Pursuit** (`1.45×` vs. Shaken troops and exposed Artillery).
-  - **`ART` Gribeauval Field Artillery:** Mobile 4/8/12-lb guns (`2–4` hexes, ridge bonus), shatters Squares & drains Morale, requires forward spotting at long range, helpless in melee.
-  - **`HUS` Hussar Vedettes:** Fast scouting screen piercing the **Fog of War**, spotting for Artillery, and raiding enemy Magazines.
-  - **`TIR` Tirailleurs / Jäger Skirmishers:** Loose-order light infantry thriving in woods/villages with range-2 harassing fire.
-- **Core Principles from *On War* Built Directly Into the Dynamics:**
-  - **Fog of War (*Nebel des Krieges*, Bk I Ch. 6):** Double-blind imperfect information with cover concealment and Hussar vedette spotting.
-  - **Distance-Scaled Command Friction (*Reibung*, Bk I Ch. 7 & 1824 *Kriegsspiel* couriers):** Multi-hex marches suffer stochastic hesitation/fatigue that scales with courier distance from Army HQ, supply isolation, and shaken morale.
-  - **Moral Forces & Pursuit (*Moralische Größen*, Bk III Ch. 3–5, Bk IV Ch. 12):** Dual **Strength (HP) + Morale (`0–1`)**; artillery bombardment, flanking, and supply isolation push units into **Shaken** disorder (`< 0.30`), unlocking lethal Cavalry Pursuit.
-  - **Culminating Point (*Kulminationspunkt*, Bk VII Ch. 5):** Offensive power decays past friendly Magazine reach (`culmination_dist`), while severing supply lines causes winter attrition and morale collapse.
-  - **Center of Gravity (*Schwerpunkt*, Bk VI Ch. 27 / Bk VIII Ch. 4):** Capturing an enemy Magazine inflicts army-wide morale shock; holding the enemy Command HQ through a full counter-turn wins the campaign.
-- **4 Sequential Operational Campaigns (Continual Learning Regimes):**
-  1. **`schwerpunkt`** *(1805 Open Maneuver)* — Rolling plains & heights; Heavy Cavalry + Ridge Artillery concentration.
-  2. **`kleinkrieg`** *(Villages & Squares)* — Dense woods & villages where defense is the stronger form; Line Infantry + Tirailleurs dominate.
-  3. **`nebel_vedettes`** *(1806 Deep Fog)* — Restricted base vision & high morale shock; Hussar screens + spotted Artillery + flank pursuit.
-  4. **`kulminationspunkt`** *(1812 Winter Logistics)* — High courier Friction (`18%`), short Magazine reach (`4` hexes), severe winter attrition.
-- **10 Point-Symmetric Historical Battle Sites (Spatial Generalization):** `austerlitz` (12×12 Plateau), `somosierra` (12×6 Gorge), `waterloo` (8×12 Ridge Front), `borodino` (10×10 Redoubt), `aspern_essling` (Danube Twin Bridges), `berezina` (Central Ice Causeway), `friedland` (Alle Hourglass), `leipzig` (Nations Octagon), `jena_auerstedt` (Twin Valleys Escarpment), and `wagram` (Marchfeld Oblique), plus `--board-shape random` domain randomization.
+---
 
-### Continual RL Suite (`clausewitz/rl/`, `clausewitz/cl/`)
-- **`HexPolicyNet`:** Residual Spatial Hex-CNN + 2-layer Pre-LN Transformer over 144 hex tokens + masked pointer policy head (`145` actions) + optional **FiLM Campaign Briefing Conditioning** + built-in **Dormant Neuron Ratio (`ReDo`)** and **Effective Rank** plasticity probes.
-- **5 Benchmarked Continual RL Methods:**
-  1. `naive_ppo` — Sequential PPO baseline across Campaigns 1 → 4
-  2. `replay_ppo` — Episodic prior-campaign experience replay
-  3. `ewc_kl_ppo` — Online Elastic Weight Consolidation (diagonal Fisher) + Behavioral Policy-KL Anchoring
-  4. `cbp_ppo` — Continual Backprop selective dormant-neuron reset (*Nature* 2024 / *ReDo*) + Shrink-and-Perturb
-  5. `doctrine_conditioned_ppo` — FiLM campaign-briefing conditioning + replay + KL anchor
-- **Metrics:** Full 4×4 Campaign Win-Rate Matrix, **Backward Transfer (BWT)**, **Mean Forgetting**, **Forward Transfer (FWT)**, and per-stage plasticity curves.
+## Research Questions & Key Takeaways
 
-## Benchmark Results (Apple M1 Max MPS, 3-Seed × 5-Method Continual RL vs. `TacticalBot`)
+All experiments ran locally on a single **Apple M1 Max (32 GB)** using PyTorch MPS (`num_envs=32`) and Apple MLX (`mlx-lm` / `mlx-vlm`).
 
-All 5 methods trained sequentially (`schwerpunkt` → `kleinkrieg` → `nebel_vedettes` → `kulminationspunkt`) across **3 seeds (`42, 43, 44`, 15 full sequential runs ≈ 7.4M environment steps)** for `60` PPO updates × `2,048` steps per campaign (`num_envs=32`, `d_model=96`, evaluated over 20 balanced games per campaign; `mean ± std`):
+| Research Question | Headline Result | Key Takeaway |
+| :--- | :--- | :--- |
+| **1. Which Continual RL method retains skill best across 4 shifting campaigns?** | **`Replay PPO`: 49.6% WR**<br/>**`Doctrine-FiLM`: 47.9% WR** *(3 seeds)* | Both beat `Naive PPO` (39.6%) and `EWC` (34.2%). Replay minimizes forgetting (`5.0%`); FiLM adapts fastest to unseen doctrines (`+38.3%` FWT). |
+| **2. Does a hierarchical LLM General Staff beat pure neural RL head-to-head?** | **`Qwen3-4B GRPO`: 968.1 Elo**<br/>*(70.0% WR · #1 learned AI)* | Pairing a strategic LLM Staff with a PPO Corps beats the standalone PPO Corps by **+36 Elo** across 364 round-robin games. |
+| **3. Does seeing a rendered hex map help a Vision-Language Model?** | **+53.8% rel. on choke points**<br/>*(+25.0% zero-shot across 4 campaigns)* | Visual Fog-of-War maps double win rate on river bridges (*Aspern-Essling*) and triple it on hourglass bottlenecks (*Friedland*) vs. text alone. |
+| **4. Can we post-train LLMs & VLMs continually with Apple MLX LoRA-GRPO?** | **`Qwen3-1.7B`: +20.8%**<br/>**`Qwen3.5-4B` Text: +6.3%** | Weaker zero-shot models gain strongly with positive transfer; strong 4B models need Base+Prior KL anchoring, and frozen-vision VLMs exhibit *Visual Grounding Drift*. |
 
-| Method | Final Avg WR | Immediate WR | BWT | Mean Forgetting | Forward Transfer | Dormant (C4) | Eff. Rank (C4) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`replay_ppo`** | **0.496 ± 0.075** | 0.412 ± 0.077 | **+0.111 ± 0.119** | **0.050 ± 0.071** | +0.317 ± 0.041 | 36.5 ± 4.9% | 56.4 ± 6.4 |
-| **`doctrine_conditioned_ppo`** | **0.479 ± 0.091** | **0.442 ± 0.012** | +0.050 ± 0.106 | 0.078 ± 0.069 | **+0.383 ± 0.119** | 32.7 ± 6.2% | 60.7 ± 1.1 |
-| `cbp_ppo` | 0.429 ± 0.024 | 0.350 ± 0.044 | +0.105 ± 0.091 | 0.072 ± 0.051 | +0.278 ± 0.070 | 37.5 ± 1.3% | 59.8 ± 2.4 |
-| `naive_ppo` | 0.396 ± 0.072 | 0.346 ± 0.056 | +0.067 ± 0.167 | 0.072 ± 0.067 | +0.300 ± 0.027 | 39.6 ± 2.9% | 60.8 ± 1.8 |
-| `ewc_kl_ppo` | 0.342 ± 0.041 | 0.379 ± 0.016 | -0.050 ± 0.036 | 0.100 ± 0.024 | +0.289 ± 0.091 | **32.2 ± 1.8%** | **64.9 ± 1.5** |
+---
 
-**3-Seed Key Findings:** Both **`Replay PPO`** (`0.496 ± 0.075`, lowest forgetting `0.050`, best BWT `+0.111`) and **`Doctrine-FiLM PPO`** (`0.479 ± 0.091`, highest immediate acquisition `0.442 ± 0.012` and forward transfer `+0.383`) decisively beat `Naive PPO` (`0.396 ± 0.072`) by **+8.3% to +10.0%**, while `CBP / S&P PPO` (`0.429 ± 0.024`) delivers the tightest cross-seed stability and `EWC + KL PPO` (`0.342 ± 0.041`, negative BWT) confirms that diagonal-Fisher rigidity degrades continual RL under doctrine shift.
+## How It Works
 
-![4x4 Campaign Win-Rate Matrices](docs/figures/win_rate_matrices.png)
-![Continual RL Metrics Comparison](docs/figures/cl_metrics_comparison.png)
-![Sequential Learning and Neural Plasticity](docs/figures/plasticity_and_learning.png)
+### Two-Level *Auftragstaktik* Architecture
 
-### Open-Weight LLM General Staff (`Qwen3-1.7B` vs. `Qwen3-4B`, MLX LoRA-GRPO, 10 Battle Sites)
+Strategic intent (once-per-turn General Staff LLM/VLM) is separated from hex-level execution (masked PPO Corps policy):
 
-Zero-shot spatial generalization of `doctrine_conditioned_ppo` (trained only on 12×12 *Austerlitz*) drops from **`0.80` (`Austerlitz`)** to **`0.445` mean** across all 10 battle sites on *Schwerpunkt* (`0.35` on *Aspern-Essling*, `0.25` on *Berezina*). Training multi-shape (`--board-shape random`) reaches **`0.500` final avg WR** across all 4 campaigns with only `0.017` forgetting (`0.65` on *Kulminationspunkt*), though fixed 60-update budgets trade single-campaign density for cross-campaign breadth:
+```mermaid
+flowchart LR
+    ENV["12×12 Kriegsspiel Env<br/>4 Campaigns · 10 Battle Sites<br/>Fog of War · Friction · Logistics"]
+    BRIEF["Fog-of-War Briefing<br/>+ Rendered Map PNG"]
+    STAFF["Strategic General Staff<br/>Qwen3-4B (MLX LoRA-GRPO)<br/>Qwen3.5-4B (MLX VLM)"]
+    CORPS["Tactical Corps Executor<br/>HexPolicyNet: Hex-CNN + Transformer<br/>+ FiLM Doctrine Conditioning"]
+    ARENA["Live Arena & Research Lab<br/>docs/arena.html · /api/*"]
 
-![Spatial Generalization Across 10 Historical Battle Sites](docs/figures/spatial_generalization_10sites.png)
+    ENV -->|"180° Egocentric Obs Tensor"| CORPS
+    ENV -->|"Once-per-Turn Intel"| BRIEF
+    BRIEF --> STAFF
+    STAFF -->|"JSON Order (posture, sector, priority)"| CORPS
+    CORPS -->|"Masked 145-Action Pointer Policy"| ENV
+    ENV <-->|"Human / AI Play & Live Telemetry"| ARENA
+```
 
-Pairing the Corps executor with a once-per-turn **Qwen3 General Staff** post-trained via Apple Silicon **MLX LoRA-GRPO** (`8` steps/campaign × `G=4` rollouts across randomized 10 battle sites) reveals a clear scale-dependent **RL plasticity vs. alignment-tax** trade-off:
-- **`Qwen3-1.7B-4bit`** starts weak zero-shot (**`0.250`**) and surges **+20.8% (`0.250 → 0.458`)** under online LoRA-GRPO.
-- **`Qwen3-4B-4bit`** already hits **`0.500` zero-shot** (`0.67 / 0.33 / 0.67 / 0.33`) out of the box. Short-horizon `naive_grpo` / `kl_anchored_grpo` at `lr=2e-5` eroded Campaign 1 retention (`0.00` / `0.17`, final `0.333`), whereas true zero-memory **Base-KL + Prior-Stage-KL anchoring (`base_kl_grpo`, `lr=5e-6`, 3-turn lookahead)** recovered **+8.4% final win rate (`0.417`)**, slashed forgetting **3–5× (`0.056`)**, held Campaign 1 at **`0.50`**, and maintained **`100.0%` valid orders (`128/128`)**.
+### Combined Arms & Sequential Campaigns
 
-| Open-Weight Model & Method | Zero-Shot WR | Final Avg WR (10 Sites) | Immediate WR | BWT | Mean Forgetting | Forward Transfer |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Qwen3-1.7B-4bit` (`naive_grpo`) | 0.250 | **0.458** | 0.417 | +0.056 | 0.167 | **+0.167** |
-| `Qwen3-1.7B-4bit` (`replay_grpo`) | 0.250 | 0.375 | **0.458** | -0.111 | 0.167 | +0.111 |
-| `Qwen3-1.7B-4bit` (`kl_anchored_grpo`) | 0.250 | 0.375 | **0.458** | -0.111 | 0.111 | **+0.167** |
-| `Qwen3-4B-4bit` (`zero-shot base`) | **0.500** | **0.500** | — | — | — | — |
-| `Qwen3-4B-4bit` (`naive_grpo`, gated) | 0.500 | 0.333 | 0.292 | +0.056 | 0.167 | -0.278 |
-| `Qwen3-4B-4bit` (`kl_anchored_grpo`, gated) | 0.500 | 0.333 | 0.417 | -0.111 | 0.278 | -0.278 |
-| **`Qwen3-4B-4bit` (`base_kl_grpo`, gated)** | 0.500 | **0.417** | 0.333 | **+0.111** | **0.056** | -0.222 |
-| `Qwen3-4B-4bit` (`outcome_base_kl_grpo`, full-ep) | 0.500 | 0.375 | 0.333 | +0.056 | 0.333 | **0.000** |
+| Code | Formation | Role & Clausewitzian Mechanic |
+| :---: | :--- | :--- |
+| **`INF`** | **Line Infantry** | Holds ground; `HOLD` forms **Infantry Square (*Le Carré*)** (`0.45×` vs. Cavalry, `1.45×` vulnerable to Artillery). |
+| **`CAV`** | **Heavy Cuirassiers** | Open-ground shock & **Pursuit** (`1.45×` vs. Shaken troops `< 30%` morale, `1.60×` vs. Artillery); penalized in woods. |
+| **`ART`** | **Gribeauval Artillery** | Range `2–4` (`+1` on Ridges); shatters Squares & morale; requires forward spotting at range `≥ 3`. |
+| **`HUS`** | **Hussar Vedettes** | Fast recon piercing **Fog of War** (vision `4–5`), spotting concealed woods units & Artillery targets, raiding Magazines. |
+| **`TIR`** | **Tirailleurs / Jäger** | Loose-order skirmishers thriving in woods & villages (`1.25–1.45×` bonus, move cost `1`) with range-2 fire. |
 
-![Qwen3-1.7B MLX LoRA-GRPO Continual RL](docs/figures/llm_grpo_comparison.png)
-![Qwen3-4B MLX LoRA-GRPO Continual RL](docs/figures/qwen3_4b_grpo_comparison.png)
+| Stage | Campaign | Operational Shift |
+| :---: | :--- | :--- |
+| **C1** | **`schwerpunkt`** *(1805 Open Maneuver)* | Rolling plains & heights; low friction (`4%`), long supply reach (`9` hex), Heavy Cavalry + Artillery mass. |
+| **C2** | **`kleinkrieg`** *(Villages & Squares)* | `44%` cover (`0.45×` def); Cavalry stalls (`0.40×` atk, cost `3`); Squares & Tirailleurs dominate. |
+| **C3** | **`nebel_vedettes`** *(1806 Deep Fog)* | `-1` base vision, heavy morale shock (`1.40×`), lethal flanks (`1.40×`) & pursuit (`1.60×`). |
+| **C4** | **`kulminationspunkt`** *(1812 Winter)* | Severe courier Friction (`18%`), short Culminating Point (`4` hex), brutal out-of-supply attrition. |
 
-### Vision-Language Ablation (`Qwen3.5-4B-MLX-4bit` via `mlx-vlm`)
+All campaigns run across **10 point-symmetric Napoleonic battle-site topologies**: *Austerlitz*, *Somosierra*, *Waterloo*, *Borodino*, *Aspern-Essling*, *Berezina*, *Friedland*, *Leipzig*, *Jena-Auerstedt*, and *Wagram* (`--board-shape random`).
 
-Comparing **Text-Only Briefing** vs. **Rendered Fog-of-War Tactical Map PNG + Text** on the exact same `Qwen3.5-4B-MLX-4bit` weights across 6 topologies (`10` balanced games/site = **120 games total** on *Schwerpunkt*):
+---
 
-| Battle Site Topology | Text-Only WR | Vision (Hex Map) + Text WR | Delta |
-| :--- | :---: | :---: | :---: |
-| *Aspern-Essling* (Danube Twin Bridges) | 0.200 | **0.400** | **+0.200 (2×)** |
-| *Friedland* (Alle River Hourglass) | 0.200 | **0.600** | **+0.400 (3×)** |
-| *Somosierra* (12×6 Alpine Gorge) | 0.200 | **0.300** | **+0.100** |
-| *Berezina* (Single Central Causeway) | 0.300 | 0.300 | 0.000 |
-| *Jena-Auerstedt* (Twin Valleys Escarpment) | 0.400 | 0.400 | 0.000 |
-| *Wagram* (Marchfeld Open Plain) | **0.600** | 0.200 | -0.400 |
-| **Choke-Point Subset (5 sites, 100 games)** | **0.260** | **0.400** | **+0.140 (+53.8% rel.)** |
-| **All 6 Sites Mean (120 games)** | **0.317** | **0.367** | **+0.050 (+15.8% rel.)** |
+## Detailed Experimental Results
 
-![Qwen3.5-4B Vision vs Text-Only Ablation](docs/figures/vision_ablation.png)
+### 1. Cross-Paradigm Round-Robin Elo Tournament
 
-### Continual Vision-Language GRPO (`Qwen3.5-4B-MLX-4bit`, All 4 Campaigns × 10 Sites)
+- **Setup:** 11 commanders played **364 balanced games** cycled across all 4 campaigns and randomized across all 10 battle sites, rated via order-independent Bradley-Terry MLE (`TacticalBot = 1000 Elo`).
+- **Result:** **`Qwen3-4B GRPO (Base-KL)`** finished **#1 among all learned commanders (`968.1 Elo`, `70.0%` WR)**, beating its own underlying `Doctrine-FiLM PPO` Corps executor (`932.2 Elo`) by **+36 Elo**. Cold-start self-play (`709.6 Elo`) lagged because early weak snapshots (`upd 15`) diluted tactical pressure.
 
-Post-training `Qwen3.5-4B-MLX-4bit` via Apple Silicon **MLX Continual LoRA-GRPO** (`clausewitz/llm/vlm_grpo_cl.py` with frozen `vision_tower` feature caching, exact per-completion gradient accumulation, full-episode verifiable rewards, and Base+Prior KL anchoring) across all 4 sequential campaigns reveals a striking **Visual Grounding Drift vs. Text-Only Positive Transfer** split on the exact same model weights (`100.0%` valid JSON across all 128 completions):
-
-| `Qwen3.5-4B-MLX-4bit` Mode | Zero-Shot 4-Campaign WR | Post-CL Final WR | Delta | BWT | Mean Forgetting | FWT |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Text-Only Continual GRPO** | 31.2% | **37.5%** | **+6.3%** | **+0.167** | **0.083** | **+0.083** |
-| **Vision+Text Continual GRPO** | **56.2%** | 25.0% | -31.2% | 0.000 | 0.250 | -0.333 |
-
-**Finding:** Visual hex maps grant a massive **+25.0% zero-shot spatial advantage** across all 4 campaigns (`56.2%` vs. `31.2%`), while online language-only LoRA-GRPO boosts Text-Only with positive forward & backward transfer (`+6.3%`, `BWT +0.167`) yet induces **Visual Grounding Drift** when updating the language backbone beneath a frozen vision tower.
-
-![Qwen3.5-4B Continual Vision-Language GRPO vs Text-Only Control](docs/figures/vlm_continual_grpo_comparison.png)
-
-### Cross-Paradigm Round-Robin Elo Tournament (11 Commanders · 364 Games · All 10 Sites)
-
-All 11 commanders (heuristics, 5 neural CL methods, multi-shape & cold-start self-play league PPO, `Qwen3-4B GRPO`, and zero-shot `Qwen3.5-4B Vision VLM`) competed in a balanced round-robin tournament across all 4 Clausewitzian campaigns and 10 randomized historical battle sites, rated via L2-regularized Bradley-Terry MLE (`TacticalBot = 1000 Elo`):
-
-| Rank | Commander | Paradigm | Bradley-Terry Elo | Overall WR | Record (W-D-L) |
+| Rank | Commander | Paradigm | Elo | Overall WR | W-D-L |
 | :---: | :--- | :--- | :---: | :---: | :---: |
 | **1** | `TacticalBot` | Heuristic Anchor | **1000.0** | 75.0% | 54-0-18 |
 | **2** | **`Qwen3-4B GRPO (Base-KL)`** | **Hierarchical LLM Staff → PPO** | **968.1** | **70.0%** | **28-0-12** |
@@ -130,72 +123,142 @@ All 11 commanders (heuristics, 5 neural CL methods, multi-shape & cold-start sel
 | 10 | `Doctrine-FiLM PPO (League)` | Cold-Start Self-Play League | 709.6 | 37.5% | 27-0-45 |
 | 11 | `RandomBot` | Uniform Legal Random | -390.4 | 0.0% | 0-0-72 |
 
-**Key takeaway:** Hierarchical **`Qwen3-4B GRPO (Base-KL)`** emerges as the **#1 learned commander overall (`968.1 Elo`, `70.0%` WR)** — outperforming its own underlying `Doctrine-FiLM PPO` Corps executor by **+36 Elo**, while `Doctrine-FiLM PPO` leads all pure neural CL baselines by **+73 to +200 Elo**. Cold-start self-play league (`709.6 Elo`) confirms that injecting weak early snapshots (`upd 15`) dilutes tactical signal relative to warm-start self-play.
-
 ![Round-Robin Bradley-Terry Elo Leaderboard](docs/figures/elo_leaderboard.png)
 
-## Quickstart
+---
+
+### 2. 3-Seed × 5-Method Neural Continual RL Benchmark
+
+- **Setup:** Sequential training (`C1 → C2 → C3 → C4`) across **3 seeds (`42, 43, 44`, 15 runs ≈ 7.4M steps)** vs. `TacticalBot` (`60` updates × `2,048` steps/campaign, `num_envs=32`, 20 eval games/campaign).
+- **Result:** **`Replay PPO`** achieved the highest final retention (`0.496 ± 0.075`) and lowest forgetting (`0.050 ± 0.071`); **`Doctrine-FiLM PPO`** achieved the highest immediate mastery (`0.442 ± 0.012`) and forward transfer (`+0.383 ± 0.119`); **`EWC + KL PPO`** suffered negative backward transfer (`-0.050`).
+
+| Method | Final Avg WR | Immediate WR | BWT | Forgetting | Forward Transfer | Dormant (C4) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`replay_ppo`** | **0.496 ± 0.075** | 0.412 ± 0.077 | **+0.111 ± 0.119** | **0.050 ± 0.071** | +0.317 ± 0.041 | 36.5 ± 4.9% |
+| **`doctrine_conditioned_ppo`** | **0.479 ± 0.091** | **0.442 ± 0.012** | +0.050 ± 0.106 | 0.078 ± 0.069 | **+0.383 ± 0.119** | 32.7 ± 6.2% |
+| `cbp_ppo` | 0.429 ± 0.024 | 0.350 ± 0.044 | +0.105 ± 0.091 | 0.072 ± 0.051 | +0.278 ± 0.070 | 37.5 ± 1.3% |
+| `naive_ppo` | 0.396 ± 0.072 | 0.346 ± 0.056 | +0.067 ± 0.167 | 0.072 ± 0.067 | +0.300 ± 0.027 | 39.6 ± 2.9% |
+| `ewc_kl_ppo` | 0.342 ± 0.041 | 0.379 ± 0.016 | -0.050 ± 0.036 | 0.100 ± 0.024 | +0.289 ± 0.091 | **32.2 ± 1.8%** |
+
+![Continual RL Metrics Comparison (3-Seed Mean ± Std)](docs/figures/cl_metrics_comparison.png)
+
+<details>
+<summary><b>View 4×4 Campaign Matrices, Plasticity Curves, &amp; 10-Site Spatial Generalization</b></summary>
+
+![4x4 Campaign Win-Rate Matrices](docs/figures/win_rate_matrices.png)
+![Sequential Learning and Neural Plasticity](docs/figures/plasticity_and_learning.png)
+![Spatial Generalization Across 10 Historical Battle Sites](docs/figures/spatial_generalization_10sites.png)
+
+</details>
+
+---
+
+### 3. Open-Weight MLX LoRA-GRPO (`Qwen3-1.7B` & `Qwen3-4B`)
+
+- **Setup:** Sequential 4-campaign LoRA-GRPO across randomized 10 battle sites with verifiable wargame rollout rewards and strict format gating.
+- **Result:** `Qwen3-1.7B` jumped **+20.8%** (`0.250 → 0.458`). On stronger zero-shot `Qwen3-4B` (`0.500`), naive GRPO eroded prior-campaign skill (`0.333`), while zero-memory **Base+Prior KL anchoring (`base_kl_grpo`)** cut forgetting 3–5× (`0.056`) and recovered to **`0.417`** with `100%` valid JSON orders.
+
+| Open-Weight Model & Method | Zero-Shot WR | Final Avg WR | Immediate WR | BWT | Forgetting | FWT |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Qwen3-1.7B-4bit` (`naive_grpo`) | 0.250 | **0.458** | 0.417 | +0.056 | 0.167 | **+0.167** |
+| `Qwen3-1.7B-4bit` (`kl_anchored_grpo`) | 0.250 | 0.375 | **0.458** | -0.111 | 0.111 | **+0.167** |
+| `Qwen3-4B-4bit` (`zero-shot base`) | **0.500** | **0.500** | — | — | — | — |
+| `Qwen3-4B-4bit` (`naive_grpo`, gated) | 0.500 | 0.333 | 0.292 | +0.056 | 0.167 | -0.278 |
+| **`Qwen3-4B-4bit` (`base_kl_grpo`, gated)** | 0.500 | **0.417** | 0.333 | **+0.111** | **0.056** | -0.222 |
+| `Qwen3-4B-4bit` (`outcome_base_kl_grpo`, full-ep) | 0.500 | 0.375 | 0.333 | +0.056 | 0.333 | **0.000** |
+
+<details>
+<summary><b>View Qwen3-4B &amp; Qwen3-1.7B MLX LoRA-GRPO Comparison Plots</b></summary>
+
+![Qwen3-4B MLX LoRA-GRPO Continual RL](docs/figures/qwen3_4b_grpo_comparison.png)
+![Qwen3-1.7B MLX LoRA-GRPO Continual RL](docs/figures/llm_grpo_comparison.png)
+
+</details>
+
+---
+
+### 4. Vision-Language Strategy & Continual VLM-GRPO (`Qwen3.5-4B`)
+
+- **Setup:** Controlled comparison of **Rendered Fog-of-War Hex Map PNG + Text** vs. **Text-Only** on identical `Qwen3.5-4B-MLX-4bit` weights—both zero-shot (120 games across 6 topologies) and under 4-campaign Continual LoRA-GRPO (frozen `vision_tower` + per-completion gradient accumulation).
+- **Result:** Vision adds **+53.8% relative** win rate on choke-point maps (*Aspern-Essling* **2×**, *Friedland* **3×**) and **+25.0%** zero-shot across all 4 campaigns (`56.2%` vs. `31.2%`). Under online language-only LoRA-GRPO, **Text-Only improved (`31.2% → 37.5%`, `BWT +0.167`)**, whereas **Vision+Text suffered *Visual Grounding Drift* (`56.2% → 25.0%`)** beneath the frozen vision encoder.
+
+| `Qwen3.5-4B-MLX-4bit` Experiment | Text-Only | Vision + Text | Delta |
+| :--- | :---: | :---: | :---: |
+| **Choke-Point Subset (5 sites, 100 games, zero-shot)** | 26.0% | **40.0%** | **+14.0% (+53.8% rel.)** |
+| **All 6 Topologies Mean (120 games, zero-shot)** | 31.7% | **36.7%** | **+5.0% (+15.8% rel.)** |
+| **4-Campaign × 10-Site Zero-Shot Baseline** | 31.2% | **56.2%** | **+25.0%** |
+| **4-Campaign Continual LoRA-GRPO (Post-CL)** | **37.5%** *(+6.3%, BWT +0.167)* | 25.0% *(Visual Grounding Drift)* | -12.5% |
+
+![Qwen3.5-4B Continual Vision-Language GRPO vs Text-Only Control](docs/figures/vlm_continual_grpo_comparison.png)
+
+<details>
+<summary><b>View 120-Game Zero-Shot Vision vs. Text-Only Choke-Point Ablation Plot</b></summary>
+
+![Qwen3.5-4B Vision vs Text-Only Ablation](docs/figures/vision_ablation.png)
+
+</details>
+
+---
+
+## Reproducing Experiments & Repository Map
+
+<details>
+<summary><b>CLI Commands for Tests, Benchmarks, League PPO, MLX GRPO, VLM-GRPO &amp; Elo</b></summary>
 
 ```bash
-uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python -e ".[dev]"
+# Run unit test suite (22 tests)
 .venv/bin/pytest -v
-```
 
-Launch the **Live Interactive *Kriegsspiel* Arena** (play as Human vs. any trained RL checkpoint / `TacticalBot`, or spectate live AI vs. AI matches):
+# 3-seed x 5-method Neural Continual RL benchmark (MPS / CUDA / CPU)
+.venv/bin/clausewitz-benchmark --seeds 42 43 44 --updates-per-theater 60 --num-envs 32 --eval-games 20
 
-```bash
-.venv/bin/python -m clausewitz.server --port 8767
-# Open http://127.0.0.1:8767/arena.html  (Replay viewer: http://127.0.0.1:8767/)
-```
+# Self-Play League PPO across all 10 randomized historical battle sites
+.venv/bin/clausewitz-train --method doctrine_conditioned_ppo --opponent league --board-shape random --save-suffix league
 
-Or export static replays (bot-vs-bot or from a trained `.pt` checkpoint):
-
-```bash
-.venv/bin/python -m clausewitz.replay --checkpoint results/checkpoints/doctrine_conditioned_ppo_seed42.pt
-```
-
-Run a single sequential 4-campaign Continual RL experiment or the full 5-method benchmark + figure suite (vectorized for Apple Silicon MPS / CUDA):
-
-```bash
-.venv/bin/python -m clausewitz.train \
-  --method doctrine_conditioned_ppo \
-  --updates-per-theater 60 \
-  --rollout-steps 2048 \
-  --num-envs 32 \
-  --eval-games 20
-
-.venv/bin/python -m clausewitz.benchmark \
-  --seeds 42 \
-  --updates-per-theater 60 \
-  --rollout-steps 2048 \
-  --num-envs 32 \
-  --eval-games 20
-```
-
-Post-train an open-weight **Qwen3** General Staff (*Auftragstaktik*) with Apple Silicon **MLX + LoRA + GRPO + Continual Learning** across all 4 campaigns and 10 historical battle sites, then play against it live in the Arena:
-
-```bash
-uv pip install --python .venv/bin/python -e ".[dev,llm]"
+# Open-weight Qwen3-4B MLX LoRA-GRPO with Base+Prior KL anchoring
 .venv/bin/python -m clausewitz.llm.grpo_cl \
-  --model mlx-community/Qwen3-1.7B-4bit \
-  --method kl_anchored_grpo \
-  --steps-per-theater 12 \
-  --group-size 4 \
-  --board-shape random
+  --model mlx-community/Qwen3-4B-4bit --method base_kl_grpo --board-shape random --lr 5e-6
 
-.venv/bin/python -m clausewitz.server --port 8767 \
-  --llm-model mlx-community/Qwen3-1.7B-4bit \
-  --llm-adapter results/llm/adapters/Qwen3-1.7B-4bit_naive_grpo_seed42
+# Continual Vision-Language GRPO on Qwen3.5-4B (add --no-vision for Text-Only control)
+.venv/bin/python -m clausewitz.llm.vlm_grpo_cl \
+  --model mlx-community/Qwen3.5-4B-MLX-4bit --method outcome_base_kl_grpo --board-shape random
+
+# Cross-paradigm Round-Robin Bradley-Terry Elo Tournament
+.venv/bin/clausewitz-elo --games-per-pair 8 --llm-games-per-pair 4 --board-shape random --include-llm --include-vlm
 ```
 
-Run the optional **Vision-Language ablation** (`Qwen3.5-4B-MLX-4bit` via `mlx-vlm`, Text-Only vs. Rendered Fog-of-War Tactical Map + Text across river-crossing and hourglass battle sites):
+</details>
 
-```bash
-uv pip install --python .venv/bin/python -e ".[dev,llm,vision]"
-.venv/bin/python -m clausewitz.llm.vision \
-  --model mlx-community/Qwen3.5-4B-MLX-4bit \
-  --sites aspern_essling friedland berezina jena_auerstedt
+<details>
+<summary><b>Repository Structure &amp; BibTeX Citation</b></summary>
+
+```text
+clausewitz-rl/
+├── clausewitz/
+│   ├── game.py, doctrine.py, maps.py, hexgrid.py, obs.py, opponents.py
+│   ├── rl/          # HexPolicyNet (Hex-CNN + Transformer + FiLM) & vectorized PPO / League
+│   ├── cl/          # Naive, Replay, EWC+KL, CBP/ReDo, Doctrine-FiLM & BWT/FWT/Forgetting
+│   ├── llm/         # Prompting, Auftragstaktik Commander, MLX LoRA-GRPO & VLM Continual GRPO
+│   ├── train.py, benchmark.py, elo.py, replay.py, server.py
+├── docs/
+│   ├── arena.html       # Interactive Digital Kriegsspiel Live Arena & Research Lab
+│   ├── index.html       # Static Replay Archive viewer (GitHub Pages ready)
+│   ├── benchmarks.html  # Static Benchmarks & Scientific Findings showcase
+│   └── figures/         # Publication-ready figures & Arena screenshots
+└── tests/               # 22 unit tests
 ```
 
-© 2026 Tyler Malka.
+```bibtex
+@software{malka2026clausewitz_rl,
+  author  = {Malka, Tyler},
+  title   = {clausewitz-rl: Continual Reinforcement Learning, Open-Weight MLX LoRA-GRPO, and Vision-Language Strategy in a Digital Kriegsspiel},
+  year    = {2026},
+  url     = {https://github.com/EviLore/clausewitz-rl}
+}
+```
+
+</details>
+
+---
+
+<sub>© 2026 Tyler Malka. All rights reserved.</sub>

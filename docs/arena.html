@@ -1951,13 +1951,14 @@
             <table class="bench-tbl"><thead><tr><th>Commander</th><th>Elo</th><th>WR</th><th>W-D-L</th></tr></thead><tbody>${rows}</tbody></table></div>`);
         }
         if (researchCache.neural_cl && researchCache.neural_cl.methods.length) {
+          const nSeeds = researchCache.neural_cl.methods[0]?.n_seeds || 1;
           const rows = researchCache.neural_cl.methods.map((m) => `<tr>
             <td><strong>${m.label}</strong><div class="bench-bar-track"><div class="bench-bar-fill" style="width:${Math.round(m.final_wr * 100)}%"></div></div></td>
-            <td><strong>${(m.final_wr * 100).toFixed(1)}%</strong></td>
+            <td><strong>${(m.final_wr * 100).toFixed(1)}%</strong>${m.final_wr_std ? `<span style="color:var(--dim)">±${(m.final_wr_std * 100).toFixed(1)}</span>` : ''}</td>
             <td>${(m.forgetting * 100).toFixed(1)}%</td>
             <td>${m.bwt >= 0 ? '+' : ''}${(m.bwt * 100).toFixed(1)}%</td>
           </tr>`).join('');
-          blocks.push(`<div class="lab-card"><div class="lab-card-h"><span>1. Neural Continual RL (4 Theaters)</span><span>PPO</span></div>
+          blocks.push(`<div class="lab-card"><div class="lab-card-h"><span>1. Neural Continual RL (4 Theaters)</span><span>PPO · n=${nSeeds}</span></div>
             <table class="bench-tbl"><thead><tr><th>Method</th><th>Final WR</th><th>Forget</th><th>BWT</th></tr></thead><tbody>${rows}</tbody></table></div>`);
         }
         for (const [key, title] of [['llm_4b', '2. Open-Weight Qwen3-4B MLX LoRA-GRPO'], ['llm_1_7b', '3. Qwen3-1.7B MLX LoRA-GRPO']]) {

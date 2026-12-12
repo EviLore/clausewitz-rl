@@ -253,7 +253,9 @@ def load_research_summary(results_dir: Path = Path("results")) -> dict:
                 methods.append({
                     "key": key,
                     "label": m.get("label", key),
+                    "n_seeds": int(m.get("n_seeds", 1)),
                     "final_wr": round(float(cl.get("final_avg_win_rate", {}).get("mean", 0.0) if isinstance(cl.get("final_avg_win_rate"), dict) else cl.get("final_avg_win_rate", 0.0)), 4),
+                    "final_wr_std": round(float(cl.get("final_avg_win_rate", {}).get("std", 0.0) if isinstance(cl.get("final_avg_win_rate"), dict) else 0.0), 4),
                     "forgetting": round(float(cl.get("mean_forgetting", {}).get("mean", 0.0) if isinstance(cl.get("mean_forgetting"), dict) else cl.get("mean_forgetting", 0.0)), 4),
                     "bwt": round(float(cl.get("backward_transfer", {}).get("mean", 0.0) if isinstance(cl.get("backward_transfer"), dict) else cl.get("backward_transfer", 0.0)), 4),
                     "final_row": [round(float(x), 3) for x in final_row],

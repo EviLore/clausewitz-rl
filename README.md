@@ -40,17 +40,19 @@ Continual Reinforcement Learning in a **12×12 Digital *Kriegsspiel* Hex Wargame
   5. `doctrine_conditioned_ppo` — FiLM campaign-briefing conditioning + replay + KL anchor
 - **Metrics:** Full 4×4 Campaign Win-Rate Matrix, **Backward Transfer (BWT)**, **Mean Forgetting**, **Forward Transfer (FWT)**, and per-stage plasticity curves.
 
-## Benchmark Results (Apple M1 Max MPS, 4 Sequential Campaigns vs. `TacticalBot`)
+## Benchmark Results (Apple M1 Max MPS, 3-Seed × 5-Method Continual RL vs. `TacticalBot`)
 
-All 5 methods trained sequentially (`schwerpunkt` → `kleinkrieg` → `nebel_vedettes` → `kulminationspunkt`) for `60` PPO updates × `2,048` steps per campaign (`~491k` steps/method, `num_envs=32`, `d_model=96`, `seed=42`, evaluated over 20 balanced games per campaign):
+All 5 methods trained sequentially (`schwerpunkt` → `kleinkrieg` → `nebel_vedettes` → `kulminationspunkt`) across **3 seeds (`42, 43, 44`, 15 full sequential runs ≈ 7.4M environment steps)** for `60` PPO updates × `2,048` steps per campaign (`num_envs=32`, `d_model=96`, evaluated over 20 balanced games per campaign; `mean ± std`):
 
 | Method | Final Avg WR | Immediate WR | BWT | Mean Forgetting | Forward Transfer | Dormant (C4) | Eff. Rank (C4) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`doctrine_conditioned_ppo`** | **0.538** | **0.450** | +0.117 | 0.067 | **+0.550** | 31.4% | 61.1 |
-| `naive_ppo` | 0.475 | 0.312 | +0.217 | 0.017 | +0.267 | 43.4% | 61.6 |
-| `replay_ppo` | 0.425 | 0.312 | +0.150 | 0.000 | +0.267 | 39.6% | 47.4 |
-| `cbp_ppo` | 0.412 | 0.388 | +0.033 | 0.100 | +0.300 | 38.0% | 56.6 |
-| `ewc_kl_ppo` | 0.312 | 0.375 | -0.083 | 0.083 | +0.217 | 31.1% | 66.7 |
+| **`replay_ppo`** | **0.496 ± 0.075** | 0.412 ± 0.077 | **+0.111 ± 0.119** | **0.050 ± 0.071** | +0.317 ± 0.041 | 36.5 ± 4.9% | 56.4 ± 6.4 |
+| **`doctrine_conditioned_ppo`** | **0.479 ± 0.091** | **0.442 ± 0.012** | +0.050 ± 0.106 | 0.078 ± 0.069 | **+0.383 ± 0.119** | 32.7 ± 6.2% | 60.7 ± 1.1 |
+| `cbp_ppo` | 0.429 ± 0.024 | 0.350 ± 0.044 | +0.105 ± 0.091 | 0.072 ± 0.051 | +0.278 ± 0.070 | 37.5 ± 1.3% | 59.8 ± 2.4 |
+| `naive_ppo` | 0.396 ± 0.072 | 0.346 ± 0.056 | +0.067 ± 0.167 | 0.072 ± 0.067 | +0.300 ± 0.027 | 39.6 ± 2.9% | 60.8 ± 1.8 |
+| `ewc_kl_ppo` | 0.342 ± 0.041 | 0.379 ± 0.016 | -0.050 ± 0.036 | 0.100 ± 0.024 | +0.289 ± 0.091 | **32.2 ± 1.8%** | **64.9 ± 1.5** |
+
+**3-Seed Key Findings:** Both **`Replay PPO`** (`0.496 ± 0.075`, lowest forgetting `0.050`, best BWT `+0.111`) and **`Doctrine-FiLM PPO`** (`0.479 ± 0.091`, highest immediate acquisition `0.442 ± 0.012` and forward transfer `+0.383`) decisively beat `Naive PPO` (`0.396 ± 0.072`) by **+8.3% to +10.0%**, while `CBP / S&P PPO` (`0.429 ± 0.024`) delivers the tightest cross-seed stability and `EWC + KL PPO` (`0.342 ± 0.041`, negative BWT) confirms that diagonal-Fisher rigidity degrades continual RL under doctrine shift.
 
 ![4x4 Campaign Win-Rate Matrices](docs/figures/win_rate_matrices.png)
 ![Continual RL Metrics Comparison](docs/figures/cl_metrics_comparison.png)

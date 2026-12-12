@@ -1933,6 +1933,22 @@
           });
           return;
         }
+        function commanderIcon(idOrLabel) {
+          const s = String(idOrLabel || '').toLowerCase();
+          if (s.includes('vlm') || s.includes('vision')) return '👁 ';
+          if (s.includes('qwen') || s.includes('llm')) return '🧠 ';
+          if (s.includes('league')) return '🏟 ';
+          if (s.includes('10-sites') || s.includes('10sites')) return '🗺 ';
+          if (s.includes('doctrine') || s.includes('film')) return '🎛 ';
+          if (s.includes('replay')) return '🔁 ';
+          if (s.includes('ewc')) return '⚓ ';
+          if (s.includes('cbp')) return '🧬 ';
+          if (s.includes('naive')) return '🌱 ';
+          if (s.includes('tactical')) return '🧭 ';
+          if (s.includes('random')) return '🎲 ';
+          return '';
+        }
+
         const blocks = [];
         if (researchCache.elo_leaderboard && (researchCache.elo_leaderboard.leaderboard || []).length) {
           const lb = researchCache.elo_leaderboard;
@@ -1942,7 +1958,7 @@
             const pct = Math.max(8, Math.round(((e.elo - minElo) / Math.max(1, maxElo - minElo)) * 100));
             const col = e.kind === 'vlm' ? 'var(--violet)' : e.kind === 'llm' ? 'var(--amber)' : e.kind === 'checkpoint' ? 'var(--emerald)' : 'var(--muted)';
             return `<tr>
-              <td><strong>#${idx + 1} ${e.label}</strong><div class="bench-bar-track"><div class="bench-bar-fill" style="width:${pct}%;background:${col}"></div></div></td>
+              <td><strong>#${idx + 1} ${commanderIcon(e.label)}${e.label}</strong><div class="bench-bar-track"><div class="bench-bar-fill" style="width:${pct}%;background:${col}"></div></div></td>
               <td><strong>${Math.round(e.elo)}</strong></td>
               <td>${(e.win_rate * 100).toFixed(1)}%</td>
               <td>${e.wins}-${e.draws}-${e.losses}</td>
@@ -1954,7 +1970,7 @@
         if (researchCache.neural_cl && researchCache.neural_cl.methods.length) {
           const nSeeds = researchCache.neural_cl.methods[0]?.n_seeds || 1;
           const rows = researchCache.neural_cl.methods.map((m) => `<tr>
-            <td><strong>${m.label}</strong><div class="bench-bar-track"><div class="bench-bar-fill" style="width:${Math.round(m.final_wr * 100)}%"></div></div></td>
+            <td><strong>${commanderIcon(m.label)}${m.label}</strong><div class="bench-bar-track"><div class="bench-bar-fill" style="width:${Math.round(m.final_wr * 100)}%"></div></div></td>
             <td><strong>${(m.final_wr * 100).toFixed(1)}%</strong>${m.final_wr_std ? `<span style="color:var(--dim)">±${(m.final_wr_std * 100).toFixed(1)}</span>` : ''}</td>
             <td>${(m.forgetting * 100).toFixed(1)}%</td>
             <td>${m.bwt >= 0 ? '+' : ''}${(m.bwt * 100).toFixed(1)}%</td>

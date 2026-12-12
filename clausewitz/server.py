@@ -72,7 +72,7 @@ class AgentRegistry:
 
         tag = Path(adapter_path).name if adapter_path else Path(model_id).name
         agent_id = f"llm:{tag}"
-        disp = label or (f"LLM Staff: {Path(model_id).name}" + (f" ({adapter_path.name})" if adapter_path else ""))
+        disp = label or (f"🧠 LLM Staff: {Path(model_id).name}" + (f" ({adapter_path.name})" if adapter_path else ""))
         ckpt = corps_checkpoint
         if ckpt is None:
             default_ckpt = self.checkpoints_dir / "doctrine_conditioned_ppo_seed42.pt"
@@ -106,7 +106,7 @@ class AgentRegistry:
 
         tag = Path(model_id).name
         agent_id = f"vlm:{tag}"
-        disp = label or f"VLM Staff (Vision): {tag}"
+        disp = label or f"👁 VLM Staff (Vision): {tag}"
         ckpt = corps_checkpoint
         if ckpt is None:
             default_ckpt = self.checkpoints_dir / "doctrine_conditioned_ppo_seed42.pt"
@@ -144,18 +144,29 @@ class AgentRegistry:
         specs: list[AgentSpec] = []
         if not self.checkpoints_dir.exists():
             return specs
+        icon_for_method = {
+            "naive_ppo": "🌱",
+            "replay_ppo": "🔁",
+            "ewc_kl_ppo": "⚓",
+            "cbp_ppo": "🧬",
+            "doctrine_conditioned_ppo": "🎛",
+        }
         for path in sorted(self.checkpoints_dir.glob("*.pt")):
             stem = path.stem
-            # Pretty label: e.g. doctrine_conditioned_ppo_seed42 -> Doctrine-FiLM PPO (seed 42)
+            # Pretty label: e.g. doctrine_conditioned_ppo_seed42 -> 🎛 Doctrine-FiLM PPO (seed42)
             label = stem
             if stem.startswith("doctrine_conditioned_ppo_league"):
                 suffix = stem[len("doctrine_conditioned_ppo_league"):].lstrip("_")
-                label = f"Doctrine-FiLM PPO League ({suffix})" if suffix else "Doctrine-FiLM PPO League"
+                label = f"🏟 Doctrine-FiLM PPO League ({suffix})" if suffix else "🏟 Doctrine-FiLM PPO League"
+            elif stem.startswith("doctrine_conditioned_ppo_10sites"):
+                suffix = stem[len("doctrine_conditioned_ppo_10sites"):].lstrip("_")
+                label = f"🗺 Doctrine-FiLM PPO 10-Sites ({suffix})" if suffix else "🗺 Doctrine-FiLM PPO 10-Sites"
             else:
                 for method_key, pretty in METHOD_LABELS.items():
                     if stem.startswith(method_key):
                         suffix = stem[len(method_key):].lstrip("_")
-                        label = f"{pretty} ({suffix})" if suffix else pretty
+                        ico = icon_for_method.get(method_key, "🤖")
+                        label = f"{ico} {pretty} ({suffix})" if suffix else f"{ico} {pretty}"
                         break
             agent_id = f"ckpt:{stem}"
 
@@ -167,16 +178,16 @@ class AgentRegistry:
 
     def all_specs(self) -> list[AgentSpec]:
         builtins = [
-            AgentSpec("human", "Human Commander", "human", lambda _seed, _det: None),
+            AgentSpec("human", "👤 Human Commander", "human", lambda _seed, _det: None),
             AgentSpec(
                 "tactical",
-                "TacticalBot (Heuristic)",
+                "🧭 TacticalBot (Heuristic)",
                 "heuristic",
                 lambda seed, _det: TacticalBot(aggression=1.0, noise=0.10, seed=seed),
             ),
             AgentSpec(
                 "random",
-                "RandomBot",
+                "🎲 RandomBot",
                 "heuristic",
                 lambda seed, _det: RandomBot(seed=seed),
             ),

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import tempfile
 import time
 from dataclasses import dataclass
@@ -20,8 +19,9 @@ import numpy as np
 
 from clausewitz.doctrine import Terrain, UNIT_CODES
 from clausewitz.game import WargameEnv
-from clausewitz.hexgrid import COLS, N_HEX, ROWS, pixel_center, to_rowcol
+from clausewitz.hexgrid import N_HEX, pixel_center
 from clausewitz.llm.commander import HierarchicalStaffAgent
+from clausewitz.llm.evaluation import checkpoint_info, evaluate_staff_on_theater
 from clausewitz.llm.prompting import (
     SYSTEM_PROMPT,
     OperationalOrder,
@@ -29,14 +29,13 @@ from clausewitz.llm.prompting import (
     serialize_staff_briefing,
 )
 from clausewitz.maps import BOARD_SHAPES, DEFAULT_BOARD_SHAPE
-from clausewitz.opponents import TacticalBot
 
 VISION_SYSTEM_PROMPT = (
     SYSTEM_PROMPT
-    + "\n\nYou are also given a rendered top-down Fog-of-War tactical hex map of the battlefield "
+    + "\n\nIf a rendered top-down Fog-of-War map accompanies this briefing, use its geometry "
     "(Blue = South/P0, Red = North/P1, dark blue = impassable river, slate = impassable cliff, "
     "green = woods/cover, violet = ridge heights, gold = HQ/Magazines, dimmed hexes = Fog of War). "
-    "Use the visual geometry of rivers, bridges, flanks, and unit clusters in your <think> analysis."
+    "Use only the information provided."
 )
 
 
@@ -45,7 +44,8 @@ def render_tactical_map(
     player: int,
     out_path: Path,
     show_fog: bool = True,
-    dpi: int = 110,
+    dpi: int = 100,
+    bright_river: bool = False,
 ) -> Path:
     """Render a crisp labeled Fog-of-War hex map PNG for Vision-Language Model inspection."""
     import matplotlib
@@ -89,7 +89,8 @@ def render_tactical_map(
         if t == int(Terrain.VOID):
             if shape_spec.obstacle_kind == "river":
                 poly = RegularPolygon((cx, cy), numVertices=6, radius=hex_size * 0.96, orientation=0,
-                                      facecolor="#082442", edgecolor="#1e4976", linewidth=0.9)
+                                      facecolor="#008cff" if bright_river else "#082442",
+                                      edgecolor="#1e4976", linewidth=0.9)
                 ax.add_patch(poly)
             elif shape_spec.obstacle_kind == "cliff":
                 poly = RegularPolygon((cx, cy), numVertices=6, radius=hex_size * 0.96, orientation=0,
@@ -164,17 +165,6 @@ def render_tactical_map(
         ax.text(min_x + span_x * frac, max_y - 0.15, name, ha="center", va="top",
                 color="#94a3b8", fontsize=8.0, fontweight="bold", family="monospace")
 
-    side_lbl = "BLUE (South)" if player == 0 else "RED (North)"
-    ax.set_title(
-        f"{shape_spec.name} | {env.doctrine.key} | Turn {env.turn}/{env.doctrine.max_turns} | {side_lbl}\n"
-        f"HP B:{int(env.hp_fraction(0)*100)}% R:{int(env.hp_fraction(1)*100)}% · "
-        f"Morale B:{int(env.mean_morale(0)*100)}% R:{int(env.mean_morale(1)*100)}%",
-        color="#e2e8f0",
-        fontsize=8.5,
-        fontweight="bold",
-        pad=6,
-    )
-
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=dpi, bbox_inches="tight", facecolor=fig.get_facecolor())
     plt.close(fig)
@@ -198,11 +188,33 @@ class MLXVLMStaffBackend:
         self.adapter_path = Path(adapter_path) if adapter_path else None
         suffix = f"VLM+{self.adapter_path.name}" if (use_vision and self.adapter_path) else ("VLM" if use_vision else "text")
         self.name = f"{Path(model_id).name}({suffix})"
-        if self.adapter_path is not None and self.adapter_path.exists():
+        if self.adapter_path is not None:
+            if not self.adapter_path.exists():
+                raise FileNotFoundError(self.adapter_path)
             self.model, self.processor = load(self.model_id, adapter_path=str(self.adapter_path))
         else:
             self.model, self.processor = load(self.model_id)
         self.config = load_config(self.model_id)
+
+    def format_prompt(self, system_prompt: str, user_prompt: str, num_images: int) -> str:
+        from mlx_vlm.prompt_utils import apply_chat_template
+
+        prompt_text = f"{system_prompt}\n\n{user_prompt}"
+        try:
+            return apply_chat_template(
+                self.processor,
+                self.config,
+                prompt_text,
+                num_images=num_images,
+                enable_thinking=False,
+            )
+        except TypeError:
+            return apply_chat_template(
+                self.processor,
+                self.config,
+                prompt_text,
+                num_images=num_images,
+            )
 
     def generate_with_image(
         self,
@@ -213,32 +225,18 @@ class MLXVLMStaffBackend:
         temperature: float = 0.5,
     ) -> str:
         from mlx_vlm import generate
-        from mlx_vlm.prompt_utils import apply_chat_template
 
         images = [str(image_path)] if (self.use_vision and image_path is not None) else []
-        prompt_text = f"{system_prompt}\n\n{user_prompt}"
-        try:
-            formatted = apply_chat_template(
-                self.processor,
-                self.config,
-                prompt_text,
-                num_images=len(images),
-                enable_thinking=False,
-            )
-        except TypeError:
-            formatted = apply_chat_template(
-                self.processor,
-                self.config,
-                prompt_text,
-                num_images=len(images),
-            )
+        formatted = self.format_prompt(system_prompt, user_prompt, len(images))
         out = generate(
             self.model,
             self.processor,
             formatted,
             image=images if images else None,
             max_tokens=int(max_tokens),
-            temp=float(temperature),
+            temperature=float(temperature),
+            top_p=1.0,
+            top_k=0,
             verbose=False,
         )
         return str(out.text if hasattr(out, "text") else out)
@@ -288,7 +286,7 @@ class VisionStaffAgent(HierarchicalStaffAgent):
                     )
         else:
             raw = self.backend.generate(
-                SYSTEM_PROMPT,
+                VISION_SYSTEM_PROMPT,
                 briefing,
                 max_tokens=self.max_tokens,
                 temperature=self.temperature,
@@ -319,21 +317,21 @@ def run_vision_ablation(
     n_games: int = 4,
     corps_checkpoint: Path | None = Path("results/checkpoints/doctrine_conditioned_ppo_seed42.pt"),
     seed: int = 42,
-    output_dir: Path = Path("results/vision_ablation"),
+    output_dir: Path = Path("results/phase0/vision_ablation"),
 ) -> dict:
     """Compare Text-Only vs. Vision+Text on the exact same VLM weights & hard battle sites."""
     target_sites = sites or ["aspern_essling", "friedland", "berezina", "jena_auerstedt"]
-    ckpt = corps_checkpoint if (corps_checkpoint is not None and corps_checkpoint.exists()) else None
+    executor = checkpoint_info(corps_checkpoint)
     backend = MLXVLMStaffBackend(model_id=model_id, use_vision=True)
 
-    results: dict[str, dict] = {"model_id": model_id, "theater": theater, "sites": target_sites, "modes": {}}
+    results: dict[str, dict] = {**executor, "seed": seed, "model_id": model_id, "theater": theater, "sites": target_sites, "modes": {}}
     t0 = time.time()
 
     for mode, use_vis in (("text_only", False), ("vision_plus_text", True)):
         backend.use_vision = use_vis
         agent = VisionStaffAgent(
             backend=backend,
-            corps_checkpoint=ckpt,
+            corps_checkpoint=corps_checkpoint,
             use_vision=use_vis,
             seed=seed,
         )
@@ -341,39 +339,10 @@ def run_vision_ablation(
         all_wrs = []
         print(f"\n=== Vision Ablation | model={model_id} | mode={mode} ===")
         for idx, site in enumerate(target_sites):
-            rng = np.random.default_rng(seed + idx * 17)
-            wins = draws = losses = 0
-            valid_orders = total_orders = 0
-            for g in range(n_games):
-                env = WargameEnv(doctrine=theater, seed=int(rng.integers(1 << 30)), board_shape=site, record_history=True)
-                side = g % 2
-                opp = TacticalBot(aggression=1.0, noise=0.10, seed=int(rng.integers(1 << 30)))
-                while not env.done:
-                    if env.current_player == side:
-                        env.step(agent.act(env))
-                    else:
-                        env.step(opp.act(env))
-                out = env.outcome(side)
-                if out > 0:
-                    wins += 1
-                elif out == 0:
-                    draws += 1
-                else:
-                    losses += 1
-                for ev in env.history:
-                    if ev.get("type") == "staff_order":
-                        total_orders += 1
-                        valid_orders += int(bool(ev.get("valid")))
-            wr = round((wins + 0.5 * draws) / max(n_games, 1), 4)
-            all_wrs.append(wr)
-            site_scores[site] = {
-                "win_rate": wr,
-                "wins": wins,
-                "draws": draws,
-                "losses": losses,
-                "valid_order_rate": round(valid_orders / max(total_orders, 1), 3),
-            }
-            print(f"  {site:<16} | wr={wr:.3f} ({wins}W/{draws}D/{losses}L) | valid={site_scores[site]['valid_order_rate']:.2f}")
+            ev = evaluate_staff_on_theater(agent, theater, n_games, seed + idx * 17, site)
+            site_scores[site] = ev
+            all_wrs.append(ev["win_rate"])
+            print(f"  {site:<16} | wr={ev['win_rate']:.3f} | valid={ev['valid_order_rate']:.2f}")
         results["modes"][mode] = {
             "mean_win_rate": round(float(np.mean(all_wrs)), 4),
             "per_site": site_scores,
@@ -444,7 +413,7 @@ def main() -> None:
     parser.add_argument("--theater", default="schwerpunkt")
     parser.add_argument("--n-games", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/vision_ablation"))
+    parser.add_argument("--output-dir", type=Path, default=Path("results/phase0/vision_ablation"))
     args = parser.parse_args()
     run_vision_ablation(
         model_id=args.model,

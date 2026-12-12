@@ -11,6 +11,7 @@ Implements *Auftragstaktik* (mission-type command):
 
 from __future__ import annotations
 
+from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -266,6 +267,16 @@ class HierarchicalStaffAgent:
             net.load_state_dict(ckpt["state_dict"])
             net.eval()
             self._policy_net = net
+        self._reset_episode()
+
+    def for_episode(self, seed: int) -> HierarchicalStaffAgent:
+        """Share inference weights but isolate decision state and random streams."""
+        agent = copy(self)
+        agent.seed = seed
+        agent._reset_episode()
+        return agent
+
+    def _reset_episode(self) -> None:
         self._fallback_bot = TacticalBot(aggression=1.0, noise=0.10, seed=self.seed)
         self._rng = np.random.default_rng(self.seed)
         self._last_turn_key: tuple[int, int, int] | None = None

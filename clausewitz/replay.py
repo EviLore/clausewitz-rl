@@ -30,6 +30,7 @@ class PolicyAgent:
     ) -> None:
         self.device = device or torch.device("cpu")
         self.deterministic = deterministic
+        self.generator: torch.Generator | None = None
         ckpt = torch.load(checkpoint_path, map_location=self.device, weights_only=True)
         self.method = str(ckpt.get("method", checkpoint_path.stem))
         self.model = HexPolicyNet(
@@ -53,7 +54,12 @@ class PolicyAgent:
             torch.from_numpy(obs.doctrine).unsqueeze(0).to(self.device),
         )
         dist = torch.distributions.Categorical(logits=logits)
-        act_c = logits.argmax(dim=-1) if self.deterministic else dist.sample()
+        if self.deterministic:
+            act_c = logits.argmax(dim=-1)
+        elif self.generator is not None:
+            act_c = torch.multinomial(dist.probs.cpu(), 1, generator=self.generator)
+        else:
+            act_c = dist.sample()
         act_world = from_canonical_action(int(act_c.item()), side)
 
         probs = dist.probs.squeeze(0)

@@ -20,7 +20,7 @@ import argparse
 import copy
 import json
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +29,7 @@ from clausewitz.cl.metrics import compute_cl_metrics
 from clausewitz.doctrine import THEATER_ORDER
 from clausewitz.game import WargameEnv
 from clausewitz.llm.commander import HierarchicalStaffAgent, MLXStaffBackend
+from clausewitz.llm.evaluation import checkpoint_info, evaluate_staff_on_theater, runtime_versions
 from clausewitz.llm.prompting import SYSTEM_PROMPT, parse_operational_order, serialize_staff_briefing
 from clausewitz.maps import BOARD_SHAPE_ORDER, DEFAULT_BOARD_SHAPE
 from clausewitz.opponents import TacticalBot
@@ -88,6 +89,8 @@ def sample_battle_snapshot(
     env = WargameEnv(doctrine=theater, seed=int(rng.integers(1 << 30)), board_shape=board_shape)
     side = int(rng.integers(2))
     opp = TacticalBot(aggression=1.0, noise=0.15, seed=int(rng.integers(1 << 30)))
+    corps_agent = corps_agent.for_episode(int(rng.integers(1 << 30)))
+    corps_agent.bias_strength = 0.0
     target_turn = int(warmup_turns) if warmup_turns is not None else int(rng.integers(1, 5))
 
     while not env.done and env.turn < target_turn:
@@ -118,7 +121,7 @@ def score_order_completion(
 ) -> tuple[float, dict]:
     """Roll out a candidate General Staff completion in cloned env(s) for verifiable reward.
 
-    Set ``lookahead_turns <= 0`` (or ``>= 30``) for full-episode campaign outcome rollouts.
+    Set ``lookahead_turns <= 0`` for full-episode campaign outcome rollouts.
     """
     order = parse_operational_order(raw_completion)
     if not order.valid_format:
@@ -131,24 +134,28 @@ def score_order_completion(
             "delta_pot": 0.0,
             "terminal": 0.0,
         }
-    format_reward = 0.15
-    think_bonus = 0.05 if len(order.thinking) >= 24 else 0.0
 
-    max_turns_delta = 64 if lookahead_turns <= 0 else int(lookahead_turns)
+    if n_rollouts < 1:
+        raise ValueError("n_rollouts must be positive")
     delta_pots: list[float] = []
     terms: list[float] = []
-    k_rolls = max(1, int(n_rollouts))
-    for r_idx in range(k_rolls):
+    for r_idx in range(n_rollouts):
         sim = copy.deepcopy(env)
         r_seed = seed + r_idx * 97
         sim.rng = np.random.default_rng(r_seed)
         opp = TacticalBot(aggression=1.0, noise=0.12, seed=r_seed + 7)
+        player = corps_agent.for_episode(r_seed + 11)
         start_pot = sim.potential(side)
         start_turn = sim.turn
 
-        while not sim.done and (sim.turn - start_turn) < max_turns_delta:
+        # Staff decides once per friendly turn. Later turns use the unguided executor.
+        while not sim.done:
+            if sim.current_player == side and sim.turn != start_turn:
+                if lookahead_turns > 0 and sim.turn - start_turn >= lookahead_turns:
+                    break
+                player.bias_strength = 0.0
             if sim.current_player == side:
-                sim.step(corps_agent.act_with_order(sim, order))
+                sim.step(player.act_with_order(sim, order))
             else:
                 sim.step(opp.act(sim))
 
@@ -157,11 +164,8 @@ def score_order_completion(
 
     mean_dp = float(np.mean(delta_pots))
     mean_term = float(np.mean(terms))
-    if lookahead_turns <= 0:
-        # Full-episode verifiable campaign reward: win/loss dominates, shaped potential breaks ties
-        reward = float(format_reward + think_bonus + 1.50 * mean_term + 1.25 * mean_dp)
-    else:
-        reward = float(format_reward + think_bonus + 2.5 * mean_dp + mean_term)
+    # Keep full-game credit interpretable. Use shaping only for short horizons.
+    reward = mean_term if lookahead_turns <= 0 else float(np.clip(2.5 * mean_dp + mean_term, -1, 1))
     return reward, {
         "valid_format": order.valid_format,
         "posture": order.posture,
@@ -169,11 +173,12 @@ def score_order_completion(
         "priority": order.priority,
         "delta_pot": round(mean_dp, 4),
         "terminal": round(mean_term, 4),
+        "outcomes": terms,
     }
 
 
 def compute_group_advantages(rewards: list[float], min_std: float = 0.0) -> np.ndarray:
-    """GRPO group-relative advantages; set ``min_std > 0`` (Dr. GRPO damping) to prevent noise amplification."""
+    """GRPO group-relative advantages; set ``min_std > 0`` to prevent noise amplification."""
     arr = np.asarray(rewards, dtype=np.float32)
     std = float(arr.std())
     if std < 1e-6:
@@ -199,41 +204,140 @@ def save_lora_adapter(model, adapter_dir: Path, num_layers: int, lora_cfg: dict)
     return adapter_dir
 
 
-def evaluate_staff_on_theater(
-    agent: HierarchicalStaffAgent,
-    theater: str,
-    n_games: int = 4,
-    seed: int = 0,
-    board_shape: str = DEFAULT_BOARD_SHAPE,
-) -> dict[str, float]:
-    """Evaluate a General Staff LLM agent over balanced P0/P1 games vs. TacticalBot."""
-    rng = np.random.default_rng(seed)
-    score_sum = 0.0
-    wins = draws = losses = 0
-    for g in range(n_games):
-        env = WargameEnv(doctrine=theater, seed=int(rng.integers(1 << 30)), board_shape=board_shape)
-        side = g % 2
-        opp = TacticalBot(aggression=1.0, noise=0.10, seed=int(rng.integers(1 << 30)))
-        while not env.done:
-            if env.current_player == side:
-                env.step(agent.act(env))
+def score_group(env, side, replies, agent, seed, lookahead_turns, n_rollouts):
+    """Share matched scores for duplicate decisions without discarding sample multiplicity."""
+    cache = {}
+    samples = []
+    for raw in replies:
+        order = parse_operational_order(raw)
+        key = (order.posture, order.sector, order.priority) if order.valid_format else None
+        if key not in cache:
+            cache[key] = score_order_completion(env, side, raw, agent, seed, lookahead_turns, n_rollouts)
+        reward, meta = cache[key]
+        samples.append({**meta, "reward": reward})
+    return samples, len(cache.keys() - {None})
+
+
+def train_staff(
+    agent, sample_group, cfg: LLMCLConfig, *, model_id: str, output_dir: Path,
+    steps_per_theater: int, group_size: int, eval_games: int, board_shape: str,
+    lora_cfg: dict, lora_layers: int, lr: float, lookahead_turns: int,
+    rollouts_per_completion: int, mode: str | None = None, min_max_reward: float = -1e9,
+) -> dict:
+    """Identical campaign schedule, RNG isolation and objective for both MLX backends."""
+    import mlx.core as mx
+    import mlx.optimizers as optim
+    from clausewitz.llm.policy_gradient import snapshot, update_group
+
+    seed = agent.seed
+    if steps_per_theater < 1:
+        raise ValueError("steps_per_theater must be positive")
+    model = agent.backend.model
+    model.eval()
+    base = snapshot(model)
+    if not base or any("lora_" not in k for k in base):
+        raise ValueError("Expected only LoRA parameters to be trainable")
+    mx.eval(base)
+    optimizer = optim.AdamW(learning_rate=lr)
+    prior = None
+    tag = f"{mode}_" if mode else ""
+    suffix = f"{tag}{cfg.name}_seed{seed}"
+    out_json = output_dir / (("vlm_cl_" if mode else "llm_run_") + suffix + ".json")
+    adapters = output_dir / "adapters"
+    stem = f"{Path(model_id).name}_{suffix}"
+    final_adapter = adapters / stem
+    if out_json.exists() or final_adapter.exists():
+        raise FileExistsError(f"Run {suffix} already exists. Use a fresh --output-dir.")
+    theaters = list(THEATER_ORDER)
+    evaluations, history = [], []
+    t0 = time.time()
+
+    def evaluate():
+        results = {}
+        for j, theater in enumerate(theaters):
+            results[theater] = evaluate_staff_on_theater(
+                agent, theater, eval_games, seed + 900 + j, board_shape
+            )
+        evaluations.append(results)
+        return [results[t]["win_rate"] for t in theaters]
+
+    untrained = evaluate() if eval_games else None
+    matrix = []
+    for stage, theater in enumerate(theaters):
+        for step in range(1, steps_per_theater + 1):
+            # Independent streams keep snapshot generation and evaluation from
+            # changing later generation seeds, even when a group is rejected.
+            schedule, world, generation, rollout = np.random.SeedSequence([seed, stage, step]).spawn(4)
+            rng = np.random.default_rng(schedule)
+            sampled = theater
+            if stage and rng.random() < cfg.replay_prob:
+                sampled = theaters[int(rng.integers(stage))]
+            gen_seed = int(generation.generate_state(1)[0])
+            rollout_seed = int(rollout.generate_state(1)[0])
+            env, side = sample_battle_snapshot(sampled, board_shape, np.random.default_rng(world), agent)
+            mx.random.seed(gen_seed)
+            draws, score = sample_group(env, side)
+            samples, distinct = score_group(
+                env, side, [raw for raw, _ in draws], agent, rollout_seed,
+                lookahead_turns, rollouts_per_completion,
+            )
+            for sample, (_, trace) in zip(samples, draws, strict=True):
+                sample.update(trace)
+            if distinct < 2:
+                metrics = {"skip": "insufficient_distinct_valid_orders", "grad_norm": 0.0}
             else:
-                env.step(opp.act(env))
-        out = env.outcome(side)
-        if out > 0:
-            wins += 1
-            score_sum += 1.0
-        elif out == 0:
-            draws += 1
-            score_sum += 0.5
-        else:
-            losses += 1
-    return {
-        "win_rate": round(score_sum / max(n_games, 1), 4),
-        "wins": wins,
-        "draws": draws,
-        "losses": losses,
+                # Qwen3.5's inference-only gated-delta Metal kernel has no VJP.
+                # Score student and references with the differentiable path.
+                model.train()
+                try:
+                    metrics = update_group(
+                        model, optimizer, score, samples, cfg, base, prior, agent.max_tokens,
+                        min_span=0.10 if mode or cfg.name == "outcome_base_kl_grpo" else 0.0,
+                        min_reward=min_max_reward,
+                    )
+                finally:
+                    model.eval()
+            rewards = [s["reward"] for s in samples]
+            history.append({
+                "stage": stage, "theater": theater, "sampled_theater": sampled,
+                "step": step, "generation_seed": gen_seed, "rollout_seed": rollout_seed,
+                "site": env.layout.board_shape, "side": side, "turn": env.turn,
+                "distinct_valid_orders": distinct, "samples": samples,
+                "valid_frac": sum(s["valid_format"] for s in samples) / group_size,
+                "mean_reward": float(np.mean(rewards)), "max_reward": max(rewards),
+                **metrics,
+            })
+            print(f"{theater} step {step}: {distinct} orders, {metrics}", flush=True)
+        prior = snapshot(model)
+        mx.eval(prior)
+        save_lora_adapter(model, adapters / f"{stem}_stage{stage + 1}", lora_layers, lora_cfg)
+        if eval_games:
+            matrix.append(evaluate())
+            print(f"After {theater}: {matrix[-1]}", flush=True)
+    save_lora_adapter(model, final_adapter, lora_layers, lora_cfg)
+    report = {
+        "model_id": model_id, "method": cfg.name, "board_shape": board_shape,
+        "seed": seed, "steps_per_theater": steps_per_theater, "group_size": group_size,
+        "adapter_path": str(final_adapter), "theaters": theaters,
+        "untrained_win_rates": untrained, "win_matrix": matrix, "evaluations": evaluations,
+        "cl_metrics": compute_cl_metrics(matrix, untrained_scores=untrained) if eval_games else None,
+        "elapsed_sec": round(time.time() - t0, 1), "history": history,
+        "updates": sum(s["skip"] is None for s in history),
+        "config": {
+            **asdict(cfg), **checkpoint_info(agent.corps_checkpoint),
+            "objective": "dr_grpo", "lora": lora_cfg, "layers": lora_layers,
+            "lr": lr, "eval_games": eval_games, "eval_temperature": 0.0,
+            "temperature": agent.temperature, "top_k": 0, "top_p": 1.0,
+            "max_tokens": agent.max_tokens,
+            "lookahead_turns": lookahead_turns, "rollouts_per_completion": rollouts_per_completion,
+            "min_max_reward": min_max_reward, "versions": runtime_versions(),
+        },
     }
+    if mode:
+        report.update(mode=mode, use_vision=agent.use_vision)
+    out_json.write_text(json.dumps(report, indent=2, allow_nan=False))
+    print(f"Saved {out_json} ({report['updates']} updates)")
+    return report
 
 
 def run_llm_continual_grpo(
@@ -252,252 +356,52 @@ def run_llm_continual_grpo(
     rollouts_per_completion: int = 1,
     board_shape: str = DEFAULT_BOARD_SHAPE,
     seed: int = 42,
-    output_dir: Path = Path("results/llm"),
+    output_dir: Path = Path("results/phase0/llm"),
 ) -> dict:
     """Run sequential 4-campaign MLX LoRA + GRPO post-training on Apple Silicon."""
     import mlx.core as mx
     import mlx.nn as nn
-    import mlx.optimizers as optim
-    from mlx.utils import tree_flatten, tree_unflatten
     from mlx_lm.tuner.utils import linear_to_lora_layers
 
-    if method not in LLM_CL_METHODS:
-        raise ValueError(f"Unknown LLM CL method {method!r}; choose from {list(LLM_CL_METHODS)}")
-    cl_cfg = LLM_CL_METHODS[method]
-    rng = np.random.default_rng(seed)
-    mx.random.seed(seed)
+    from mlx_lm.generate import generate_step
+    from mlx_lm.sample_utils import make_sampler
+    from clausewitz.llm.policy_gradient import sample_reply, validate_training
 
+    validate_training(temperature, group_size, eval_games, lora_layers, max_tokens, rollouts_per_completion)
+    checkpoint_info(corps_checkpoint)
+    cfg = LLM_CL_METHODS[method]
+    mx.random.seed(seed)
     backend = MLXStaffBackend(model_id=model_id)
     model, tokenizer = backend.model, backend.tokenizer
-
     lora_cfg = {"rank": int(lora_rank), "scale": float(lora_rank * 2), "dropout": 0.0}
     model.freeze()
     linear_to_lora_layers(model, num_layers=lora_layers, config=lora_cfg)
-    optimizer = optim.AdamW(learning_rate=lr)
+    agent = HierarchicalStaffAgent(backend=backend, corps_checkpoint=corps_checkpoint,
+                                   temperature=temperature, max_tokens=max_tokens, seed=seed)
+    sampler = make_sampler(temp=temperature, top_p=1.0, top_k=0)
 
-    ckpt_path = corps_checkpoint if (corps_checkpoint is not None and corps_checkpoint.exists()) else None
-    corps_agent = HierarchicalStaffAgent(
-        backend=backend,
-        corps_checkpoint=ckpt_path,
-        temperature=temperature,
-        max_tokens=max_tokens,
-        seed=seed,
+    def sample_group(env, side):
+        prompt = backend.format_prompt(SYSTEM_PROMPT, serialize_staff_briefing(env, side))
+        ids = tokenizer.encode(prompt, add_special_tokens=False)
+        draws = [
+            sample_reply(tokenizer, generate_step(mx.array(ids), model, max_tokens=max_tokens,
+                                                   sampler=sampler), temperature)
+            for _ in range(group_size)
+        ]
+
+        def score(m, i):
+            full = mx.array([ids + draws[i][1]["token_ids"]], dtype=mx.int32)
+            logits = m(full[:, :-1])[:, len(ids) - 1:, :].astype(mx.float32) / temperature
+            return -nn.losses.cross_entropy(logits, full[:, len(ids):], reduction="none")[0]
+
+        return draws, score
+
+    return train_staff(
+        agent, sample_group, cfg, model_id=model_id, output_dir=output_dir,
+        steps_per_theater=steps_per_theater, group_size=group_size, eval_games=eval_games,
+        board_shape=board_shape, lora_cfg=lora_cfg, lora_layers=lora_layers, lr=lr,
+        lookahead_turns=lookahead_turns, rollouts_per_completion=rollouts_per_completion,
     )
-
-    def _seq_completion_logprobs(prompt_ids: list[int], comp_ids: list[int]) -> mx.array:
-        full = mx.array([prompt_ids + comp_ids], dtype=mx.int32)
-        logits = model(full[:, :-1])  # [1, L-1, V]
-        log_probs = logits - mx.logsumexp(logits, axis=-1, keepdims=True)
-        targets = full[:, 1:]
-        p_len = len(prompt_ids)
-        comp_start = max(p_len - 1, 0)
-        comp_lp = log_probs[0, comp_start:, :]
-        comp_tgt = targets[0, comp_start:]
-        chosen = mx.take_along_axis(comp_lp, comp_tgt[:, None], axis=-1).squeeze(-1)
-        return chosen  # [len(comp_ids)]
-
-    # Snapshot initial LoRA weights (lora_b == 0 -> exact frozen pretrained base model)
-    base_weights: dict[str, mx.array] = {
-        k: mx.array(v) for k, v in tree_flatten(model.trainable_parameters())
-    }
-    anchor_weights: dict[str, mx.array] = {k: mx.array(v) for k, v in base_weights.items()}
-
-    def _eval_lps_with_weights(
-        w_dict: dict[str, mx.array],
-        prompt_ids: list[int],
-        comp_ids_list: list[list[int]],
-    ) -> list[mx.array]:
-        saved = {k: mx.array(v) for k, v in tree_flatten(model.trainable_parameters())}
-        model.update(tree_unflatten(list(w_dict.items())))
-        lps = [mx.stop_gradient(_seq_completion_logprobs(prompt_ids, c_ids)) for c_ids in comp_ids_list]
-        mx.eval(*lps)
-        model.update(tree_unflatten(list(saved.items())))
-        return lps
-
-    theaters = list(THEATER_ORDER)
-    T = len(theaters)
-    win_matrix = np.zeros((T, T), dtype=np.float64)
-    untrained = np.zeros(T, dtype=np.float64)
-    prior_theaters: list[str] = []
-    history: list[dict] = []
-    t0 = time.time()
-
-    print(
-        f"\n=== clausewitz-rl MLX-GRPO | model={model_id} | method={method} | "
-        f"shape={board_shape} | corps={ckpt_path.name if ckpt_path else 'TacticalBot'} ==="
-    )
-
-    if eval_games > 0:
-        for j, ev_th in enumerate(theaters):
-            ev = evaluate_staff_on_theater(
-                corps_agent, ev_th, n_games=eval_games, seed=seed + 900 + j, board_shape=board_shape
-            )
-            untrained[j] = ev["win_rate"]
-        print(f"Untrained LLM Staff win rates: {dict(zip(theaters, [round(float(x), 3) for x in untrained]))}")
-
-    for stage_idx, theater in enumerate(theaters):
-        print(f"\n[Stage {stage_idx + 1}/{T}] Theater: {theater}")
-        for step in range(1, steps_per_theater + 1):
-            if prior_theaters and cl_cfg.replay_prob > 0.0 and float(rng.random()) < cl_cfg.replay_prob:
-                th = prior_theaters[int(rng.integers(len(prior_theaters)))]
-            else:
-                th = theater
-
-            env_snap, side = sample_battle_snapshot(th, board_shape=board_shape, rng=rng, corps_agent=corps_agent)
-            briefing = serialize_staff_briefing(env_snap, player=side)
-            prompt_str = backend.format_prompt(SYSTEM_PROMPT, briefing)
-            prompt_ids = tokenizer.encode(prompt_str)
-
-            # 1. Sample a group of G completions + score with verifiable wargame rollouts
-            comp_ids_list: list[list[int]] = []
-            rewards: list[float] = []
-            valid_count = 0
-            rollout_seed = int(rng.integers(1 << 30))
-            for _ in range(group_size):
-                raw = backend.generate(SYSTEM_PROMPT, briefing, max_tokens=max_tokens, temperature=temperature)
-                c_ids = tokenizer.encode(raw, add_special_tokens=False)
-                if not c_ids:
-                    c_ids = [tokenizer.eos_token_id or 0]
-                rew, meta = score_order_completion(
-                    env_snap,
-                    side,
-                    raw,
-                    corps_agent,
-                    seed=rollout_seed,
-                    lookahead_turns=lookahead_turns,
-                    n_rollouts=rollouts_per_completion,
-                )
-                comp_ids_list.append(c_ids)
-                rewards.append(rew)
-                valid_count += int(meta["valid_format"])
-
-            use_dr_grpo = method == "outcome_base_kl_grpo"
-            adv = compute_group_advantages(rewards, min_std=0.25 if use_dr_grpo else 0.0)
-            rew_span = float(max(rewards) - min(rewards)) if rewards else 0.0
-
-            if use_dr_grpo and rew_span < 0.10:
-                # Zero-signal group: skip noisy gradient update cleanly
-                grad_norm = 0.0
-            else:
-                # 2. Capture pre-step policy log-probs + true frozen base & prior-stage teacher log-probs
-                old_lps = [mx.stop_gradient(_seq_completion_logprobs(prompt_ids, c_ids)) for c_ids in comp_ids_list]
-                mx.eval(*old_lps)
-                base_lps = (
-                    _eval_lps_with_weights(base_weights, prompt_ids, comp_ids_list)
-                    if cl_cfg.base_kl_coef > 0.0
-                    else None
-                )
-                prev_lps = (
-                    _eval_lps_with_weights(anchor_weights, prompt_ids, comp_ids_list)
-                    if (cl_cfg.kl_anchor_coef > 0.0 and stage_idx > 0)
-                    else None
-                )
-
-                # 3. Single GRPO policy gradient (clipped PPO surrogate) + true Base-KL & Prior-Stage-KL CL update
-                def loss_fn(m):
-                    pg_terms = []
-                    base_kl_terms = []
-                    prev_kl_terms = []
-                    for i, c_ids in enumerate(comp_ids_list):
-                        cur_lp = _seq_completion_logprobs(prompt_ids, c_ids)
-                        old_lp = old_lps[i]
-                        ratio = mx.exp(mx.clip(cur_lp - old_lp, -5.0, 5.0))
-                        a_i = float(adv[i])
-                        if use_dr_grpo:
-                            clipped = mx.clip(ratio, 0.80, 1.20)
-                            pg_terms.append(-mx.mean(mx.minimum(ratio * a_i, clipped * a_i)))
-                        else:
-                            pg_terms.append(-mx.mean(ratio * a_i))
-                        if base_lps is not None:
-                            log_r_b = base_lps[i] - cur_lp
-                            base_kl_terms.append(mx.mean(mx.exp(mx.clip(log_r_b, -5.0, 5.0)) - log_r_b - 1.0))
-                        if prev_lps is not None:
-                            log_r_p = prev_lps[i] - cur_lp
-                            prev_kl_terms.append(mx.mean(mx.exp(mx.clip(log_r_p, -5.0, 5.0)) - log_r_p - 1.0))
-
-                    loss = mx.mean(mx.stack(pg_terms))
-                    if base_kl_terms:
-                        loss = loss + cl_cfg.base_kl_coef * mx.mean(mx.stack(base_kl_terms))
-                    if prev_kl_terms:
-                        loss = loss + cl_cfg.kl_anchor_coef * mx.mean(mx.stack(prev_kl_terms))
-                    if cl_cfg.lora_anchor_l2 > 0.0 and stage_idx > 0:
-                        l2_terms = []
-                        for k, v in tree_flatten(m.trainable_parameters()):
-                            if k in anchor_weights:
-                                l2_terms.append(mx.mean((v - anchor_weights[k]) ** 2))
-                        if l2_terms:
-                            loss = loss + cl_cfg.lora_anchor_l2 * mx.mean(mx.stack(l2_terms))
-                    return loss
-
-                loss_val, grads = nn.value_and_grad(model, loss_fn)(model)
-                grads, grad_norm_mx = optim.clip_grad_norm(grads, max_norm=1.0)
-                grad_norm = float(grad_norm_mx.item())
-                optimizer.update(model, grads)
-                mx.eval(model.parameters(), optimizer.state, loss_val)
-
-            rec = {
-                "stage": stage_idx,
-                "theater": theater,
-                "step": step,
-                "mean_reward": round(float(np.mean(rewards)), 4),
-                "max_reward": round(float(np.max(rewards)), 4),
-                "valid_frac": round(valid_count / max(group_size, 1), 3),
-                "grad_norm": round(grad_norm, 4),
-            }
-            history.append(rec)
-            print(
-                f"  step {step:2d}/{steps_per_theater} | rew={rec['mean_reward']:+.3f} "
-                f"(max {rec['max_reward']:+.3f}) | valid={rec['valid_frac']:.2f} | gnorm={rec['grad_norm']:.4f}"
-            )
-
-        # Snapshot LoRA weights as Continual Learning anchor for the next campaign
-        anchor_weights = {
-            k: mx.array(v) for k, v in tree_flatten(model.trainable_parameters())
-        }
-        mx.eval(*anchor_weights.values())
-
-        # Save stage LoRA adapter
-        safe_model = Path(model_id).name.replace("/", "_")
-        stage_adapter = output_dir / "adapters" / f"{safe_model}_{method}_stage{stage_idx + 1}"
-        save_lora_adapter(model, stage_adapter, lora_layers, lora_cfg)
-
-        # Evaluate across all 4 theaters
-        if eval_games > 0:
-            row = {}
-            for j, ev_th in enumerate(theaters):
-                ev = evaluate_staff_on_theater(
-                    corps_agent, ev_th, n_games=eval_games, seed=seed + 1000 * (stage_idx + 1) + j, board_shape=board_shape
-                )
-                win_matrix[stage_idx, j] = ev["win_rate"]
-                row[ev_th] = ev["win_rate"]
-            print(f"  Eval after {theater}: {row}")
-        prior_theaters.append(theater)
-
-    final_adapter = output_dir / "adapters" / f"{Path(model_id).name}_{method}_seed{seed}"
-    save_lora_adapter(model, final_adapter, lora_layers, lora_cfg)
-
-    cl_summary = compute_cl_metrics(win_matrix, untrained_scores=untrained if eval_games > 0 else None)
-    elapsed = round(time.time() - t0, 1)
-    report = {
-        "model_id": model_id,
-        "method": method,
-        "board_shape": board_shape,
-        "seed": seed,
-        "steps_per_theater": steps_per_theater,
-        "group_size": group_size,
-        "adapter_path": str(final_adapter),
-        "theaters": theaters,
-        "untrained_win_rates": [round(float(x), 4) for x in untrained],
-        "win_matrix": [[round(float(v), 4) for v in row] for row in win_matrix],
-        "cl_metrics": cl_summary,
-        "elapsed_sec": elapsed,
-        "history": history,
-    }
-    output_dir.mkdir(parents=True, exist_ok=True)
-    out_json = output_dir / f"llm_run_{method}_seed{seed}.json"
-    out_json.write_text(json.dumps(report, indent=2))
-    print(f"\nMLX-GRPO Complete ({elapsed}s) | adapter={final_adapter} | CL={json.dumps(cl_summary)}")
-    return report
 
 
 def plot_llm_benchmark(reports: list[dict], out_path: Path) -> Path:
@@ -588,6 +492,8 @@ def plot_llm_benchmark(reports: list[dict], out_path: Path) -> Path:
 
 
 def main() -> None:
+    import torch
+    torch.set_num_threads(1)
     parser = argparse.ArgumentParser(description="MLX LoRA + GRPO Continual RL for Qwen3 General Staff.")
     parser.add_argument("--model", default="mlx-community/Qwen3-1.7B-4bit")
     parser.add_argument("--method", choices=list(LLM_CL_METHODS), default="kl_anchored_grpo")
@@ -609,7 +515,7 @@ def main() -> None:
     parser.add_argument("--rollouts-per-completion", type=int, default=1, help="Number of paired rollouts averaged per candidate completion")
     parser.add_argument("--board-shape", choices=[*BOARD_SHAPE_ORDER, "random"], default=DEFAULT_BOARD_SHAPE)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/llm"))
+    parser.add_argument("--output-dir", type=Path, default=Path("results/phase0/llm"))
     args = parser.parse_args()
 
     method_list = args.methods if args.methods else [args.method]
@@ -635,7 +541,7 @@ def main() -> None:
         )
         reports.append(rep)
 
-    if reports:
+    if reports and args.eval_games:
         fig_path = plot_llm_benchmark(reports, args.output_dir / "figures" / "llm_grpo_comparison.png")
         print(f"Wrote LLM Continual RL figure to {fig_path}")
         print("\n=== Open-Weight MLX LoRA-GRPO Continual RL Leaderboard ===")

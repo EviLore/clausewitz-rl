@@ -376,6 +376,7 @@ def ppo_update(
             batch.grids[:128],
             batch.globals_v[:128],
             batch.doctrines[:128],
+            optimizer=optimizer,
         )
 
     return {

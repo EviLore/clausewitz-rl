@@ -38,7 +38,7 @@ clausewitz-replay = "clausewitz.replay:main"
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0",
+    "pytest>=8.2",
     "matplotlib>=3.8",
 ]
 llm = [
@@ -46,7 +46,8 @@ llm = [
     "mlx-lm>=0.24",
 ]
 vision = [
-    "mlx-vlm>=0.1.25",
+    "mlx-vlm>=0.8.4",
+    "matplotlib>=3.8",
 ]
 
 [tool.setuptools.packages.find]

@@ -229,6 +229,7 @@ def reset_dormant_ffn_neurons(
     globals_vec: torch.Tensor,
     doctrines: torch.Tensor,
     dormant_tau: float = 0.02,
+    optimizer: torch.optim.Optimizer | None = None,
 ) -> int:
     """ReDo / Continual Backprop selective reset of dormant hidden neurons in Transformer FFNs."""
     activations: list[torch.Tensor] = []
@@ -253,10 +254,20 @@ def reset_dormant_ffn_neurons(
         idx = torch.nonzero(dormant, as_tuple=False).squeeze(-1)
         if idx.numel() == 0:
             continue
-        # Re-init incoming weights of dormant neurons and zero outgoing weights (zero policy shock!)
-        nn.init.kaiming_uniform_(blk.ff1.weight[idx], nonlinearity="relu")
+        # Advanced indexing returns a copy. Assign back into the parameter, and
+        # clear only matching Adam moments so stale updates don't undo the reset.
+        fresh = torch.empty_like(blk.ff1.weight[idx])
+        nn.init.kaiming_uniform_(fresh, nonlinearity="relu")
+        blk.ff1.weight[idx] = fresh
+        reset = [(blk.ff1.weight, 0), (blk.ff2.weight, 1)]
         if blk.ff1.bias is not None:
-            blk.ff1.bias[idx].zero_()
-        blk.ff2.weight[:, idx].zero_()
+            blk.ff1.bias[idx] = 0
+            reset.append((blk.ff1.bias, 0))
+        blk.ff2.weight[:, idx] = 0
+        if optimizer is not None:
+            for param, dim in reset:
+                for value in optimizer.state.get(param, {}).values():
+                    if torch.is_tensor(value) and value.shape == param.shape:
+                        value.index_fill_(dim, idx, 0)
         n_reset += int(idx.numel())
     return n_reset

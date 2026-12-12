@@ -2,7 +2,7 @@
 
 Usage:
     .venv/bin/python -m clausewitz.elo --games-per-pair 8 --board-shape random
-    .venv/bin/python -m clausewitz.elo --games-per-pair 8 --include-llm --include-vlm --llm-games-per-pair 4
+    .venv/bin/python -m clausewitz.elo --games-per-pair 8 --include-llm --include-vlm --llm-games-per-pair 8
 """
 
 from __future__ import annotations
@@ -130,9 +130,10 @@ def discover_competitors(
             if seed_filter and not path.stem.endswith(seed_filter):
                 continue
             def _make_ckpt(p: Path) -> Callable[[int], object]:
-                def _fn(_seed: int) -> object:
+                def _fn(seed: int) -> object:
                     if p not in ckpt_cache:
                         ckpt_cache[p] = PolicyAgent(p, device=device, deterministic=False)
+                    ckpt_cache[p].generator = torch.Generator().manual_seed(seed)
                     return ckpt_cache[p]
                 return _fn
             comps.append(Competitor(f"ckpt:{path.stem}", _pretty_ckpt_label(path.stem), "checkpoint", _make_ckpt(path)))
@@ -154,6 +155,7 @@ def discover_competitors(
                 backend_box.append(MLXStaffBackend(model_id=llm_model, adapter_path=adapter))
             return HierarchicalStaffAgent(
                 backend=backend_box[0],
+                temperature=0.0,
                 corps_checkpoint=corps_ckpt,
                 deterministic_corps=False,
                 seed=seed,
@@ -172,6 +174,7 @@ def discover_competitors(
                 vlm_box.append(MLXVLMStaffBackend(model_id=vlm_model, use_vision=True))
             return VisionStaffAgent(
                 backend=vlm_box[0],
+                temperature=0.0,
                 corps_checkpoint=corps_ckpt,
                 deterministic_corps=False,
                 use_vision=True,
@@ -186,7 +189,7 @@ def discover_competitors(
 def run_tournament(
     competitors: list[Competitor],
     games_per_pair: int = 8,
-    llm_games_per_pair: int = 4,
+    llm_games_per_pair: int = 8,
     board_shape: str = "random",
     seed: int = 42,
     output_json: Path = Path("results/elo_leaderboard.json"),
@@ -194,7 +197,11 @@ def run_tournament(
 ) -> dict:
     """Run a balanced round-robin tournament and compute Bradley-Terry Elo ratings."""
     t0 = time.time()
+    if any(n < 2 or n % 2 for n in (games_per_pair, llm_games_per_pair)):
+        raise ValueError("Tournament counts must be positive even numbers for side swaps")
     rng = np.random.default_rng(seed)
+    worlds = rng.integers(1 << 30, size=max(games_per_pair, llm_games_per_pair) // 2)
+    games = []
     ids = [c.cid for c in competitors]
     theaters = list(THEATER_ORDER)
 
@@ -215,8 +222,8 @@ def run_tournament(
             n_g = llm_games_per_pair if is_slow else games_per_pair
             scores_a: list[float] = []
             for g in range(n_g):
-                th = theaters[g % len(theaters)]
-                g_seed = int(rng.integers(1 << 30))
+                th = theaters[(g // 2) % len(theaters)]
+                g_seed = int(worlds[g // 2])
                 a_agent = ca.make_agent(g_seed + 11)
                 b_agent = cb.make_agent(g_seed + 22)
                 if g % 2 == 0:
@@ -225,6 +232,8 @@ def run_tournament(
                     sc_b = play_match(b_agent, a_agent, theater=th, board_shape=board_shape, seed=g_seed)
                     sc_a = 1.0 - sc_b
                 scores_a.append(sc_a)
+                games.append({"a": ca.cid, "b": cb.cid, "a_side": g % 2,
+                              "theater": th, "seed": g_seed, "score_a": sc_a})
                 results.append((ca.cid, cb.cid, sc_a))
                 if sc_a > 0.75:
                     wins[ca.cid] += 1
@@ -270,6 +279,8 @@ def run_tournament(
                 matrix[r_i][c_i] = round(1.0 - float(np.mean(pair_scores[(idb, ida)])), 3)
 
     report = {
+        "seed": seed,
+        "games": games,
         "board_shape": board_shape,
         "games_per_pair": games_per_pair,
         "llm_games_per_pair": llm_games_per_pair,
@@ -348,7 +359,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run Round-Robin Bradley-Terry Elo Tournament.")
     parser.add_argument("--checkpoints-dir", type=Path, default=Path("results/checkpoints"))
     parser.add_argument("--games-per-pair", type=int, default=8)
-    parser.add_argument("--llm-games-per-pair", type=int, default=4)
+    parser.add_argument("--llm-games-per-pair", type=int, default=8)
     parser.add_argument("--board-shape", choices=[*BOARD_SHAPE_ORDER, "random"], default="random")
     parser.add_argument("--include-llm", action="store_true")
     parser.add_argument("--include-vlm", action="store_true")

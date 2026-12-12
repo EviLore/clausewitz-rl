@@ -188,14 +188,20 @@ class MLXVLMStaffBackend:
         self,
         model_id: str = "mlx-community/Qwen3.5-4B-MLX-4bit",
         use_vision: bool = True,
+        adapter_path: Path | None = None,
     ) -> None:
         from mlx_vlm import load
         from mlx_vlm.utils import load_config
 
         self.model_id = model_id
         self.use_vision = use_vision
-        self.name = f"{Path(model_id).name}({'VLM' if use_vision else 'text'})"
-        self.model, self.processor = load(self.model_id)
+        self.adapter_path = Path(adapter_path) if adapter_path else None
+        suffix = f"VLM+{self.adapter_path.name}" if (use_vision and self.adapter_path) else ("VLM" if use_vision else "text")
+        self.name = f"{Path(model_id).name}({suffix})"
+        if self.adapter_path is not None and self.adapter_path.exists():
+            self.model, self.processor = load(self.model_id, adapter_path=str(self.adapter_path))
+        else:
+            self.model, self.processor = load(self.model_id)
         self.config = load_config(self.model_id)
 
     def generate_with_image(

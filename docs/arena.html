@@ -1972,6 +1972,17 @@
           blocks.push(`<div class="lab-card"><div class="lab-card-h"><span>${title}</span><span>MLX</span></div>
             <table class="bench-tbl"><thead><tr><th>GRPO Method</th><th>Final WR</th><th>Forget</th><th>BWT</th></tr></thead><tbody>${rows}</tbody></table></div>`);
         }
+        if (researchCache.vlm_cl && researchCache.vlm_cl.length) {
+          const rows = researchCache.vlm_cl.map((m) => `<tr>
+            <td><strong>${m.mode === 'vision' ? 'Vision+Text' : 'Text-Only'}</strong></td>
+            <td>${(m.zero_shot_wr * 100).toFixed(1)}%</td>
+            <td><strong>${(m.final_wr * 100).toFixed(1)}%</strong></td>
+            <td>${(m.forgetting * 100).toFixed(1)}%</td>
+            <td>${m.bwt >= 0 ? '+' : ''}${(m.bwt * 100).toFixed(1)}%</td>
+          </tr>`).join('');
+          blocks.push(`<div class="lab-card"><div class="lab-card-h"><span>4. Continual VLM-GRPO (4 Theaters)</span><span>Qwen3.5-4B</span></div>
+            <table class="bench-tbl"><thead><tr><th>Mode</th><th>Zero-Shot</th><th>Post-CL</th><th>Forget</th><th>BWT</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+        }
         if (researchCache.vision_ablation) {
           const va = researchCache.vision_ablation;
           const sRows = (va.per_site || []).map((s) => `<tr>

@@ -44,6 +44,10 @@ def load_reports(output_dir: Path, methods: list[str] | None = None) -> dict[str
         m = data.get("method")
         if not m:
             continue
+        # Ignore suffixed special runs (e.g. run_doctrine_conditioned_ppo_league_seed42.json)
+        expected_name = f"run_{m}_seed{data.get('seed')}.json"
+        if path.name != expected_name:
+            continue
         if methods is not None and m not in methods:
             continue
         by_method.setdefault(m, []).append(data)

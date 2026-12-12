@@ -229,6 +229,7 @@ def load_research_summary(results_dir: Path = Path("results")) -> dict:
         "neural_cl": None,
         "llm_1_7b": [],
         "llm_4b": [],
+        "vlm_cl": [],
         "vision_ablation": None,
         "multishape": None,
     }
@@ -285,6 +286,27 @@ def load_research_summary(results_dir: Path = Path("results")) -> dict:
                 continue
         rows.sort(key=lambda x: x["final_wr"], reverse=True)
         out[bucket] = rows
+
+    vlm_cl_dir = results_dir / "vlm_cl"
+    if vlm_cl_dir.exists():
+        vrows = []
+        for p in sorted(vlm_cl_dir.glob("vlm_cl_*.json")):
+            try:
+                raw = json.loads(p.read_text(encoding="utf-8"))
+                cl = raw.get("cl_metrics", {})
+                zs = raw.get("untrained_win_rates", [])
+                vrows.append({
+                    "mode": raw.get("mode", "vision"),
+                    "method": raw.get("method", ""),
+                    "zero_shot_wr": round(float(np.mean(zs)), 4) if zs else 0.0,
+                    "final_wr": round(float(cl.get("final_avg_win_rate", 0.0)), 4),
+                    "forgetting": round(float(cl.get("mean_forgetting", 0.0)), 4),
+                    "bwt": round(float(cl.get("backward_transfer", 0.0)), 4),
+                    "fwt": round(float(cl.get("forward_transfer", 0.0)), 4),
+                })
+            except Exception:
+                continue
+        out["vlm_cl"] = vrows
 
     for vpath in (
         results_dir / "vision_ablation_6sites" / "vision_ablation.json",

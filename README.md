@@ -75,6 +75,7 @@ Pairing the Corps executor with a once-per-turn **Qwen3 General Staff** post-tra
 | `Qwen3-4B-4bit` (`naive_grpo`, gated) | 0.500 | 0.333 | 0.292 | +0.056 | 0.167 | -0.278 |
 | `Qwen3-4B-4bit` (`kl_anchored_grpo`, gated) | 0.500 | 0.333 | 0.417 | -0.111 | 0.278 | -0.278 |
 | **`Qwen3-4B-4bit` (`base_kl_grpo`, gated)** | 0.500 | **0.417** | 0.333 | **+0.111** | **0.056** | -0.222 |
+| `Qwen3-4B-4bit` (`outcome_base_kl_grpo`, full-ep) | 0.500 | 0.375 | 0.333 | +0.056 | 0.333 | **0.000** |
 
 ![Qwen3-1.7B MLX LoRA-GRPO Continual RL](docs/figures/llm_grpo_comparison.png)
 ![Qwen3-4B MLX LoRA-GRPO Continual RL](docs/figures/qwen3_4b_grpo_comparison.png)
@@ -95,6 +96,19 @@ Comparing **Text-Only Briefing** vs. **Rendered Fog-of-War Tactical Map PNG + Te
 | **All 6 Sites Mean (120 games)** | **0.317** | **0.367** | **+0.050 (+15.8% rel.)** |
 
 ![Qwen3.5-4B Vision vs Text-Only Ablation](docs/figures/vision_ablation.png)
+
+### Continual Vision-Language GRPO (`Qwen3.5-4B-MLX-4bit`, All 4 Campaigns × 10 Sites)
+
+Post-training `Qwen3.5-4B-MLX-4bit` via Apple Silicon **MLX Continual LoRA-GRPO** (`clausewitz/llm/vlm_grpo_cl.py` with frozen `vision_tower` feature caching, exact per-completion gradient accumulation, full-episode verifiable rewards, and Base+Prior KL anchoring) across all 4 sequential campaigns reveals a striking **Visual Grounding Drift vs. Text-Only Positive Transfer** split on the exact same model weights (`100.0%` valid JSON across all 128 completions):
+
+| `Qwen3.5-4B-MLX-4bit` Mode | Zero-Shot 4-Campaign WR | Post-CL Final WR | Delta | BWT | Mean Forgetting | FWT |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Text-Only Continual GRPO** | 31.2% | **37.5%** | **+6.3%** | **+0.167** | **0.083** | **+0.083** |
+| **Vision+Text Continual GRPO** | **56.2%** | 25.0% | -31.2% | 0.000 | 0.250 | -0.333 |
+
+**Finding:** Visual hex maps grant a massive **+25.0% zero-shot spatial advantage** across all 4 campaigns (`56.2%` vs. `31.2%`), while online language-only LoRA-GRPO boosts Text-Only with positive forward & backward transfer (`+6.3%`, `BWT +0.167`) yet induces **Visual Grounding Drift** when updating the language backbone beneath a frozen vision tower.
+
+![Qwen3.5-4B Continual Vision-Language GRPO vs Text-Only Control](docs/figures/vlm_continual_grpo_comparison.png)
 
 ### Cross-Paradigm Round-Robin Elo Tournament (11 Commanders · 364 Games · All 10 Sites)
 

@@ -102,7 +102,37 @@ All campaigns run across **10 point-symmetric Napoleonic battle-site topologies*
 
 ---
 
+## Meet the 11 Commanders
+
+Every commander in our benchmarks and live Arena belongs to one of four clear families:
+
+### 1. Heuristic Reference Baselines (Non-Learned)
+- **`RandomBot`**: Uniformly samples any legal move, attack, or `HOLD` order. Serves as a lower-bound sanity check.
+- **`TacticalBot` *(1000 Elo Reference Anchor)***: Hand-crafted Napoleonic combined-arms heuristic—advances on objectives, forms Infantry Squares against nearby Cavalry, screens with Hussars, and targets high-expected-damage flanks. Serves as the fixed training opponent and the `1000 Elo` tournament calibration anchor.
+
+### 2. Neural Continual RL Policies (`HexPolicyNet` + PPO)
+All five share the exact same from-scratch PyTorch neural architecture—a **Residual Hex-CNN + 2-layer Transformer** over all 144 hexes with an invalid-action-masked 145-action pointer head—trained sequentially on Campaigns `C1 → C2 → C3 → C4` with PPO. They differ **only** in how they combat catastrophic forgetting and loss of plasticity:
+- **`Naive PPO`**: Plain sequential PPO with no continual-learning mechanism. Measures baseline forgetting when campaign rules shift.
+- **`Replay PPO` *(Episodic Experience Replay)***: Mixes live rollouts from previously completed campaigns back into current-campaign training so earlier doctrines stay sharp.
+- **`EWC + KL PPO` *(Elastic Weight Consolidation + Policy KL Anchor)***: Estimates which weights were critical on past campaigns (diagonal Fisher information) and penalizes moving them, paired with a KL penalty toward past action distributions. Tests classic weight-rigidity CL in RL.
+- **`CBP / S&P PPO` *(Continual Backprop / ReDo + Shrink-and-Perturb)***: Targets *loss of plasticity* rather than forgetting—periodically finds "dormant" neurons whose activations have died (`ReDo` / *Nature* 2024 Continual Backprop) and resets them, plus gently shrinks and perturbs weights between campaigns.
+- **`Doctrine-FiLM PPO` *(Feature-wise Linear Modulation + Replay + KL)***: Feeds the active campaign's 30-dimensional Clausewitzian briefing vector (friction rate, cover defense, supply range, roster, etc.) into **FiLM** layers that scale and shift (`γ·h + β`) the spatial board features—allowing a single shared network to adapt its tactical posture on cue when the campaign doctrine changes, combined with replay and gentle KL anchoring.
+
+### 3. Generalization & Self-Play Variants
+- **`Doctrine-FiLM PPO (10-Sites)`**: Identical `Doctrine-FiLM PPO` architecture, but trained with domain randomization across **all 10 battle-site geometries** (`--board-shape random`) instead of only 12×12 *Austerlitz*—testing spatial generalization to rivers, bridges, and mountain gorges.
+- **`Doctrine-FiLM PPO (League)`**: Cold-start **Self-Play League** variant trained 50% against `TacticalBot` and 50% against a rolling pool of frozen past snapshots of itself across all 10 sites—testing whether early self-play strengthens or dilutes learning under a fixed 60-update budget.
+
+### 4. Hierarchical Open-Weight LLM & Vision-Language Commanders (*Auftragstaktik*)
+Rather than asking an LLM to pick raw hex coordinates on every unit micro-step, these commanders mirror Prussian mission-type command: once per turn, the model reads a Fog-of-War intelligence briefing and issues a structured JSON operational directive (`posture`, `sector`, `priority`, plus `<think>` reasoning), which biases the action logits of the underlying `Doctrine-FiLM PPO` Corps executor:
+- **`Qwen3-4B GRPO (Base-KL)` *(plus `Qwen3-1.7B` scaling study)***: Open-weight 4B language model post-trained locally on Apple Silicon via **MLX LoRA-GRPO** (Group Relative Policy Optimization on verifiable wargame rollouts) with zero-memory **Base+Prior KL anchoring**—simultaneously tethering the LoRA adapter to the pretrained base model (preventing alignment collapse) and the prior campaign's adapter (preventing forgetting).
+- **`Qwen3.5-4B Vision VLM`**: Open-weight 4B multimodal Vision-Language Model (`mlx-vlm`) that sees a **rendered top-down Fog-of-War hex map PNG** alongside the text briefing every turn—evaluated zero-shot (Elo tournament & 120-game choke-point ablation) and post-trained across all 4 campaigns via **Continual VLM-GRPO**.
+
+---
+
 ## Detailed Experimental Results
+
+> **Quick Metric Glossary:**
+> **Final Avg WR** = mean win rate across all 4 campaigns *after* finishing Campaign 4 · **Immediate WR** = win rate on each campaign right after training on it · **BWT (Backward Transfer)** = change in earlier campaigns after learning later ones (`+` = improved, `-` = forgot) · **Forgetting** = average drop from each campaign's peak win rate · **FWT (Forward Transfer)** = zero-shot boost on unseen campaigns vs. untrained baseline · **Dormant (C4)** = % of dead `ReDo` FFN neurons after Campaign 4 · **Bradley-Terry Elo** = order-independent tournament skill rating (`+100 Elo ≈ 64%` expected win rate).
 
 ### 1. Cross-Paradigm Round-Robin Elo Tournament
 

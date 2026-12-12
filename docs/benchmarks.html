@@ -155,6 +155,23 @@
 
       <section class="card">
         <div class="sec-head">
+          <h2>0. Meet the 11 Commanders &amp; Metrics</h2>
+          <span class="sec-tag">4 Families · From Heuristics to Continual RL, LLM-GRPO &amp; Vision-Language Models</span>
+        </div>
+        <p class="note">Every commander belongs to one of four families so cross-paradigm comparisons are transparent:</p>
+        <table>
+          <thead><tr><th>Family</th><th>Commander(s)</th><th>How It Works</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Heuristics</strong></td><td><code>RandomBot</code>, <code>TacticalBot</code></td><td>Non-learned reference baselines. <code>TacticalBot</code> encodes Napoleonic combined-arms rules (Squares vs. Cavalry, flanking, recon) and serves as the fixed training opponent &amp; <code>1000 Elo</code> anchor.</td></tr>
+            <tr><td><strong>Neural Continual RL</strong><br/><em>(HexPolicyNet + PPO)</em></td><td><code>Naive PPO</code>, <code>Replay PPO</code>, <code>EWC + KL PPO</code>, <code>CBP / S&amp;P PPO</code>, <code>Doctrine-FiLM PPO</code></td><td>Same from-scratch Hex-CNN + Transformer + masked pointer network trained sequentially on Campaigns C1→C4. <strong>Replay</strong> mixes past-campaign rollouts; <strong>EWC+KL</strong> penalizes moving Fisher-important weights; <strong>CBP/S&amp;P</strong> resets dormant (<code>ReDo</code>) neurons to preserve plasticity; <strong>Doctrine-FiLM</strong> modulates board features via FiLM layers conditioned on the 30-dim Clausewitzian campaign vector + replay + KL.</td></tr>
+            <tr><td><strong>Generalization &amp; Self-Play</strong></td><td><code>Doctrine-FiLM (10-Sites)</code>, <code>Doctrine-FiLM (League)</code></td><td><strong>10-Sites</strong> trains with domain randomization across all 10 historical battle-site shapes; <strong>League</strong> mixes 50% cold-start self-play against frozen past snapshots.</td></tr>
+            <tr><td><strong>Hierarchical LLM / VLM</strong><br/><em>(Auftragstaktik)</em></td><td><code>Qwen3-4B GRPO (Base-KL)</code>, <code>Qwen3.5-4B Vision VLM</code></td><td>Once per turn, an open-weight Apple MLX LLM or Vision-Language Model reads a Fog-of-War briefing (plus rendered hex-map PNG for VLM) and issues a structured JSON order (<code>posture</code>, <code>sector</code>, <code>priority</code>) biasing the underlying <code>Doctrine-FiLM PPO</code> Corps executor. <code>Base-KL</code> tethers LoRA-GRPO to both the base model and prior campaign stage.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <div class="sec-head">
           <h2>1. Cross-Paradigm Round-Robin Bradley-Terry Elo Leaderboard</h2>
           <span class="sec-tag">11 Commanders · 364 Games · All 4 Campaigns × 10 Sites</span>
         </div>

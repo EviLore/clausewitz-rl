@@ -20,9 +20,9 @@ from research.intervention.vision import render
 COLUMNS = (5, 6, 7, 8)
 
 
-def candidate(slot, attempt):
+def candidate(slot, attempt, first=220000):
     c, i = divmod(slot, 8)
-    return Case("test", THEATER_ORDER[c], SITES[i//2], i%2, 220000 + 1000*slot + attempt)
+    return Case("test", THEATER_ORDER[c], SITES[i//2], i%2, first + 1000*slot + attempt)
 
 
 def markers(env):
@@ -31,7 +31,7 @@ def markers(env):
             for col in COLUMNS]
 
 
-def collect():
+def collect(first=220000):
     if checkpoint_info(CHECKPOINT)["sha256"] != CHAMPION:
         raise ValueError("Unexpected executor")
     agent = HierarchicalStaffAgent(RuleBasedStaffBackend(), CHECKPOINT)
@@ -40,7 +40,7 @@ def collect():
     for i in range(32):
         attempts = []
         for j in range(1000):
-            t = candidate(i, j)
+            t = candidate(i, j, first)
             env, history = start(t, agent)
             attempts.append(dict(case=asdict(t), history=history))
             if None not in markers(env):
@@ -52,7 +52,7 @@ def collect():
     return dict(executor=CHAMPION, worlds=worlds)
 
 
-def natural(root):
+def natural(root, first=220000):
     bank = read(root / "worlds.json")
     if bank["executor"] != CHAMPION or len(bank["worlds"]) != 32:
         raise ValueError("Wrong confirmation panel")
@@ -61,7 +61,7 @@ def natural(root):
         if not 1 <= len(attempts) <= 1000:
             raise ValueError("Missing or overlapping attempts")
         for j, entry in enumerate(attempts):
-            t = candidate(i, j)
+            t = candidate(i, j, first)
             if entry["case"] != asdict(t):
                 raise ValueError("Case mismatch")
             env = restore_world(t, entry["history"])

@@ -127,3 +127,25 @@ def test_original_and_crossing_checkpoints_cannot_be_interchanged():
     validate(record, [([100, 7], board)], "gap64", 1, original=True)
     with pytest.raises(ValueError):
         validate(record, [([100, 7], board)], "gap64", 1)
+
+
+def test_retest_tracks_original_mistakes_and_checkpoint_ids():
+    from research.alignment.retest import history
+
+    seeds, samples, lock, errors, common = history("gap64")
+    assert len(seeds) == 16 and len(lock) == 30
+    assert common == {(s, 1) for s in (140900, 150800, 160600, 160800, 170600)}
+    assert all(common <= errors[name] for name in lock)
+    assert all(im.size == (352, 288) for pair in samples.values() for im, _ in pair)
+
+
+def test_single_order_requires_the_correct_letter_mapping_and_separate_seeds():
+    from research.alignment.order import FIRST, compare
+
+    margins = [[1, -1], [0, -2], [-1, 0], [-1, -3]] * 32
+    result = compare(margins)
+    assert result["counts"]["left_first"] == [32]*4
+    assert result["counts"]["right_first"] == [32, 32, 32, 0]
+    assert result["improves"] and result["errors_disagree"] == 32
+    assert result["errors_agree"] == 0 and result["losses"] == []
+    assert candidate(31, 999).seed < candidate(0, 0, FIRST).seed

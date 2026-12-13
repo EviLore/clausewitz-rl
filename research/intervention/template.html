@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One word exposed seven mistakes · Clausewitz-RL</title>
+<style>
+:root{--ink:#162838;--paper:#fbfaf5;--sand:#efebdf;--muted:#525f67;--rule:#c6c5ba;--red:#a33040;--blue:#005c83;--gold:#f2cc8a;--mono:ui-monospace,Menlo,Consolas,monospace;--serif:Georgia,serif}
+*{box-sizing:border-box}body{margin:0;font:17px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums}
+.wrap{max-width:1110px;margin:auto;padding-inline:40px}
+header,footer,.banner{color:var(--paper);background:var(--ink)}
+nav,.line{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+nav{padding:21px 0;border-bottom:1px solid #ffffff42;font:600 13px var(--mono);letter-spacing:1.2px}
+a{color:inherit;text-underline-offset:4px}nav a,footer a{color:var(--gold)}
+.eyebrow,.tag{font:bold 12px/1.6 var(--mono);letter-spacing:1.55px;text-transform:uppercase}
+.eyebrow{color:var(--gold)}.tag{color:var(--red)}
+.hero,.two{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7%}
+.hero{padding:60px 0 62px}.hero p{color:#d9e2e8;max-width:485px;font-size:18px}
+h1,h2,h3,p{margin:0}h1,h2{font:normal clamp(42px,5.7vw,76px)/1.02 var(--serif);letter-spacing:-.04em;margin:16px 0 20px}
+h2{font-size:clamp(32px,3.8vw,49px);max-width:850px;margin:10px 0 18px}
+p+p{margin-top:13px}strong{font-weight:660}
+.big{font:normal clamp(46px,5vw,67px)/1.1 var(--serif);letter-spacing:-.04em}
+.heroBar{height:12px;background:#ffffff12;margin:10px 0 8px}.heroBar i{display:block;background:var(--gold);height:100%}
+.stat+.stat{margin-top:26px}.stat .line{align-items:baseline}.stat .caption{color:#c1ced7}
+.stat:last-child .big{color:#89dbce}.stat:first-child .big{color:var(--gold)}
+.stat:last-child i{background:#89dbce}
+.caption{color:var(--muted);font-size:14px;line-height:1.5}
+section{padding:48px 0;border-bottom:1px solid var(--rule)}
+.lead{max-width:790px;font-size:18px}.note{max-width:840px;font-size:15px;color:var(--muted);margin-top:20px}
+.figure{margin-top:26px;padding:25px 30px;background:#f1efe6;border:1px solid #dfdccf;border-radius:6px}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+input[type=range]{accent-color:var(--blue);width:230px;cursor:pointer}
+label{font-weight:600}button,select{font:inherit;font-size:14px;line-height:1.3;font-weight:600;padding:10px 14px;border:1px solid #939b9a;color:var(--ink);background:var(--paper);border-radius:4px;cursor:pointer;min-height:42px}
+button:hover,button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+:focus-visible{outline:3px solid #df8211;outline-offset:3px}
+.chart{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(205px,1fr);gap:32px;align-items:center;margin:15px 0}
+svg{width:100%;display:block;overflow:visible}.score{font:normal 39px/1.2 var(--serif);letter-spacing:-1px}
+.red{color:var(--red)}.blue{color:var(--blue)}.scoreBox{padding:13px 0}.scoreBox+.scoreBox{border-top:1px solid var(--rule)}
+.board{display:grid;grid-template-columns:minmax(220px,315px) 1fr;align-items:center;gap:6%;margin-top:26px}
+img{display:block;width:100%;image-rendering:pixelated;border:1px solid #63737d}
+#meta{font:13px/1.45 var(--mono);margin-bottom:13px;color:var(--muted)}
+#options{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.nav{display:flex;gap:6px;align-items:center;margin-top:11px;flex-wrap:wrap}
+#answer{margin:14px 0 10px;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px;text-align:right}
+td,th{border-bottom:1px solid var(--rule);padding:10px 4px}
+th{color:var(--muted);font-size:13px;font-weight:600}td:first-child,th:first-child{text-align:left}
+tr.pick{background:#e1edf3;font-weight:650}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-top:28px;background:var(--rule);border:1px solid var(--rule)}
+.three div{padding:19px 22px;background:var(--paper);font-size:15px}.three b{display:block;font:normal 36px var(--serif);color:var(--blue)}
+#ringBtn,#flankBtn{margin-top:12px;width:100%}
+.filters{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;margin-top:20px}
+.filters label{font-size:14px}.filters select{margin-left:5px}
+.bad{color:var(--red);font-weight:700}.good{color:var(--blue);font-weight:650}
+#question{font:normal 26px/1.2 var(--serif);margin:5px 0 12px}
+footer{padding:32px 0;font-size:15px}footer .caption{color:#c6d0d7}
+details{margin-top:18px}summary{cursor:pointer;color:var(--blue);font-weight:650}
+.snapshot{background:#233c4f;border:1px solid #526572;padding:19px;border-radius:6px}
+.snapshot .caption{color:#d6e3e9;margin-top:12px;font-size:13px}
+.snapshot img{width:100%;border:0}
+.example{display:grid;grid-template-columns:minmax(130px,1fr) minmax(160px,1.1fr);align-items:center;gap:20px}
+.example b{font:normal 31px/1.18 var(--serif);display:block;margin:5px 0}
+.example span{font:13px var(--mono)}
+.example div div+div{margin-top:20px;border-top:1px solid #728591;padding-top:15px}
+.banner{padding:26px 28px;margin:25px 0;border-radius:6px}
+.banner .big{font-size:46px}
+@media(max-width:1000px){.example{gap:12px}.example b{font-size:24px}.example span{font-size:11px}.hero{gap:4%}}
+@media(max-width:800px){.wrap{padding-inline:24px}.hero,.two,.board,.chart{grid-template-columns:1fr;gap:22px}.hero{padding:36px 0}.hero .big{font-size:43px}.hero p,.lead{font-size:16px}h1{font-size:54px}.figure{padding:16px}.chart>div{display:grid;grid-template-columns:1fr 1fr;gap:14px}.scoreBox+.scoreBox{border:0}.score{font-size:31px}.scoreBox{padding:0}.board>div:first-child{max-width:315px;margin:auto;width:100%}.three div{padding:12px 8px;font-size:13px}.three b{font-size:27px}section{padding:35px 0}.caption{font-size:13px}nav{font-size:11px}input[type=range]{width:100%}}
+@media(max-width:420px){.example{grid-template-columns:1fr 1.05fr}.snapshot{padding:12px}.example b{font-size:22px}.example{font-size:14px}.banner{padding:16px}.banner .big{font-size:34px}.wrap{padding-inline:17px}.figure{padding:12px}.three b{font-size:24px}.scoreBox{font-size:14px}td,th{font-size:13px}button,select{padding:9px}.chart{gap:10px}.score{font-size:27px}}
+@media print{.hero,.board,.chart{break-inside:avoid}body{print-color-adjust:exact}section{padding:22px 0}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+<nav><span>CLAUSEWITZ / RL</span><a href="#questions">Try the prompt ↓</a><a href="#scores">Game scores ↓</a><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/intervention/results.md">Methods &amp; data ↗</a></nav>
+<div class="hero">
+<div><div class="eyebrow">Experiment log &nbsp; / &nbsp; 12 December 2026</div>
+<h1>One word exposed seven mistakes.</h1>
+<p>We taught Qwen3.5-4B to find a gold ring. Then we tested a skill it had mastered. On seven boards, changing “left” to “right” made the model miss a crossing it could see just fine a moment earlier.</p></div>
+<div class="snapshot"><div class="example">
+<img id="heroMap" alt="An open yellow crossing through the center of a black barrier">
+<div><div><span>Center or <strong>left</strong>?</span><b style="color:#89dbce">Center ✓</b><span id="leftProb"></span></div>
+<div><span>Center or <strong>right</strong>?</span><b style="color:#ffb1a9">Right ✕</b><span id="rightProb"></span></div></div>
+</div><p class="caption">One of 64 matched prompt pairs after 16 updates. Percentages show the probability assigned to the correct answer, center. Only the question changes.</p></div>
+</div>
+</div>
+</header>
+<main class="wrap">
+<section id="vision">
+<div class="tag">01 &nbsp; / &nbsp; Continual visual learning</div>
+<h2>Move one ring. Keep the board.</h2>
+<p class="lead">We updated only Qwen’s visual projector, the part that passes image information to the language model. The new task asks which half contains the gold ring. Use the button to move the ring without moving a single piece. The previous task asks which sector has an open crossing. Can it learn the new skill and keep the old one?</p>
+<div class="board">
+<div><img id="marker" alt="Example with a ring around a blue disc on the left"><button id="ringBtn">Move ring to the right →</button></div>
+<div><strong>Correct answers out of 64</strong>
+<table><thead><tr><th>Training</th><th>New ring</th><th>Old route</th></tr></thead><tbody id="skills"></tbody></table>
+<p class="note">Replay replaces every fourth update with a previous crossing pair. The shorter run sees the same twelve new pairs with no replay. One training order, 32 held-out pairs per task.</p>
+</div></div>
+<p id="skillNote" style="margin-top:24px"></p>
+</section>
+<section id="questions">
+<div class="tag">02 &nbsp; / &nbsp; A fresh test of forgetting</div>
+<h2>Same pixels. Different question.</h2>
+<p class="lead">After 16 new examples, all seven lost crossing answers involved starting at the bottom and choosing between the center and the right. Was that a fluke? We tested the same checkpoints on 16 new worlds. Each has two layouts, two starting sides and two questions.</p>
+<div class="filters">
+<label>World <select id="world"></select></label>
+<label>Layout <select id="layout"><option>Center opening</option><option>Split openings</option></select></label>
+<label>Start <select id="origin"><option>Bottom</option><option>Top</option></select></label>
+</div>
+<div class="board">
+<div><img id="crossing" alt="Yellow openings in a black barrier"><button id="flankBtn"></button></div>
+<div aria-live="polite">
+<p class="caption">Which sector has an open passage?</p>
+<p id="question"></p>
+<p id="correct" class="caption"></p>
+<table><thead><tr><th>Training</th><th>Answer</th><th>Correct<br>option %</th><th>Out<br>of 32</th></tr></thead><tbody id="predictions"></tbody></table>
+<p class="caption" style="margin-top:12px">The percentage is the probability the model gave the correct option on this image, combining both answer orders. The last column counts correct answers across all worlds and layouts for this start and question.</p>
+</div></div>
+<p class="note">A center opening leaves both flanks blocked. A split layout opens both flanks. Switching “left” to “right” keeps the image and correct option index fixed. The opening example shows the first bottom/right error in seed order after 16 new pairs.</p>
+<p style="margin-top:20px"><strong>Six of seven mistakes recurred in the predicted group.</strong> Accuracy fell 18.75 points on bottom/right questions and 1.04 elsewhere. The difference was 17.71 points (95% interval 6.25 to 30.21). Every error occurred on a center opening with the right flank offered. Replay kept all 128 answers correct.</p>
+<details><summary>Why did the progress checks miss the errors?</summary>
+<p class="note">Every fourth pair in the original file had the same prompt type, bottom/left. We scored 16/16 at every check. On the new worlds, we compared three ways to monitor 16 of 128 answers. Each selects one pair per campaign and map generator. The weakest-pair rule needs a full baseline evaluation and deliberately targets difficult examples.</p>
+<table><thead><tr><th>Pairs to check</th><th>Lost answers detected after 16 new pairs</th></tr></thead><tbody id="monitors"></tbody></table>
+<p class="note" id="uniform"></p>
+</details>
+</section>
+<section id="scores">
+<div class="tag">03 &nbsp; / &nbsp; From perception to play</div>
+<h2>Did the mistakes cost games?</h2>
+<p class="lead">We sent each answer through the same rule learned in our previous study. Champion is a frozen game-playing policy that acts on Qwen’s answer. A center answer triggers the default order. A flank answer sends Champion to the named flank. We held the player and opponent fixed and played 6,144 more games on the fresh crossing panel.</p>
+<div class="figure">
+<table><thead><tr><th>Training</th><th>Crossings<br>out of 128</th><th>Rings<br>out of 48</th><th>Game<br>score</th></tr></thead><tbody id="transfer"></tbody></table>
+<p id="effect" class="note"></p>
+</div>
+<p class="note">Crossing answers determine the orders. Ring localization is a separate check on 24 additional midgame boards. All intervals here resample whole world families within campaigns. The four checkpoints come from one training sequence.</p>
+<p style="margin-top:20px"><strong>Replay preserved a skill.</strong> The evidence for stronger play is much weaker. The estimated gain was less than half a point and its interval includes zero. Always using the default order scored 65.45%, slightly above every learned rule.</p>
+</section>
+<section>
+<div class="tag">04 &nbsp; / &nbsp; Try the decision</div>
+<h2>Would you change the order?</h2>
+<p class="lead">In a separate test on 64 midgame boards, we gave the player a different decision. At turn four, Champion can play unguided, keep its current order, or switch to the default. Both orders favor the center but bias the player’s moves differently. Pick one to reveal two independent sets of eight scores for all three options. We picked the opening example to illustrate a reversal. All 64 are available.</p>
+<div class="board"><div><img id="map" alt="Midgame board with friendly blue and visible opposing red discs. The active piece is ringed in yellow."><div class="nav"><button id="prev" aria-label="Previous board">←</button><select id="cases" aria-label="Test board"></select><button id="next" aria-label="Next board">→</button></div></div>
+<div>
+<div id="meta"></div>
+<p class="caption">You are blue. Red discs are visible rivals. The yellow ring marks your active piece. Dark cells are blocked and slate cells are hidden.</p>
+<div id="options"></div>
+<div id="answer" aria-live="polite"></div>
+<table><thead><tr><th>Choice</th><th>First eight</th><th>Next eight</th></tr></thead><tbody id="gameRows"></tbody></table>
+</div>
+</div>
+<p class="note">These are saved simulator outcomes. One win is worth one point, a draw half a point. Each option uses the same initial random streams for that draw. A difference on one board can disappear when the game is repeated.</p>
+</section>
+<section>
+<div class="tag">05 &nbsp; / &nbsp; The learned player</div>
+<h2>How often did the decision matter?</h2>
+<p class="lead">We compared all three branches across 1,024 sets of three matched games. These percentages count how often at least two branches differed.</p>
+<div class="three"><div><b>9.9%</b>Next move</div><div><b>60.0%</b>Any move this turn</div><div><b>21.1%</b>Final score</div></div>
+<p style="margin-top:24px">We trained a small policy on Qwen3.5’s board representation using scores from 128 other boards. It learned four campaigns in sequence and revisited earlier examples. Across five seeds it chose “switch” on every test board, matching the fixed policy at <strong>41.16%</strong>. Swapping maps within the same campaign, site and seat changed zero decisions.</p>
+<p>That result matters for continual learning. A policy can look stable across campaigns because it always does the same thing. How much evidence did those game scores actually provide?</p>
+</section>
+<section>
+<div class="tag">06 &nbsp; / &nbsp; The measurement</div>
+<h2>Where did five points go?</h2>
+<p class="lead">What if we could try each choice before deciding? We picked the best action separately for each board using eight simulated games per option. Against the fixed rule, that looked like a five-point advantage. We replayed the selected actions with fresh randomness.</p>
+<div class="banner" aria-label="Gain in percentage points over the best fixed choice from training">
+<div class="stat"><div class="line"><strong>Same games</strong><b class="big">+5.18</b></div><div class="heroBar"><i style="width:86.3%"></i></div><div class="caption">95% interval &nbsp; +3.42 to +7.13 points</div></div>
+<div class="stat"><div class="line"><strong>Fresh games</strong><b class="big">+0.44</b></div><div class="heroBar"><i style="width:7.33%"></i></div><div class="caption">95% interval &nbsp; −1.46 to +2.44 points</div></div>
+</div>
+<p class="lead">An action can win a small sample by luck. If we use those games again to grade our choice, we count some of that luck as skill. Vary how many of 16 games per action go into the decision. Use the rest to test that choice. The chart averages every way to make the split.</p>
+<div class="figure">
+<div class="controls"><label for="budget">Choose on <span id="k">8</span> games · test on <span id="remaining">8</span></label><input id="budget" type="range" min="1" max="8" value="8" aria-label="Number of games per choice used for selection"></div>
+<div class="chart"><svg id="curve" role="img" viewBox="0 0 520 248" aria-label="The advantage on selection draws falls as the sample increases. Independent gains remain near zero."></svg>
+<div aria-live="polite"><div class="scoreBox"><b class="red">● &nbsp;Same games</b><div class="score red" id="same"></div><p id="sci" class="caption"></p></div>
+<div class="scoreBox"><b class="blue">◆ &nbsp;Fresh games</b><div class="score blue" id="fresh"></div><p id="fci" class="caption"></p></div></div></div>
+<div class="caption" id="splits"></div>
+</div>
+<p class="note">Gain in percentage points over the training-selected fixed choice. The bars use one eight-versus-eight split in both directions with a fixed tie rule. This exploratory curve averages every possible split at each budget and shares credit across ties. All intervals resample the original board groups.</p>
+</section>
+<section><div class="tag">07 &nbsp; / &nbsp; Limits</div>
+<h2>What this experiment can tell us</h2>
+<p class="lead">The midgame results apply only to boards that reach turn four. Forty earlier endings were replaced in the test sample, 31 on the shortest site. All games share the same opponent. We need new boards and opponents before claiming a stronger general player.</p>
+<details><summary>How were the scores checked?</summary>
+<p class="note">The simulator logged 192 game prefixes and 6,144 continuations. Each test case was grouped with another board from the same site, campaign and seat for the image swap. We resampled those groups within campaigns 20,000 times for 95% percentile intervals. The selector in the sixth section can see simulated outcomes. The learned player receives only the board and public context at test time. The two accuracy tasks test perception separately from game score.</p>
+</details></section>
+</main>
+<footer><div class="wrap line"><span>Clausewitz-RL · Visual decision study</span><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/intervention/results.md">Read the technical report ↗</a></div></footer>
+<script>
+const data=__RESULTS__;
+const el=id=>document.getElementById(id), pp=x=>(x>=0?'+':'−')+Math.abs(100*x).toFixed(2);
+const names=['Defer','Keep','Switch'];
+function drawCurve(){
+  const k=Number(el('budget').value), d=data.curve[k-1], x=i=>44+i*64, y=v=>194-v*1510;
+  el('k').textContent=k; el('remaining').textContent=16-k;
+  el('splits').textContent=d.subsets.toLocaleString('en-US')+' possible selections per board, averaged before computing uncertainty.';
+  for(const [a,b,metric] of [['same','sci','apparent'],['fresh','fci','fresh']]){
+    const [v,lo,hi]=d[metric];el(a).textContent=pp(v)+' pp';el(b).textContent='95% interval '+pp(lo)+' to '+pp(hi);
+  }
+  let html='';
+  for(const t of [0,.05,.10])html+='<line stroke="'+(t?'#c4c7c3':'#66737c')+'" x1="44" x2="496" y1="'+y(t)+'" y2="'+y(t)+'"/><text fill="#465660" x="1" y="'+(y(t)+5)+'" font-size="15">'+(t?'+':'')+Math.round(t*100)+'</text>';
+  html+='<path stroke="#7b858a" stroke-dasharray="4,4" d="M'+x(k-1)+' 18V212"/>';
+  for(const [metric,color] of [['apparent','#a33040'],['fresh','#005c83']]){
+    const coords=data.curve.map((d,i)=>[x(i),y(d[metric][0])]);
+    html+='<polyline fill="none" stroke="'+color+'" stroke-width="3.5" points="'+coords.map(c=>c.join(',')).join(' ')+'"/>';
+    coords.forEach(([cx,cy],i)=>{
+      const size=i==k-1?8:4;
+      html+='<g transform="translate('+cx+' '+cy+')" fill="'+color+'" stroke="#f1efe6" stroke-width="1.5">'+(metric==='fresh'?'<rect transform="rotate(45)" x="-'+size+'" y="-'+size+'" width="'+size*2+'" height="'+size*2+'"/>':'<circle r="'+size+'"/>')+'</g>';
+      if(metric==='fresh')html+='<text x="'+cx+'" y="237" text-anchor="middle" font-size="17" fill="#344959">'+(i+1)+'</text>';
+    });
+  }
+  el('curve').innerHTML=html;
+}
+el('budget').oninput=drawCurve;drawCurve();
+let index=data.boards.findIndex(b=>b.id===121001);
+const pretty=s=>s.split('_').map(x=>x[0].toUpperCase()+x.slice(1)).join(' ');
+data.boards.forEach((b,i)=>el('cases').add(new Option('Board '+b.id,i)));
+names.forEach((s,i)=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>show(i);el('options').appendChild(b)});
+function show(choice){
+  const b=data.boards[index], reveal=choice!==undefined;
+  el('map').src=b.img;el('cases').value=index;
+  el('meta').textContent=pretty(b.campaign)+' / '+pretty(b.site)+' / Start at '+(b.side?'top':'bottom');
+  Array.from(el('options').children).forEach((a,i)=>a.setAttribute('aria-pressed',String(choice===i)));
+  el('gameRows').innerHTML=names.map((s,i)=>'<tr class="'+(choice===i?'pick':'')+'"><td>'+s+'</td>'+b.scores.map(a=>'<td>'+(reveal?(a[i]*8)+' / 8':'—')+'</td>').join('')+'</tr>').join('');
+  el('answer').textContent=reveal?'Your choice scored '+8*b.scores[0][choice]+' and '+8*b.scores[1][choice]+' points out of eight.':'Choose an option to see the recorded scores.';
+}
+el('cases').onchange=e=>{index=Number(e.target.value);show()};
+el('prev').onclick=()=>{index=(index+63)%64;show()};el('next').onclick=()=>{index=(index+1)%64;show()};show();
+let side=0;
+function move(){
+  el('marker').src=data.ring[side];el('marker').alt='Board '+data.pair+' with ring on the '+(side?'right':'left');
+  el('ringBtn').textContent=side?'← Move ring to the left':'Move ring to the right →';
+}
+el('ringBtn').onclick=()=>{side=1-side;move()};move();
+const labels={initial:'Before training',sequential:'16 new pairs',replay:'12 new + 4 replay',exposure:'12 new pairs'};
+el('skills').innerHTML=Object.keys(labels).map(k=>'<tr class="'+(k==='replay'?'pick':'')+'"><td>'+labels[k]+'</td><td>'+data.summary[k].ring+'</td><td>'+data.summary[k].route+'</td></tr>').join('');
+el('skillNote').textContent='Both runs without replay lost seven crossing answers. Rehearsing four old examples preserved all 64 and improved ring localization by five answers. The shorter run did best on rings, a hint of a trade-off worth retesting.';
+const crossing=data.crossings;
+el('heroMap').src=crossing.images[0][0];
+for(const [i,id] of ['leftProb','rightProb'].entries()){
+  el(id).textContent=(100*crossing.confidence.sequential[0][i][0]).toFixed(1)+'% on center';
+}
+let flank=1;
+crossing.choices.initial.forEach((_,i)=>el('world').add(new Option(131000+i,i)));
+function renderCrossing(){
+  const id=el('world').selectedIndex, m=el('layout').selectedIndex, s=el('origin').selectedIndex;
+  const group=2*s+flank, options=['Center',flank?'Right':'Left'];
+  el('crossing').src=crossing.images[2*id+s][m];
+  el('crossing').alt='A black barrier with yellow openings '+(m?'on both flanks':'at the center');
+  el('flankBtn').textContent='Ask about the '+(flank?'left':'right')+' instead';
+  el('question').textContent='Center or '+options[1].toLowerCase()+' third?';
+  el('correct').textContent='Correct answer · '+options[m];
+  el('predictions').innerHTML=Object.keys(labels).map(k=>{
+    const a=crossing.choices[k][id][group][m];
+    const confidence=(100*crossing.confidence[k][id][group][m]).toFixed(1);
+    return '<tr><td>'+labels[k]+'</td><td class="'+(a===m?'good':'bad')+'">'+options[a]+(a===m?' ✓':' ✕')+'</td><td>'+confidence+'%</td><td>'+crossing.counts[k][group]+'</td></tr>';
+  }).join('');
+}
+const firstMiss=crossing.choices.sequential.flatMap(g=>g[1]).findIndex((a,i)=>a!==i%2);
+if(firstMiss>=0){el('world').selectedIndex=Math.floor(firstMiss/2);el('layout').selectedIndex=firstMiss%2}
+for(const id of ['world','layout','origin'])el(id).onchange=renderCrossing;
+el('flankBtn').onclick=()=>{flank=1-flank;renderCrossing()};renderCrossing();
+const audit=data.monitor;
+const monitors={first:'First pair per group',balanced:'Rotate through all four prompts',weakest:'Weakest original margin'};
+el('monitors').innerHTML=Object.entries(monitors).map(([k,name])=>'<tr><td>'+name+'</td><td>'+audit.detected[k]+' / '+audit.lost+'</td></tr>').join('');
+el('uniform').textContent='Choosing uniformly at random within each group would detect '+audit.uniform_expected.toFixed(2)+' lost answers on average. These monitors help flag errors. Use the full panel to measure their frequency.';
+el('transfer').innerHTML=Object.keys(labels).map(k=>'<tr class="'+(k==='replay'?'pick':'')+'"><td>'+labels[k]+'</td><td>'+crossing.counts[k].reduce((a,b)=>a+b,0)+'</td><td>'+data.rings[k]+'</td><td>'+(100*data.transfer[k].overall[0]).toFixed(2)+'%</td></tr>').join('');
+const [gain,low,high]=data.transfer.replay_vs_sequential.overall;
+el('effect').textContent='Replay versus 16 new pairs · '+pp(gain)+' percentage points in game score (95% interval '+pp(low)+' to '+pp(high)+').';
+</script>
+</body>
+</html>

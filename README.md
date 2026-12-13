@@ -49,6 +49,12 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 
 ## Current evaluation protocol
 
+**[One word exposed seven mistakes](https://www.tylermalka.com/clausewitz-rl/intervention.html)** · [Technical report](research/intervention/results.md) · [Protocol](research/intervention/protocol.md) · [Data for offline verification](research/data/intervention.zip)
+
+After Qwen3.5-4B learned to locate a ring, it missed seven of 128 fresh crossing questions. Each time, changing “right” to “left” restored the correct answer on identical pixels. Rehearsing four old examples preserved all 128 answers. The game-score gain over training on 16 new examples was +0.38 percentage points (95% interval −0.01 to +0.79) in one training sequence.
+
+[![Crossing accuracy for four checkpoints on the same images and prompts](research/data/forgetting.png)](https://www.tylermalka.com/clausewitz-rl/intervention.html#questions)
+
 **[Learning decisions from game outcomes](research/decisions/results.md)** · [Protocol](research/decisions/protocol.md) · [Game and decision logs](research/data/decision-logs.zip)
 
 On 64 fresh test boards the frozen visual projector identified every opening. Choosing among four actions using a table learned from game outcomes scored 61.96% against TacticalBot. The best fixed choice selected on training data scored 62.30%. The paired difference was −0.34 percentage points (95% interval −3.56 to +2.69).

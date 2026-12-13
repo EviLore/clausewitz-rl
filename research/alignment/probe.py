@@ -69,10 +69,10 @@ def run_case(policy, sample):
                 choice=decision(raw), size=[w, h])
 
 
-def predict(policy, cases, folder, variant):
+def predict(policy, cases, folder, variant, *, original=False):
     policy.model.eval()
     path = folder / f"{variant}.json"
-    meta = dict(model=VLM.name, projector=None if variant == "base" else PROJECTOR,
+    meta = dict(model=VLM.name, projector=None if original or variant == "base" else PROJECTOR,
                 variant=variant, versions=runtime_versions())
     records = []
     if path.exists():

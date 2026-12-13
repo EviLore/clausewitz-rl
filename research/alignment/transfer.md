@@ -1,0 +1,3 @@
+# Additional projector check
+
+The unadapted base model scored 11/16 on column seven of the development set. The crossing-trained visual projector scored 4/16. Before inference on the 32 new worlds, add a paired secondary comparison to isolate the effect of the six trained merger tensors. Hold the revision, question, option orders and scene fixed. Evaluate the original weights on the unchanged image and with the same locked gutter. Compare crossing-trained minus original on column seven for each rendering and measure gutter minus plain for each model. Report the other columns alongside them. No width or model selection uses these results. This follow-up shares the confirmation panel. It cannot establish a general effect across runs of crossing training.

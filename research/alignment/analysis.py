@@ -21,10 +21,10 @@ from research.selective.learn import model
 GUTTERS = {"gap": (32, "pad_x"), "gap64": (64, "wide"), "gap96": (96, "border96")}
 
 
-def validate(record, cases, variant, columns):
+def validate(record, cases, variant, columns, *, original=False):
     meta, rows = record["config"], record["rows"]
     if (meta["model"] != VLM.name or meta["variant"] != variant
-            or meta["projector"] != (None if variant == "base" else PROJECTOR)):
+            or meta["projector"] != (None if original or variant == "base" else PROJECTOR)):
         raise ValueError("Unrecognized checkpoint or rendering")
     right, labels = [], []
     for (key, board), row in zip(cases, rows, strict=True):
@@ -50,7 +50,7 @@ def load(root, part, cases, variants):
     result = {}
     for v in variants:
         record = read(root / part / (v + ".json"))
-        result[v] = validate(record, cases, v, cols)
+        result[v] = validate(record, cases, v, cols, original=part == "original")
         if part == "dev" and v == "plain":
             with zipfile.ZipFile(DEV) as z:
                 earlier = json.loads(z.read("selective/boundary/plain.json"))

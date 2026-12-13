@@ -80,3 +80,50 @@ def test_mirror_reverses_the_label_and_rejects_changed_tokens():
         bad["rows"][0][field] = wrong
         with pytest.raises(ValueError):
             validate(bad, case, "mirror", 1)
+
+
+def test_locate_ring_uses_both_orders_and_preserves_training_state():
+    from clausewitz.llm.spatial import locate_ring
+
+    class Net:
+        training = True
+
+        def eval(self):
+            self.training = False
+
+        def train(self, state):
+            self.training = state
+
+    class Fake:
+        model = Net()
+
+        def __init__(self):
+            self.queries = []
+
+        def inputs(self, text, path):
+            with Image.open(path) as image:
+                self.queries.append((text, image.copy()))
+            return len(self.queries)
+
+        def margin(self, net, batch):
+            assert not net.training
+            return np.array([1., 3.][batch-1])
+
+    policy = Fake()
+    board = sample()
+    assert locate_ring(policy, board) == "right" and policy.model.training
+    expected, questions = item(board, "gap64")
+    assert [q for q, _ in policy.queries] == questions
+    assert all(np.array_equal(x, expected) for _, x in policy.queries)
+    with pytest.raises(ValueError):
+        locate_ring(policy, board.crop((0, 0, 287, 288)))
+
+
+def test_original_and_crossing_checkpoints_cannot_be_interchanged():
+    board = sample()
+    row = dict(key=[100, 7], grid=[1, 18, 22], size=[352, 288], tokens=99,
+               margins=[2., -2.], choice=0, inputs=signature(item(board, "gap64")))
+    record = dict(config=dict(model=VLM.name, projector=None, variant="gap64"), rows=[row])
+    validate(record, [([100, 7], board)], "gap64", 1, original=True)
+    with pytest.raises(ValueError):
+        validate(record, [([100, 7], board)], "gap64", 1)

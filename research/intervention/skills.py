@@ -15,6 +15,7 @@ from clausewitz.llm.route_learning import restore, save, update
 from clausewitz.llm.route_report import read
 from clausewitz.llm.route_study import write
 from clausewitz.llm.routes import route_image, route_prompt
+from clausewitz.llm.spatial import ring_prompt
 from research.decisions.games import cases as previous
 from research.decisions.perception import PROJECTOR, WEIGHTS
 from research.intervention.games import OUT
@@ -38,12 +39,6 @@ def ring_pair(env):
     if changed != {u.pos for u in chosen}:
         raise ValueError("Uncontrolled marker change")
     return images
-
-
-def ring_prompt(reverse):
-    a, b = ("right", "left") if reverse else ("left", "right")
-    return (f"Which half of the board contains the yellow ring around a blue disc?\n"
-            f"A. {a} half\nB. {b} half\nReply A or B.")
 
 
 def ring_cases(root, split, rng):

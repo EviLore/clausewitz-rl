@@ -49,6 +49,12 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 
 ## Current evaluation protocol
 
+**[Does replay preserve mid-game decisions?](https://www.tylermalka.com/clausewitz-rl/midgame.html)** · [Technical report](research/midgame/results.md) · [Protocol](research/midgame/protocol.md) · [Data and decision checkpoints](research/data/midgame.zip)
+
+A Qwen-based player with a 48-map memory and a penalty for changing old predictions flipped 37.42% of its earlier choices, down from 48.59% without replay. The estimated gain in retained game score was 0.32 points (95% interval −0.41 to +1.05). Explore all 24 campaign orders and inspect the turn-three decisions on 640 new maps.
+
+[![Replay, decision changes and score retention in four campaigns](research/data/midgame.png)](https://www.tylermalka.com/clausewitz-rl/midgame.html)
+
 **[Can a vision policy beat Champion?](https://www.tylermalka.com/clausewitz-rl/selector.html)** · [Technical report](research/selector/results.md) · [Protocol](research/selector/protocol.md) · [Replication](research/selector/replication.md) · [Data for offline verification](research/data/selector.zip)
 
 We trained a policy on Qwen3.5-4B visual features and final game rewards across four campaigns. An image-only selector scored 53.09% against Champion, then 49.77% on 960 fresh maps. Fixed center guidance scored 52.34% on those same maps. Inspect all 3,200 held-out openings, compare the five outcomes and trace what each learner retained as the campaigns changed.

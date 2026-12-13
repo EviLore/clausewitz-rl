@@ -61,12 +61,19 @@ def measure(picks, q, legal, order):
     pooled = returns.mean(axis=0)
     matrix = pooled.reshape(4, 4, -1).mean(axis=2)
     changed = []
+    better = worse = tied = 0
     for j, c in enumerate(order[:-1]):
         idx = (np.arange(len(q))//(len(q)//4) == c) & legal
-        changed.append(float((picks[:, j, idx] != picks[:, -1, idx]).mean()))
+        switched = picks[:, j, idx] != picks[:, -1, idx]
+        delta = (returns[:, -1, idx]-returns[:, j, idx])[switched]
+        better += int((delta > 0).sum())
+        worse += int((delta < 0).sum())
+        tied += int((delta == 0).sum())
+        changed.append(float(switched.mean()))
     acquired = [matrix[j, c] for j, c in enumerate(order)]
     metrics = dict(scores=matrix.tolist(), acquired=float(np.mean(acquired[:3])),
                    drift=float(np.mean(changed)), switches=float(picks[:, -1, legal].mean()),
+                   changes=dict(better=better, worse=worse, tied=tied),
                    seeds=returns[:, -1].mean(axis=1).tolist())
     return metrics, per_map(pooled[-1]), retention(pooled, order)
 

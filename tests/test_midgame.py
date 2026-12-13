@@ -139,6 +139,7 @@ def test_retention_includes_early_games_and_averages_policies():
     legal = np.arange(16) != 0
     metrics, final, change = measure(picks, q, legal, ORDERS["forward"])
     assert metrics["drift"] == pytest.approx(.4/3)
+    assert metrics["changes"] == dict(better=6, worse=0, tied=0)
     assert final.mean() == pytest.approx((1+3*.4)/16)
     assert change.mean() == pytest.approx(.4/4)
     r = reliability(np.repeat(q[:, None], 4, axis=1), legal)
@@ -175,3 +176,19 @@ def test_only_memory_distinguishes_replay_runs_after_first_campaign():
         for k in models[0][0]:
             np.testing.assert_array_equal(models[0][0][k], other[0][k])
         assert any(not np.array_equal(models[0][-1][k], other[-1][k]) for k in other[-1])
+
+
+def test_order_sweep_covers_each_curriculum_once():
+    from itertools import permutations
+    from clausewitz.llm.route_report import read
+    from research.midgame.orders import DEST, METHODS as COMPARED, validate as validate_orders
+
+    rows = read(DEST)
+    assert [tuple(r["order"]) for r in rows] == list(permutations(range(4)))
+    for row in rows:
+        assert set(row["methods"]) == set(COMPARED)
+        for r in row["methods"].values():
+            assert 0 <= r["score"] <= 1 and 0 <= r["drift"] <= 1
+            assert 0 <= r["retention"]+r["acquisition"] <= 1
+    with pytest.raises(ValueError, match="curriculum"):
+        validate_orders(rows[:-1]+[rows[0]], {})

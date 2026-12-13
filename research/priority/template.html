@@ -1,0 +1,151 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which games should a player remember? · Clausewitz RL</title>
+<style>
+:root{--ink:#142c3c;--teal:#006559;--red:#a62940;--gold:#ffda92;--rule:#c8d0cb;--slate:#405e6e;--paper:#faf9f3;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;font:17px/1.55 -apple-system,system-ui,sans-serif;background:var(--paper);color:var(--ink);font-variant-numeric:tabular-nums}
+.wrap,main{max-width:1110px;margin:auto;padding-inline:35px}header,footer,.call{background:var(--ink);color:white}
+nav,footer .wrap,.controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+nav,footer{padding-block:21px;font:600 13px/1.5 var(--mono)}nav{border-bottom:1px solid #ffffff55}a{color:var(--gold);text-underline-offset:4px}
+h1,h2,p,figure{margin:0}h1,h2{letter-spacing:-.04em;font:normal clamp(46px,5vw,67px)/1.03 Georgia,serif;margin:14px 0 22px;letter-spacing:-.04em}
+h2{font-size:clamp(32px,4vw,46px)}p{max-width:875px}p+p{margin-top:14px}
+.hero,.split{display:grid;align-items:center;grid-template-columns:1.45fr 1fr;gap:6%;padding-block:46px}
+.tag{color:var(--red);font:700 12px/1.45 var(--mono);text-transform:uppercase;letter-spacing:1.3px}header .tag{color:var(--gold)}
+.hero p{color:#dfe9e9}.big{font:normal clamp(65px,7vw,84px)/1.3 Georgia,serif;color:#8de1cf}.hero aside{font-size:15px}
+section{padding-block:42px;border-bottom:1px solid var(--rule)}.controls{justify-content:flex-start;margin:20px 0}.controls label{font-size:14px;font-weight:600}
+select,button{min-height:42px;max-width:100%;padding:8px;font:600 14px system-ui;border:1px solid #889ba6;color:var(--ink);background:white;border-radius:5px;cursor:pointer}
+button{padding-inline:14px;background:var(--ink);color:white;border:none}button:hover{background:var(--teal)}:focus-visible{outline:3px solid #d07f21;outline-offset:3px}
+table{border-collapse:collapse;width:100%;margin:20px 0;font-size:15px;text-align:right}td,th{padding:10px 6px;border-bottom:1px solid var(--rule)}
+th{font-size:13px;vertical-align:bottom;color:var(--slate)}th:first-child,td:first-child{text-align:left}.focus{background:#d5eee6;font-weight:700}
+.bounds{display:block;color:var(--slate);font-size:.86em;font-weight:400}.note,figcaption{font-size:14px;color:var(--slate);margin:12px 0}
+.call{margin:14px 0;padding:15px 18px;border-radius:5px}.split{padding:8px 0;grid-template-columns:288px 1fr;align-items:start;gap:5%}
+img{display:block;image-rendering:pixelated;width:100%}[hidden]{display:none}
+
+.good{color:var(--teal)}.bad{color:var(--red)}.scores{font-weight:700}
+@media(max-width:800px){.wrap,main{padding-inline:20px}.hero,.split{grid-template-columns:1fr;gap:20px}.hero,section{padding-block:30px}.big{font-size:60px}body{font-size:16px}td,th{font-size:13px;padding:8px 4px}figure{max-width:288px;margin:auto}}
+@media(max-width:540px){.wrap,main{padding-inline:13px}.controls{gap:9px}.controls label{display:flex;width:100%;justify-content:space-between;align-items:center}.controls button{flex:1}.controls label{min-width:0}select{max-width:70%}nav,footer{font-size:11px}td,th{padding:8px 3px;font-size:12px}.call{padding:12px}}
+@media(max-width:365px){h1{font-size:39px}td,th{font-size:11px}.wrap,main{padding-inline:10px}}
+#slots{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin-bottom:18px}
+#slots button{background:#e1e7e4;color:var(--ink);padding:4px;font-variant-numeric:tabular-nums}
+#slots button.boost{background:#a4ded1}#slots button[aria-pressed=true]{background:var(--ink);color:white}
+#slots button:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+aside p{margin-top:10px}.audit{background:#f8e5c4}#when{max-width:100%}
+@media(max-width:750px){#slots{grid-template-columns:repeat(8,1fr)}#slots button{font-size:13px}}
+@media(max-width:420px){#slots{grid-template-columns:repeat(6,1fr)}}
+</style></head>
+<body><header><div class="wrap">
+<nav><span>CLAUSEWITZ / RL</span><a href="midgame.html">The mid-game study</a><a href="#memory">Inspect a memory ↓</a></nav>
+<div class="hero"><div><div class="tag">Continual learning · Selective replay</div>
+<h1>Which games should a player remember?</h1>
+<p>With room for only 48 maps, a player can remember a random sample or favor decisions that appeared to matter. We trained three versions on the same rewards and tested them on 800 new maps.</p></div>
+<aside><div class="tag">Retention difference · points</div><div class="big" id="headline"></div>
+<div id="interval"></div><p>Agreement weighting compared with uniform replay, averaged across all 24 campaign orders.</p></aside></div></div></header>
+<main>
+<section><div class="tag">01 / New maps</div>
+<h2>Did selective memory improve play?</h2>
+<p><strong>Selective replay found choices that held up on familiar boards. The advantage disappeared on new maps.</strong> Requiring two sets of draws to agree changed retained score by −0.025 percentage points compared with random memory. The interval includes zero.</p>
+<table><thead><tr><th>Replay rule</th><th>Final score</th><th>Retention<br>in points</th><th>Choices<br>changed</th></tr></thead><tbody id="overall"></tbody></table>
+<p class="note">We played both seats against stochastic Champion. Retention is the average change on the first three campaigns between first learning each one and finishing the fourth. Changed choices are measured on the same eligible positions. The 95% intervals resample maps. All orders and five learner seeds share those maps.</p>
+<p>The agreement player scored 51.59% against Champion. Keeping center guidance throughout scored 51.95%. The estimated difference between agreement and uniform replay was +0.071 points (95% interval −0.098 to +0.245).</p></section>
+<section><div class="tag">02 / Familiar boards, fresh outcomes</div>
+<h2>Did the remembered choice help again?</h2>
+<p>Each game starts with center guidance. On turn three the learner can keep it or switch to greedy Champion. We asked whether the option that scored better during training still helped when both options played twice more from the same position.</p>
+<table><thead><tr><th>Remembered maps</th><th>Apparent edge<br>in training</th><th>Edge on two<br>fresh draws</th></tr></thead><tbody id="audit"></tbody></table>
+<p class="note">Both columns give the advantage of the training winner in percentage points. Ties in training and games already over count as zero. The two new draws were kept out of learning and memory selection.</p>
+<p>The two selective rules looked similar on the original draws. On fresh draws, the training winner’s average advantage was 6.94 points in the agreement buffer, 4.73 in the magnitude buffer and 1.60 in the uniform buffer. These numbers describe the selected positions. They do not measure a trained player’s win rate.</p></section>
+<section id="memory"><div class="tag">03 / Inside the replay buffer</div>
+<h2>Explore the 48 slots</h2>
+<p>Uniform replay gives every map the same chance. Magnitude favors large differences in score. Agreement gives a boost only when the first and second pairs of training draws favor the same option. Both seats share one slot and the stronger signal sets its weight.</p>
+<div class="controls">
+<label>Replay rule <select id="rule"></select></label>
+<label>Seed <select id="seed"></select></label>
+<label>Before campaign <select id="stage"></select></label>
+<label>Order <select id="order"></select></label>
+</div>
+<p id="when" class="note"></p>
+<table><thead><tr><th>This order only<br>All five seeds</th><th>Score</th><th>Retention<br>in points</th><th>Choices<br>changed</th></tr></thead><tbody id="orderMetrics"></tbody></table>
+<p class="note">Choose a memory slot below. Teal slots received extra weight. The number is the slot’s rank in the draw, with the smallest sampling key first. The seed controls which of the five learners’ memories you see.</p>
+<div id="slots" aria-label="Memory slots"></div>
+<div class="controls"><label>Seat <select id="seat"><option>First</option><option>Second</option></select></label>
+<button id="conflict">Find a reversal</button><button id="repeat">Find repeat agreement</button></div>
+<div aria-live="polite" class="split">
+<figure><img id="board" alt=""><figcaption id="caption"></figcaption></figure>
+<div><div class="tag" id="label"></div>
+<div class="call" id="explain"></div>
+<table id="games"><thead><tr><th>Draw</th><th>Center</th><th>Greedy</th><th>Greedy − center</th></tr></thead><tbody id="pairs"></tbody></table>
+<p id="edge"></p></div></div>
+<p class="note">Each pair starts with the same board and random streams. Gold rows are the independent check. A reversal means the better option changed between the training and fresh averages. The search buttons examine both seats of this buffer. Blue pieces are friendly and the yellow ring marks the current piece.</p>
+</section>
+<section><div class="tag">04 / Compute</div>
+<h2>Why is a training pass so fast?</h2>
+<p>Qwen3.5-4B’s frozen vision tower encodes each eligible board once. We save 434 visual values, add seven context values and train a network with 32 hidden units and one output. It predicts the score advantage of switching. The language decoder never generates text in this experiment.</p>
+<div class="call">The decision network has 14,177 trainable parameters. A warm four-campaign pass took about 0.13 seconds on one CPU thread. Generating the new games took 288 seconds. Qwen spent 120 seconds encoding 1,507 boards on Metal while those games were running.</div>
+<p>Every replay rule used the same 512 Adam updates per four-campaign pass. From campaign two onward, each batch contains 32 current and 16 replay examples. We hold the prediction penalty and network size fixed. No Qwen or Champion weights change.</p></section></main>
+<footer><div class="wrap"><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/priority/results.md">Technical report ↗</a><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/priority/protocol.md">Protocol ↗</a><a href="https://github.com/EviLore/clausewitz-rl/tree/main/research/priority">Code ↗</a></div></footer>
+<script>
+const data=__DATA__;
+const el=k=>document.getElementById(k),idx=k=>el(k).selectedIndex;
+const orders=data.summary.orders,est=data.summary.estimates;
+const methods=['Uniform','Magnitude','Agreement'],tasks=['Schwerpunkt','Kleinkrieg','Nebel','Kulmination'];
+const pp=x=>(x<0?'−':x>0?'+':'')+Math.abs(x*100).toFixed(3),pct=x=>(x*100).toFixed(2)+'%';
+const range=(a,f)=>f(a[1])+' to '+f(a[2]), cell=(a,f)=>f(a[0])+'<span class="bounds">'+range(a,f)+'</span>';
+const row=(vals,cls='')=>'<tr class="'+cls+'">'+vals.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+el('headline').textContent=pp(est.retention_vs_uniform[0]);
+el('interval').textContent='95% interval '+range(est.retention_vs_uniform,pp);
+data.methods.forEach((m,i)=>{
+ const drift=orders.reduce((s,o)=>s+o.methods[m].drift,0)/orders.length;
+ const audit=data.summary.memory[m];
+ el('overall').innerHTML+=row([methods[i],cell(est[m+'_score'],pct),cell(est[m+'_retention'],pp),pct(drift)],i===2?'focus':'');
+ el('audit').innerHTML+=row([methods[i],(100*audit.apparent).toFixed(2),(100*audit.fresh).toFixed(2)],i===2?'focus':'');
+});
+const options=(k,names)=>names.forEach((s,i)=>el(k).add(new Option(s,i)));
+options('rule',methods);options('seed',data.seeds);options('stage',[2,3,4]);
+options('order',orders.map(o=>o.order.map(j=>tasks[j]).join(' → ')));
+el('rule').selectedIndex=2;el('stage').selectedIndex=2;
+const buffer=()=>data.buffers[idx('order')][idx('rule')][idx('seed')][idx('stage')];
+let slot=0;
+function margins(b){
+ const d=b.returns.map(([x,y])=>y-x);
+ return [d.slice(0,4).reduce((x,y)=>x+y)/4,(d[4]+d[5])/2];
+}
+function show(){
+ const id=buffer()[slot],m=data.maps[id],b=m.examples[idx('seat')];
+ [...el('slots').children].forEach((button,i)=>button.setAttribute('aria-pressed',i===slot));
+ el('label').textContent=methods[idx('rule')]+' · Slot '+(slot+1)+' · Weight '+m.weights[idx('rule')].toFixed(2);
+ el('caption').textContent=tasks[Math.floor(id/100)]+' · '+m.site.replaceAll('_',' ')+' · Map '+m.seed;
+ el('games').hidden=el('board').hidden=!b;el('edge').textContent='';
+ if(!b){el('board').removeAttribute('src');el('explain').textContent='This game ended before turn three. It contributes no training target.';return;}
+ el('board').src=b.image;el('board').alt='Turn three on map '+m.seed+', seat '+(idx('seat')+1);
+ const [first,second]=margins(b),name=x=>x>0?'Greedy led':x<0?'Center led':'Tied';
+ el('explain').textContent=name(first)+' in training. '+name(second)+' on fresh draws.';
+ const label=x=>['Loss','Draw','Win'][2*x];
+ el('pairs').innerHTML=b.returns.map(([x,y],i)=>row([(i<4?'Train '+(i+1):'Fresh '+(i-3)),label(x),label(y),y-x],i>3?'audit':'')).join('');
+ el('edge').textContent='Mean score difference, greedy minus center, was '+pp(first)+' points in training and '+pp(second)+' on fresh draws.';
+}
+function refresh(){
+ const o=orders[idx('order')];slot=0;
+ el('when').textContent='Showing memory after '+o.order.slice(0,idx('stage')+1).map(i=>tasks[i]).join(' → ')+', before learning '+tasks[o.order[idx('stage')+1]]+'.';
+ el('orderMetrics').innerHTML=data.methods.map((m,i)=>{
+  const a=o.methods[m];return row([methods[i],pct(a.score),pp(a.retention),pct(a.drift)],idx('rule')===i?'focus':'');
+ }).join('');
+ el('slots').replaceChildren();
+ buffer().forEach((j,i)=>{
+  const b=document.createElement('button');b.textContent=i+1;
+  b.className=data.maps[j].weights[idx('rule')]>1?'boost':'';
+  b.title='Map '+data.maps[j].seed;b.onclick=()=>{slot=i;show()};el('slots').append(b);
+ });
+ show();
+}
+function search(sign){
+ const start=slot*2+idx('seat');
+ for(let i=1;i<=96;i++){
+  const k=(start+i)%96,j=Math.floor(k/2),s=k%2,b=data.maps[buffer()[j]].examples[s];
+  if(!b)continue;
+  const [x,y]=margins(b);
+  if(x*y*sign>0){slot=j;el('seat').selectedIndex=s;show();return;}
+ }
+ el('edge').textContent='No matching decision in this buffer. Try another order or seed.';
+}
+for(const id of ['order','rule','stage','seed'])el(id).onchange=refresh;
+el('seat').onchange=show;el('conflict').onclick=()=>search(-1);el('repeat').onclick=()=>search(1);refresh();
+</script></body></html>

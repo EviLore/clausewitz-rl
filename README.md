@@ -49,6 +49,12 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 
 ## Current evaluation protocol
 
+**[Which games should a player remember?](https://www.tylermalka.com/clausewitz-rl/priority.html)** · [Technical report](research/priority/results.md) · [Protocol](research/priority/protocol.md) · [New evaluation data](research/data/priority.zip)
+
+When two pairs of training games agreed on a choice, prioritizing that map for replay selected more repeatable decisions. On 800 new maps, the estimated retention difference versus uniform replay was −0.025 percentage points (95% interval −0.226 to +0.180). Explore all 48 memory slots, compare fresh outcomes with training draws, and see which parts of the Qwen pipeline took the most time.
+
+[![Replay selection, independent reward checks and game scores](research/data/priority.png)](https://www.tylermalka.com/clausewitz-rl/priority.html)
+
 **[Does replay preserve mid-game decisions?](https://www.tylermalka.com/clausewitz-rl/midgame.html)** · [Technical report](research/midgame/results.md) · [Protocol](research/midgame/protocol.md) · [Data and decision checkpoints](research/data/midgame.zip)
 
 A Qwen-based player with a 48-map memory and a penalty for changing old predictions flipped 37.42% of its earlier choices, down from 48.59% without replay. The estimated gain in retained game score was 0.32 points (95% interval −0.41 to +1.05). Explore all 24 campaign orders and inspect the turn-three decisions on 640 new maps.

@@ -1979,7 +1979,7 @@
         }
       }
 
-      // The preview uses only fixed geometry. Terrain and units depend on the seed.
+      // Show the fixed footprint and landmarks. The seed fills in the rest.
       function selectSiteChip(key) {
         selectedSite = key;
         const chips = document.querySelectorAll('#site-grid .site-chip');
@@ -1996,7 +1996,7 @@
           const count = document.getElementById('preview-count');
           const c = map.getContext('2d');
           c.clearRect(0, 0, map.width, map.height);
-          if (key === 'random') {
+          if (key === 'random' || key === 'random_all') {
             count.textContent = '';
             c.fillStyle = '#edca8c';
             c.font = 'italic 310px Georgia, serif';
@@ -2006,7 +2006,7 @@
           }
           const mask = window.StandaloneArena.boardShapeMask(key);
           count.textContent = mask.filter(Boolean).length + ' playable hexes';
-          const board = { terrain: mask.map(open => open ? 0 : 4), obstacle_kind: chip.dataset.obstacle };
+          const board = { terrain: window.StandaloneArena.previewTerrain(key), obstacle_kind: chip.dataset.obstacle };
           BoardArt.drawMap(c, board, {}, fitBoard(map.width, map.height, ROWS, COLS), {
             theme: 'parchment', preview: true, crossing: i => isBridgeHex(i, board),
           });
@@ -2296,7 +2296,11 @@
           .join('');
 
         const siteGrid = document.getElementById('site-grid');
-        const allSites = [...(meta.board_shapes || []), { key: 'random', name: 'Random Site (All 10)' }];
+        const allSites = [...meta.board_shapes,
+          { key: 'random', name: 'Random (Training 10)' },
+          { key: 'random_all', name: 'Random (All 25)' }];
+        const requested = new URLSearchParams(location.search).get('site');
+        if (allSites.some(site => site.key === requested)) selectedSite = requested;
         siteGrid.innerHTML = allSites.map((s) => {
           const parts = s.name.split('(');
           const main = parts[0].trim();

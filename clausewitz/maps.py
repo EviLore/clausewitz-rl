@@ -1,4 +1,4 @@
-"""Procedural, point-symmetric theater map generation across 10 historical battle-site shapes.
+"""Procedural, point-symmetric theater map generation across 25 historical battle-site shapes.
 
 Only the top half of the board (player 1's side) is generated; the bottom half is its
 exact 180-degree rotation, so both sides always face a perfectly fair battlefield.
@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from clausewitz.battlefields import BATTLES
 from clausewitz.doctrine import DoctrineConfig, Terrain
 from clausewitz.hexgrid import COLS, DISTANCE, N_HEX, NEIGHBORS, ROWS, rotate_180, to_index, to_rowcol
 
@@ -87,7 +88,12 @@ BOARD_SHAPES: dict[str, BoardShapeSpec] = {
     ),
 }
 
+# Freeze historical random draws and the research training distribution.
 BOARD_SHAPE_ORDER: tuple[str, ...] = tuple(BOARD_SHAPES)
+TRANSFER_SITES = tuple(BATTLES)
+for key, site in BATTLES.items():
+    BOARD_SHAPES[key] = BoardShapeSpec(key, site.name, site.description, site.obstacle_kind)
+ALL_SITES = tuple(BOARD_SHAPES)
 DEFAULT_BOARD_SHAPE = "austerlitz"
 
 
@@ -96,7 +102,7 @@ def board_shape_mask(board_shape: str = DEFAULT_BOARD_SHAPE) -> np.ndarray:
     if board_shape == "standard_12x12":
         board_shape = "austerlitz"
     if board_shape not in BOARD_SHAPES:
-        raise ValueError(f"Unknown board_shape {board_shape!r}; choose from {BOARD_SHAPE_ORDER}")
+        raise ValueError(f"Unknown board_shape {board_shape!r}; choose from {ALL_SITES}")
 
     mask = np.zeros(N_HEX, dtype=bool)
     for h in range(HALF):
@@ -129,7 +135,7 @@ def board_shape_mask(board_shape: str = DEFAULT_BOARD_SHAPE) -> np.ndarray:
             shift = (5 - r) * 0.42
             ok = abs((c - 5.5) + shift) <= 4.35
         else:
-            ok = True
+            ok = BATTLES[board_shape].rows[r][c] != "#"
         mask[h] = ok
         mask[rotate_180(h)] = ok
     return mask
@@ -180,8 +186,9 @@ def generate_map(
     rng: np.random.Generator,
     board_shape: str = DEFAULT_BOARD_SHAPE,
 ) -> MapLayout:
-    if board_shape == "random":
-        board_shape = BOARD_SHAPE_ORDER[int(rng.integers(len(BOARD_SHAPE_ORDER)))]
+    if board_shape in ("random", "random_all"):
+        pool = BOARD_SHAPE_ORDER if board_shape == "random" else ALL_SITES
+        board_shape = pool[int(rng.integers(len(pool)))]
     elif board_shape == "standard_12x12":
         board_shape = "austerlitz"
 
@@ -200,6 +207,14 @@ def generate_map(
     hq1 = int(hq_pool[int(rng.integers(len(hq_pool)))])
     hq0 = rotate_180(hq1)
     protected: set[int] = {hq1, *[n for n in NEIGHBORS[hq1] if playable[n]]}
+
+    # Preserve authored landmarks and count them toward terrain budgets.
+    if board_shape in BATTLES:
+        markers = {"^": Terrain.RIDGE, "+": Terrain.COVER, "=": Terrain.OPEN}
+        for h, symbol in enumerate("".join(BATTLES[board_shape].rows)):
+            if symbol in markers:
+                protected.add(h)
+                terrain[h] = markers[symbol]
 
     # Capturable supply nodes in the contested middle band (bottom half of top half), mirrored below.
     mid_row_start = max(min_row + 2, 3)
@@ -228,7 +243,7 @@ def generate_map(
 
     # Cover blobs (urban blocks / forest).
     target_cover = int(round(cfg.cover_frac * playable_half))
-    placed, attempts = 0, 0
+    placed, attempts = np.count_nonzero(terrain == Terrain.COVER), 0
     while placed < target_cover and attempts < 400:
         attempts += 1
         s = int(top_playable[int(rng.integers(playable_half))])
@@ -239,7 +254,7 @@ def generate_map(
 
     # Ridge lines (high ground).
     target_ridge = int(round(cfg.ridge_frac * playable_half))
-    placed, attempts = 0, 0
+    placed, attempts = np.count_nonzero(terrain == Terrain.RIDGE), 0
     while placed < target_ridge and attempts < 400:
         attempts += 1
         s = int(top_playable[int(rng.integers(playable_half))])

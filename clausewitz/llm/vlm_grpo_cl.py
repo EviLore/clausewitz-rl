@@ -29,7 +29,7 @@ from clausewitz.llm.vision import (
     VisionStaffAgent,
     render_tactical_map,
 )
-from clausewitz.maps import BOARD_SHAPE_ORDER
+from clausewitz.maps import ALL_SITES
 
 
 def run_vlm_continual_grpo(
@@ -154,7 +154,7 @@ def main() -> None:
     parser.add_argument("--temperature", type=float, default=1.0)
     parser.add_argument("--lookahead-turns", type=int, default=0)
     parser.add_argument("--rollouts-per-completion", type=int, default=2)
-    parser.add_argument("--board-shape", choices=[*BOARD_SHAPE_ORDER, "random"], default="random")
+    parser.add_argument("--board-shape", choices=[*ALL_SITES, "random", "random_all"], default="random")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output-dir", type=Path, default=Path("results/phase0/vlm_cl"))
     args = parser.parse_args()

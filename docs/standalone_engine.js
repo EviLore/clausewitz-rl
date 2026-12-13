@@ -2,7 +2,7 @@
  * Standalone client-side 12x12 Clausewitzian Digital Kriegsspiel engine + TacticalBot.
  *
  * Automatically activates in docs/arena.html when no local Python server is running
- * (e.g., on GitHub Pages), enabling zero-install browser play across all 10 Napoleonic
+ * (e.g., on GitHub Pages), enabling zero-install browser play across all 25 Napoleonic
  * battle sites and all 4 Clausewitzian campaigns.
  */
 (function (global) {
@@ -84,6 +84,36 @@
     { key: 'leipzig', name: 'Leipzig (1813 · Nations Octagon)', obstacle_kind: 'void' },
     { key: 'jena_auerstedt', name: 'Jena-Auerstedt (1806 · Twin Valleys)', obstacle_kind: 'cliff' },
     { key: 'wagram', name: 'Wagram (1809 · Marchfeld Oblique)', obstacle_kind: 'void' },
+    { key: 'arcole', name: 'Arcole (1796 · Marsh Causeways)', obstacle_kind: 'river',
+      rows: ["#..........#", "#..........#", "#..........#", "##........##", "##..=##=..##", "####====####"] },
+    { key: 'rivoli', name: 'Rivoli (1797 · Adige Gorge)', obstacle_kind: 'cliff',
+      rows: ["..........##", "..........##", ".........###", ".......^^###", "......^#####", "......^#####"] },
+    { key: 'marengo', name: 'Marengo (1800 · Fontanone Plain)', obstacle_kind: 'river',
+      rows: ["............", "............", "............", "............", ".###........", "....##..##.."] },
+    { key: 'salamanca', name: 'Salamanca (1812 · The Arapiles)', obstacle_kind: 'void',
+      rows: ["##........##", "#..........#", "............", "............", "...^^.......", "...^........"] },
+    { key: 'lodi', name: 'Lodi (1796 · Adda Bridge)', obstacle_kind: 'river',
+      rows: ["............", "............", "............", "............", "............", "#####==#####"] },
+    { key: 'pyramids', name: 'Pyramids (1798 · Nile Bank)', obstacle_kind: 'void',
+      rows: ["........####", ".........###", ".........###", "..===.....##", "..===......#", "...===.....#"] },
+    { key: 'eylau', name: 'Eylau (1807 · Frozen Ponds)', obstacle_kind: 'void',
+      rows: ["#..........#", "............", "............", "...^^^^.....", ".===........", "#==........."] },
+    { key: 'dresden', name: 'Dresden (1813 · Elbe Districts)', obstacle_kind: 'void',
+      rows: ["#..........#", "#...........", "............", "...++..++...", "##.++.......", "###........."] },
+    { key: 'ligny', name: 'Ligny (1815 · Village Chain)', obstacle_kind: 'river',
+      rows: ["............", "............", "............", ".........++.", "..++...##...", "##..++#....#"] },
+    { key: 'corunna', name: 'Corunna (1809 · Elviña Ridge)', obstacle_kind: 'void',
+      rows: ["###.......##", "##........##", "#..........#", "#..^^^......", "......^++...", ".......+...."] },
+    { key: 'vimeiro', name: 'Vimeiro (1808 · Coastal Heights)', obstacle_kind: 'void',
+      rows: ["##..........", "##..........", "###.........", "###^^.......", "##...^^.....", "#......+...."] },
+    { key: 'talavera', name: 'Talavera (1809 · Flank Hill)', obstacle_kind: 'void',
+      rows: ["############", "#...........", "#...........", "...........#", ".^^........#", ".^^.......##"] },
+    { key: 'busaco', name: 'Buçaco (1810 · Long Crest)', obstacle_kind: 'cliff',
+      rows: ["##........##", "##........##", "##.........#", "##.^^......#", "#....^^....#", "#......^...#"] },
+    { key: 'badajoz', name: 'Badajoz (1812 · Walled City)', obstacle_kind: 'void',
+      rows: ["##........##", "#..........#", "............", "..#..++..#..", "..##.==.##..", "....#..#...."] },
+    { key: 'quatre_bras', name: 'Quatre Bras (1815 · Crossroads)', obstacle_kind: 'void',
+      rows: ["####....####", "###......###", "###......###", "###..==..###", "##...==...##", "============"] },
   ];
   const SHAPE_BY_KEY = Object.fromEntries(BOARD_SHAPES.map((s) => [s.key, s]));
 
@@ -133,18 +163,30 @@
       else if (shapeKey === 'leipzig') ok = (r + c >= 3) && (r + (COLS - 1 - c) >= 3);
       else if (shapeKey === 'jena_auerstedt') ok = !(r >= 4 && (c === 5 || c === 6));
       else if (shapeKey === 'wagram') ok = Math.abs((c - 5.5) + (5 - r) * 0.42) <= 4.35;
+      else if (SHAPE_BY_KEY[shapeKey]?.rows) ok = SHAPE_BY_KEY[shapeKey].rows[r][c] !== '#';
       mask[h] = ok;
       mask[143 - h] = ok;
     }
     return mask;
   }
 
+  function previewTerrain(key) {
+    const rows = SHAPE_BY_KEY[key]?.rows;
+    return boardShapeMask(key).map((open, i) => {
+      if (!open) return 4;
+      const h = Math.min(i, 143 - i);
+      const mark = rows?.[Math.floor(h / COLS)][h % COLS];
+      return mark === '^' ? 2 : mark === '+' ? 1 : 0;
+    });
+  }
+
   class StandaloneGame {
     constructor(theaterKey, boardShapeKey, p0Id, p1Id, seed) {
       this.doc = THEATERS[theaterKey] || THEATERS.schwerpunkt;
-      if (boardShapeKey === 'random') {
+      if (boardShapeKey === 'random' || boardShapeKey === 'random_all') {
+        const count = boardShapeKey === 'random' ? 10 : BOARD_SHAPES.length;
         const tmpRng = makeRng(seed || Date.now());
-        boardShapeKey = BOARD_SHAPES[Math.floor(tmpRng() * BOARD_SHAPES.length)].key;
+        boardShapeKey = BOARD_SHAPES[Math.floor(tmpRng() * count)].key;
       }
       this.shapeSpec = SHAPE_BY_KEY[boardShapeKey] || SHAPE_BY_KEY.aspern_essling;
       this.seed = seed || Math.floor(Math.random() * 100000);
@@ -173,8 +215,12 @@
 
     _buildMapAndUnits() {
       const mask = boardShapeMask(this.shapeSpec.key);
-      this.terrain = new Array(N_HEX).fill(0);
-      for (let i = 0; i < N_HEX; i++) if (!mask[i]) this.terrain[i] = 4;
+      this.terrain = previewTerrain(this.shapeSpec.key);
+      const fixed = new Set();
+      const rows = this.shapeSpec.rows;
+      if (rows) rows.join('').split('').forEach((mark, h) => {
+        if ('^+='.includes(mark)) fixed.add(h);
+      });
 
       // Pick symmetric HQs (top row playable nearest center -> hq1; mirror -> hq0)
       let topRow = 0;
@@ -194,11 +240,11 @@
       const midCands = [];
       for (let h = 0; h < 72; h++) {
         const r = Math.floor(h / COLS);
-        if (mask[h] && h !== hq1 && r >= topRow + 2 && r <= 5) midCands.push(h);
+        if (mask[h] && !fixed.has(h) && h !== hq1 && r >= topRow + 2 && r <= 5) midCands.push(h);
       }
       const nPairs = Math.max(1, Math.floor(this.doc.n_supply_nodes / 2));
       this.supply_nodes = [];
-      const protectedHex = new Set([hq0, hq1]);
+      const protectedHex = new Set([hq0, hq1, ...fixed]);
       for (let p = 0; p < nPairs && midCands.length; p++) {
         const pick = midCands.splice(Math.floor(this.rng() * midCands.length), 1)[0];
         const mir = 143 - pick;
@@ -212,8 +258,11 @@
       // Symmetric Woods & Ridges
       const playableTop = [];
       for (let h = 0; h < 72; h++) if (mask[h] && !protectedHex.has(h)) playableTop.push(h);
-      const nCover = Math.round(playableTop.length * this.doc.cover_frac);
-      const nRidge = Math.round(playableTop.length * this.doc.ridge_frac);
+      const size = playableTop.length + fixed.size;
+      const budget = (type, fraction) => Math.max(0, Math.round(size * fraction)
+        - [...fixed].filter(h => this.terrain[h] === type).length);
+      const nCover = budget(1, this.doc.cover_frac);
+      const nRidge = budget(2, this.doc.ridge_frac);
       const shuffled = playableTop.slice().sort(() => this.rng() - 0.5);
       for (let k = 0; k < nCover && k < shuffled.length; k++) {
         const h = shuffled[k];
@@ -725,7 +774,7 @@
   let nextId = 1;
 
   const StandaloneArena = {
-    boardShapeMask,
+    boardShapeMask, previewTerrain,
     AGENTS: [
       { id: 'human', label: '👤 Human Commander', kind: 'human' },
       { id: 'tactical', label: '🧭 TacticalBot (Browser JS)', kind: 'heuristic' },

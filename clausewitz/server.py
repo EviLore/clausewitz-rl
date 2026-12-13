@@ -27,7 +27,7 @@ from clausewitz.benchmark import METHOD_LABELS
 from clausewitz.doctrine import THEATER_ORDER, UNIT_CODES, UnitType, get_doctrine
 from clausewitz.game import HOLD, N_ACTIONS, WargameEnv
 from clausewitz.hexgrid import DISTANCE
-from clausewitz.maps import BOARD_SHAPE_ORDER, BOARD_SHAPES, DEFAULT_BOARD_SHAPE
+from clausewitz.maps import ALL_SITES, BOARD_SHAPES, DEFAULT_BOARD_SHAPE
 from clausewitz.opponents import RandomBot, TacticalBot
 from clausewitz.replay import PolicyAgent
 
@@ -404,7 +404,7 @@ class ArenaManager:
                 "description": BOARD_SHAPES[k].description,
                 "obstacle_kind": BOARD_SHAPES[k].obstacle_kind,
             }
-            for k in BOARD_SHAPE_ORDER
+            for k in ALL_SITES
         ]
         return {"theaters": theaters, "board_shapes": board_shapes, "agents": agents}
 
@@ -419,8 +419,8 @@ class ArenaManager:
     ) -> dict:
         if theater not in THEATER_ORDER:
             raise ValueError(f"Unknown theater {theater!r}; expected one of {THEATER_ORDER}")
-        if board_shape != "random" and board_shape not in BOARD_SHAPES:
-            raise ValueError(f"Unknown board_shape {board_shape!r}; expected one of {BOARD_SHAPE_ORDER}")
+        if board_shape not in ("random", "random_all") and board_shape not in BOARD_SHAPES:
+            raise ValueError(f"Unknown board_shape {board_shape!r}; expected one of {ALL_SITES}")
         spec0 = self.registry.get(p0_agent)
         spec1 = self.registry.get(p1_agent)
         match_seed = int(seed) if seed is not None else int(np.random.default_rng().integers(1, 100000))

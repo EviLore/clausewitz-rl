@@ -21,7 +21,7 @@ import torch
 from clausewitz.benchmark import METHOD_LABELS
 from clausewitz.doctrine import THEATER_ORDER
 from clausewitz.game import WargameEnv
-from clausewitz.maps import BOARD_SHAPE_ORDER
+from clausewitz.maps import ALL_SITES
 from clausewitz.opponents import RandomBot, TacticalBot
 from clausewitz.replay import PolicyAgent
 
@@ -360,7 +360,7 @@ def main() -> None:
     parser.add_argument("--checkpoints-dir", type=Path, default=Path("results/checkpoints"))
     parser.add_argument("--games-per-pair", type=int, default=8)
     parser.add_argument("--llm-games-per-pair", type=int, default=8)
-    parser.add_argument("--board-shape", choices=[*BOARD_SHAPE_ORDER, "random"], default="random")
+    parser.add_argument("--board-shape", choices=[*ALL_SITES, "random", "random_all"], default="random")
     parser.add_argument("--include-llm", action="store_true")
     parser.add_argument("--include-vlm", action="store_true")
     parser.add_argument("--seed", type=int, default=42)

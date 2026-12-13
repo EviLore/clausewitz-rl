@@ -9,7 +9,7 @@
   <a href="https://github.com/ml-explore/mlx"><img src="https://img.shields.io/badge/Apple%20MLX-LoRA--GRPO%20%7C%20VLM-111827" alt="Apple MLX" height="20" /></a>
 </p>
 
-`clausewitz-rl` is a playable **12×12 Fog-of-War Napoleonic hex wargame** grounded in Carl von Clausewitz's ***On War*** (1832), built to study how neural RL policies, open-weight LLMs (`Qwen3`), and Vision-Language Models (`Qwen3.5`) adapt—or forget—across **4 shifting operational campaigns** and **10 historical battle-site topologies**.
+`clausewitz-rl` is a playable **12×12 Fog-of-War Napoleonic hex wargame** grounded in Carl von Clausewitz's ***On War*** (1832), built to study how neural RL policies, open-weight LLMs (`Qwen3`), and Vision-Language Models (`Qwen3.5`) adapt—or forget—across **4 shifting operational campaigns** and **25 battle-inspired maps**.
 
 ![Digital Kriegsspiel Live Arena — Split-Workspace 1824 Prussian Map & Live Neural RL Lab](docs/figures/arena_showcase.png)
 
@@ -152,7 +152,7 @@ Strategic intent (once-per-turn General Staff LLM/VLM) is separated from hex-lev
 
 ```mermaid
 flowchart LR
-    ENV["12×12 Kriegsspiel Env<br/>4 Campaigns · 10 Battle Sites<br/>Fog of War · Friction · Logistics"]
+    ENV["12×12 Kriegsspiel Env<br/>4 Campaigns · 25 Battle Sites<br/>Fog of War · Friction · Logistics"]
     BRIEF["Fog-of-War Briefing<br/>+ Rendered Map PNG"]
     STAFF["Strategic General Staff<br/>Qwen3-4B (MLX LoRA-GRPO)<br/>Qwen3.5-4B (MLX VLM)"]
     CORPS["Tactical Corps Executor<br/>HexPolicyNet: Hex-CNN + Transformer<br/>+ FiLM Doctrine Conditioning"]
@@ -183,7 +183,31 @@ flowchart LR
 | **C3** | **`nebel_vedettes`** *(1806 Deep Fog)* | `-1` base vision, heavy morale shock (`1.40×`), lethal flanks (`1.40×`) & pursuit (`1.60×`). |
 | **C4** | **`kulminationspunkt`** *(1812 Winter)* | Severe courier Friction (`18%`), short Culminating Point (`4` hex), brutal out-of-supply attrition. |
 
-All campaigns run across **10 point-symmetric Napoleonic battle-site topologies**: *Austerlitz*, *Somosierra*, *Waterloo*, *Borodino*, *Aspern-Essling*, *Berezina*, *Friedland*, *Leipzig*, *Jena-Auerstedt*, and *Wagram* (`--board-shape random`).
+### Play all 25 maps
+
+Each campaign supports all 25 layouts. The original ten remain the training pool for `--board-shape random`. Use `--board-shape random_all` for all 25, or pass a site key such as `quatre_bras`. The Arena offers both random pools and lets you pick any site directly.
+
+**Original ten** · Austerlitz, Somosierra, Waterloo, Borodino, Aspern-Essling, Berezina, Friedland, Leipzig, Jena-Auerstedt and Wagram.
+
+**Fifteen transfer maps** · The [transfer study](research/transfer/protocol.md) reserves these for evaluation. Each borrows a terrain feature from a real battle or siege. The symmetric hex geometry, landmarks and seeded terrain are game designs. Select a title to play or follow its source to explore the history.
+
+| Play in the Arena | Year | Terrain inspiration | History |
+| --- | --- | --- | --- |
+| [Lodi](https://www.tylermalka.com/clausewitz-rl/arena.html?site=lodi) | 1796 | A narrow bridge over the Adda connects two broad banks. | [Source](https://www.napoleon.org/en/magazine/places/lodi-2) |
+| [Arcole](https://www.tylermalka.com/clausewitz-rl/arena.html?site=arcole) | 1796 | The marshes by the Alpone become two raised paths that meet on a short crossing. | [Source](https://www.napoleon-series.org/military-info/virtual/c_arcola.html) |
+| [Rivoli](https://www.tylermalka.com/clausewitz-rl/arena.html?site=rivoli) | 1797 | A stepped edge and a ridge trace the rim of the plateau over the Adige. | [Source](https://empirenapoleon.com/en/batailles/rivoli) |
+| [Pyramids](https://www.tylermalka.com/clausewitz-rl/arena.html?site=pyramids) | 1798 | A long open strip runs beside a curved boundary inspired by the Nile at Embabeh. | [Source](https://empirenapoleon.com/en/batailles/pyramides) |
+| [Marengo](https://www.tylermalka.com/clausewitz-rl/arena.html?site=marengo) | 1800 | Short gaps across the plain suggest bends in the Fontanone stream. | [Source](https://empirenapoleon.com/en/batailles/marengo) |
+| [Eylau](https://www.tylermalka.com/clausewitz-rl/arena.html?site=eylau) | 1807 | Two open patches stand for frozen ponds between parallel ridges. | [Source](https://empirenapoleon.com/en/batailles/eylau) |
+| [Vimeiro](https://www.tylermalka.com/clausewitz-rl/arena.html?site=vimeiro) | 1808 | A coastal ridge stretches from the edge of the board towards Vimeiro. | [Source](https://peninsularwar.org/vimeiro.htm) |
+| [Corunna](https://www.tylermalka.com/clausewitz-rl/arena.html?site=corunna) | 1809 | A ridge runs down to a pocket of village cover inspired by Elviña. | [Source](https://www.peninsularwar.org/coruna.htm) |
+| [Talavera](https://www.tylermalka.com/clausewitz-rl/arena.html?site=talavera) | 1809 | A hill on one side of a broad field becomes a raised spur on each half. | [Source](https://durhamrecordoffice.org.uk/catalogue-item/?ImagesOnly=&ItemID=169785&PageNum=53&Variations=) |
+| [Buçaco](https://www.tylermalka.com/clausewitz-rl/arena.html?site=busaco) | 1810 | A continuous diagonal crest recalls the long Buçaco ridge. | [Source](https://collection.nam.ac.uk/detail.php?acc=1951-02-36--1) |
+| [Salamanca](https://www.tylermalka.com/clausewitz-rl/arena.html?site=salamanca) | 1812 | Two compact patches of high ground recall the twin Arapiles hills. | [Source](https://www.nam.ac.uk/explore/battle-salamanca) |
+| [Badajoz](https://www.tylermalka.com/clausewitz-rl/arena.html?site=badajoz) | 1812 | The fortified city on the Guadiana inspires two angular enclosures with narrow gates. | [Source](https://www.napoleon-series.org/military-info/battles/1812/Peninsula/Badajoz/c_salaberry.html) |
+| [Dresden](https://www.tylermalka.com/clausewitz-rl/arena.html?site=dresden) | 1813 | Blocks of urban cover follow a bend inspired by the Elbe through Dresden. | [Source](https://www.historyofwar.org/articles/battles_dresden_26_aug.html) |
+| [Quatre Bras](https://www.tylermalka.com/clausewitz-rl/arena.html?site=quatre_bras) | 1815 | Two intersecting strips of open ground mark the crossroads at Quatre Bras. | [Source](https://www.napoleon-series.org/military-info/battles/1815/hundred/c_chapter3.html) |
+| [Ligny](https://www.tylermalka.com/clausewitz-rl/arena.html?site=ligny) | 1815 | Small patches of cover mark a chain of villages along a winding brook. | [Source](https://www.napoleon-empire.org/en/battles/ligny.php) |
 
 ---
 

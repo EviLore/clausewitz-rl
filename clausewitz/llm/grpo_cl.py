@@ -31,7 +31,7 @@ from clausewitz.game import WargameEnv
 from clausewitz.llm.commander import HierarchicalStaffAgent, MLXStaffBackend
 from clausewitz.llm.evaluation import checkpoint_info, evaluate_staff_on_theater, runtime_versions
 from clausewitz.llm.prompting import SYSTEM_PROMPT, parse_operational_order, serialize_staff_briefing
-from clausewitz.maps import BOARD_SHAPE_ORDER, DEFAULT_BOARD_SHAPE
+from clausewitz.maps import ALL_SITES, DEFAULT_BOARD_SHAPE
 from clausewitz.opponents import TacticalBot
 
 
@@ -513,7 +513,7 @@ def main() -> None:
     parser.add_argument("--temperature", type=float, default=0.75)
     parser.add_argument("--lookahead-turns", type=int, default=2, help="Rollout turns per completion (<=0 for full-episode campaign outcome)")
     parser.add_argument("--rollouts-per-completion", type=int, default=1, help="Number of paired rollouts averaged per candidate completion")
-    parser.add_argument("--board-shape", choices=[*BOARD_SHAPE_ORDER, "random"], default=DEFAULT_BOARD_SHAPE)
+    parser.add_argument("--board-shape", choices=[*ALL_SITES, "random", "random_all"], default=DEFAULT_BOARD_SHAPE)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output-dir", type=Path, default=Path("results/phase0/llm"))
     args = parser.parse_args()

@@ -19,7 +19,7 @@ from clausewitz.cl.methods import (
 )
 from clausewitz.cl.metrics import compute_cl_metrics
 from clausewitz.doctrine import THEATER_ORDER
-from clausewitz.maps import BOARD_SHAPE_ORDER, DEFAULT_BOARD_SHAPE
+from clausewitz.maps import ALL_SITES, DEFAULT_BOARD_SHAPE
 from clausewitz.rl.models import HexPolicyNet
 from clausewitz.rl.ppo import (
     FrozenPolicyOpponent,
@@ -357,7 +357,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", default="auto")
     parser.add_argument("--opponent", choices=["tactical", "random", "league"], default="tactical")
-    parser.add_argument("--board-shape", choices=[*BOARD_SHAPE_ORDER, "random"], default=DEFAULT_BOARD_SHAPE)
+    parser.add_argument("--board-shape", choices=[*ALL_SITES, "random", "random_all"], default=DEFAULT_BOARD_SHAPE)
     parser.add_argument("--output-dir", type=Path, default=Path("results"))
     parser.add_argument("--save-suffix", default="", help="Optional suffix appended to run JSON and checkpoint names (e.g. 'league')")
     parser.add_argument("--league-self-play-prob", type=float, default=0.50)

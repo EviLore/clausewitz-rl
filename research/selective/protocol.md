@@ -1,0 +1,26 @@
+# Which four memories should a vision model revisit?
+
+Design recorded after generating the ring worlds and starting the shared eight-update training runs, before choosing replay examples, scoring any replay checkpoint or running held-out inference. The [previous experiment](../intervention/results.md) found a large prompt-specific loss on a single training stream. It used interleaved rehearsal. Here we study **recovery after a task switch**. Each method has the same learner immediately before replay.
+
+## Training
+
+Start at the previous crossing projector (SHA-256 in [the perception code](../decisions/perception.py)). Compare updating that BF16 projector alone with updating it and rank-four LoRA on the last two language blocks (scale eight, zero dropout, initialization 42). Use the same frozen 4-bit Qwen3.5-4B elsewhere. Use the same reciprocal option ordering and exact two-action expected binary reward with KL coefficient 0.10 to the initial policy on each example. Adam at 0.00001 with global gradient clip one. Train three disjoint streams, seeds 71, 72, 73, with two new ring pairs per campaign, one per starting side. Permute campaign order using each seed. The streams vary both positions and order. They share the base weights, candidate pool, opponent and test panel.
+
+The [panel generator](panel.py) uses the original Champion to reach turn four, following the same order and facing the same TacticalBot as before. It records the skipped seeds for early endings. If a ring cannot be placed in both halves, try the next seed in the slot, retaining that rejected prefix. Never use a terminal reward for selection. Each ring pair differs only in marker placement. We hold out four additional pairs per campaign.
+
+## Retrieval
+
+Take 16 prior training pairs, the first pair per campaign × starting side × offered flank from the original 32 crossing training pairs. Every selector chooses four distinct pairs. Replay one pair per update. Restart Adam from zero after the common eight-step block in every replay branch. Apply a common seeded random ordering by filtering one permutation of all 16 candidates. Save the common checkpoint as the no-replay comparator, which has four fewer updates. Compare the following policies.
+
+- **Random** samples four of 16 uniformly without replacement.
+- **Uncertainty** chooses the four pairs with the smallest absolute option log odds on their least certain member before the new task.
+- **Balanced** randomly assigns the four start/flank combinations bijectively to the four campaigns, giving each campaign and each prompt group one slot.
+- **Interference** chooses the largest predicted drops in correct log odds. At the original model, take the less certain member of each old pair. Differentiate its signed correct log odds with respect to every trainable tensor. Score each pair by the negative dot product with the **actual** parameter displacement over the eight new updates. This is a first-order approximation to how much the new task hurts that answer. It uses no held-out examples and no after-training logits for retrieval. Use the first member for ties and break candidate ties by pool order. Log predictions and compare them with measured changes on the same members for diagnosis only.
+
+The last method is inspired by [Maximal Interfered Retrieval](https://proceedings.neurips.cc/paper/2019/hash/15825aee15eb335cc13f9b559f166ee8-Abstract.html). It uses the observed change across a block and a local log-odds approximation. It is not a reproduction of that algorithm. Candidate access and update counts are matched. Gradient scoring has extra cost. All rankings and checkpoints must be fixed before the test panel is scored.
+
+## Evaluation
+
+Use eight fresh crossing world families, one controlled and one ordinary per campaign, seeds 181000–181007. Each contributes two layouts × two start sides × two offered flanks. Changing the flank question leaves all pixels and the correct option index fixed. Score 64 crossing and 32 ring answers per checkpoint using both A/B orders. Save logits for both orders and hashes of both inputs. Count accuracy, fully correct pairs, mean probability assigned to the correct answer and the worst of the four crossing groups. Show the previously vulnerable bottom/right group explicitly.
+
+Primary contrast is interference minus random on **crossing accuracy with the projector alone**. Require a positive lower paired 95% bound for a gain. Report ring change alongside every recovery claim. A selective-replay recommendation also requires the point estimate of ring accuracy to be no lower than random and a positive crossing difference on at least two streams. Report all three stream differences. For uncertainty over test positions, average streams before resampling complete families within each campaign, 20,000 replicates with seed 2026. For rings, resample entire pairs within campaign. These intervals condition on three observed training streams. With only two crossing families per campaign they are descriptive and can be degenerate. Treat all other contrasts, LoRA interactions, rankings, probabilities and subgroup effects as secondary. No tuning, early stopping or gameplay-strength claims from this panel.

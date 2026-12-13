@@ -725,6 +725,7 @@
   let nextId = 1;
 
   const StandaloneArena = {
+    boardShapeMask,
     AGENTS: [
       { id: 'human', label: '👤 Human Commander', kind: 'human' },
       { id: 'tactical', label: '🧭 TacticalBot (Browser JS)', kind: 'heuristic' },

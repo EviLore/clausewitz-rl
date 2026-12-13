@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 190" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#688798"/><stop offset=".54" stop-color="#edd0a1"/><stop offset="1" stop-color="#cb9765"/>
+    </linearGradient>
+    <linearGradient id="shade">
+      <stop stop-color="#152838"/><stop offset=".31" stop-color="#152838" stop-opacity=".95"/>
+      <stop offset=".73" stop-color="#152838" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="ink" width="5" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 1H5" stroke="#172736" stroke-opacity=".13"/>
+    </pattern>
+    <path id="pine" d="M0 0-3-1-3-10-17-9-8-23-14-21-6-34-10-33-4-44-7-43 0-65 6-44 4-46 10-30 6-33 14-20 9-22 17-9 3-11 3 0Z"/>
+    <g id="copse">
+      <use xlink:href="#pine" transform="translate(-23 3) scale(.65 .76)"/>
+      <use xlink:href="#pine" transform="translate(17 1) scale(.7 .64)"/>
+      <use xlink:href="#pine" transform="translate(-7 4) scale(1 1.1)"/>
+      <use xlink:href="#pine" transform="translate(30 -2) scale(.8 .94)"/>
+    </g>
+    <g id="house">
+      <path fill="#d1aa76" d="M0 0V-12L8-20H22L30-12V0Z"/>
+      <path d="M-2-12 6-21H24L31-11H14L7-18 1-11ZM14-12H30V0H14ZM5 0V-7H9V0Z"/>
+      <path fill="#ffd397" d="M17-8h3v4h-3zM24-8h2v4h-2z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H900V190H0Z"/>
+  <circle cx="663" cy="70" r="43" fill="#ffe0a0" opacity=".3"/>
+  <circle cx="663" cy="70" r="32" fill="#fff0b8"/>
+  <path fill="#f8dfb7" opacity=".67" d="M329 55q81-9 106-1 51-11 92-1l133 7H353Zm367-25q51-11 77-6 24-6 77 5l50 2H710ZM533 69l78-2 65 4H517Z"/>
+  <path fill="#78858a" d="M0 94 351 80 457 35 501 64 541 51 594 83 633 86 677 75 714 78 765 56 779 60 831 35 891 60 900 55V164H0Z"/>
+  <path fill="#bcaa8e" d="M492 83 541 51 522 72 545 59 562 72 549 69 570 86ZM770 70 831 35 806 57 827 49 850 69 821 58Z"/>
+  <path fill="#556c74" d="M310 59Q460 50 574 99T842 75L900 69V151H310Z"/>
+  <path fill="#e8bd84" d="M419 107H900V190H400Z"/>
+  <path fill="#859799" d="M433 115Q622 105 718 119T900 121V190H430Z"/>
+  <path d="M472 121H715M635 128H748M589 137H674M640 143H718M601 153H690M651 160H727M483 128H604M708 134H781" stroke="#f3d093" stroke-width="2"/>
+  <g fill="#394f56">
+    <use xlink:href="#copse" transform="translate(752 115) scale(.47)"/>
+    <use xlink:href="#copse" transform="translate(850 119) scale(.58)"/>
+    <use xlink:href="#house" transform="translate(685 115) scale(.74)"/>
+    <use xlink:href="#house" transform="translate(705 114) scale(.9)"/>
+    <use xlink:href="#house" transform="translate(763 117)"/>
+    <use xlink:href="#house" transform="translate(781 113) scale(.8)"/>
+    <path d="M728 114V80H724L734 48 744 80H741V96L747 89H768L776 102V116Z"/>
+    <path d="M734 42V57M730 47H738" stroke="#394f56" stroke-width="1.7"/>
+    <path fill="#eed0a1" d="M731 91V83Q734 78 737 83V91ZM748 110V102H751V110Z"/>
+    <path d="M900 89Q848 97 772 110L679 114 646 118 787 121 735 128 900 139Z"/>
+  </g>
+  <path d="M413 122Q540 115 627 124L560 134 614 138 557 154H300Z" fill="#36515a"/>
+  <g fill="#243c47">
+    <use xlink:href="#copse" transform="translate(510 141) scale(1.1)"/>
+    <use xlink:href="#copse" transform="translate(549 143) scale(.73)"/>
+    <use xlink:href="#copse" transform="translate(815 148) scale(1.12)"/>
+    <path d="M900 114Q864 106 780 139L705 151 812 158 900 163ZM0 69 407 109 646 170 0 190Z"/>
+  </g>
+  <g fill="#142a36">
+    <use xlink:href="#copse" transform="translate(875 164) scale(1.4 1.95)"/>
+    <use xlink:href="#copse" transform="translate(458 192) scale(1.9)"/>
+    <use xlink:href="#copse" transform="translate(801 189)"/>
+    <path d="M0 103Q402 110 570 149T831 159L900 133V190H0Z"/>
+  </g>
+  <path fill="none" stroke="#344852" stroke-width="2" d="M578 33q7 1 9 6 4-6 11-6m4-12q6 1 9 4 3-5 9-5m-10 24q6 0 8 4 2-4 9-4"/>
+  <path fill="url(#ink)" d="M0 0H900V190H0Z"/>
+  <path fill="url(#shade)" d="M0 0H900V190H0Z"/>
+</svg>

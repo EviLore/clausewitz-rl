@@ -7,6 +7,7 @@
     <link rel="icon" href="./icons/compass.svg" />
     <link rel="stylesheet" href="./ui.css" />
     <script src="./ui.js"></script>
+    <script src="./board.js"></script>
     <style>
       #app-shell {
         height: 100dvh; min-height: 520px; display: grid;
@@ -36,29 +37,25 @@
         display: none; z-index: 16; box-shadow: 0 0 20px rgba(251, 113, 133, 0.45);
         white-space: nowrap;
       }
-      #hover-banner {
-        position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
-        background: var(--hud-bg); border: 1px solid var(--brass);
-        border-radius: 999px; padding: 5px 14px; font-family: var(--mono); font-size: 10.5px; font-weight: 600;
-        color: var(--text); pointer-events: none; white-space: nowrap; display: none;
-        box-shadow: var(--shadow); z-index: 18;
-      }
-
       /* Always-Visible Map Legend Strip */
       #map-legend {
         display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap;
         padding: 5px 14px; background: var(--hud-sub); border-top: 1px solid var(--border);
-        font-family: var(--mono); font-size: 11px; color: var(--muted); overflow: hidden;
+        font-family: var(--sans); font-size: 12px; color: var(--muted); overflow: hidden;
       }
       .legend-items { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; overflow: hidden; }
       .leg-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-      .leg-swatch { width: 9px; height: 9px; border-radius: 2px; display: inline-block; border: 1px solid var(--border-strong); }
+      .leg-item canvas { width: 21px; height: 21px; }
+      @media (max-width: 590px) {
+        .legend-items .leg-item:first-child { display: none; }
+        .leg-item canvas { width: 16px; height: 16px; }
+      }
       #guide { width: min(440px, 92vw); padding: 20px; border-radius: 10px; margin: auto; color: var(--text); }
       #guide::backdrop { background: #080e19b8; }
       #guide p { line-height: 1.55; margin-top: 12px; color: var(--muted); }
       #guide strong { color: var(--text); }
-      #btn-guide { padding: 6px 10px; font: 600 12px var(--sans); }
-      @media (max-width: 400px) { .legend-items .leg-item:nth-child(-n+3) { display: none; } }
+      #btn-guide { white-space: nowrap; padding: 6px 10px; font: 600 12px var(--sans); }
+      @media (max-width: 470px) { .legend-items .leg-item:nth-child(-n+3) { display: none; } }
 
       /* Context-Aware Bottom Command Bar */
       #bottom-bar {
@@ -99,20 +96,35 @@
         width: clamp(354px, 31vw, 440px); background: var(--hud-bg); border-left: 1px solid var(--border-strong);
       }
       #app-shell.lab-hidden #lab-panel { display: none; }
-      .lab-top { padding: 16px; }
-      .lab-header { display: flex; align-items: center; justify-content: space-between; }
-      .lab-title { font: bold 21px var(--serif); }
-      .phi-pill { font: 600 12px var(--mono); }
-      .lab-intro { color: var(--muted); font-size: 12px; line-height: 1.55; margin: 4px 0 12px; }
-      .mode-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-      .mode-btn, .preset-tile { padding: 10px 4px; text-align: center; font-weight: 600; font-size: 12px; }
-      .mode-btn.active { border-color: var(--brass); background: var(--brass-dim); color: var(--brass); }
+      .lab-header {
+        background: var(--ink) url("./icons/valley.svg") right center / cover;
+        padding: 0 17px; min-height: 76px; aspect-ratio: 5 / 1;
+        display: flex; flex-direction: column; justify-content: center; gap: 4px;
+      }
+      .lab-title { color: #fff7e6; font: bold 25px var(--serif); }
+      .lab-intro { color: var(--gold); font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: .07em; }
+      .mode-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 12px 16px; }
+      .mode-btn, .preset-tile { padding: 9px 3px; text-align: center; font-weight: 600; font-size: 12px; }
+      .mode-btn.active, .preset-tile.active { border-color: var(--brass); background: var(--brass-dim); color: var(--brass); }
+      .mode-btn svg, .preset-tile svg { vertical-align: -3px; margin-right: 5px; width: 15px; height: 15px; }
       .mode-btn small, .preset-tile small { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 400; }
-      #scoreboard { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 16px 12px; }
-      .score-card { min-width: 0; padding-top: 9px; }
-      .score-card.blue { border-top: 2px solid var(--blue); }
-      .score-card.red { border-top: 2px solid var(--red); }
-      .force-head { margin-bottom: 8px; }
+      #scoreboard { display: grid; gap: 7px; padding: 0 16px 6px; }
+      .matchup {
+        display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center;
+        padding: 10px 0 3px; border-top: 1px solid var(--border);
+      }
+      #p0-name { color: var(--blue); }
+      #p1-name { color: var(--red); text-align: right; }
+      .phi-pill { font: 600 11px var(--mono); }
+      .comparison {
+        display: grid; grid-template-columns: 34px 1fr 54px 1fr 34px; gap: 6px; align-items: center;
+        color: var(--muted); font-size: 11px; text-align: center;
+      }
+      .comparison strong { font: 600 11px var(--mono); color: var(--text); }
+      .comparison strong:first-child { text-align: left; }
+      .comparison strong:last-child { text-align: right; }
+      .comparison .meter-track { height: 6px; }
+      .comparison .hp-b { margin-left: auto; }
       .lab-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--border-strong); }
       .lab-tab { padding: 12px 0; background: transparent; border: 0; border-radius: 0; font-weight: 600; color: var(--muted); }
       .lab-tab:hover { color: var(--text); }
@@ -126,6 +138,10 @@
       .lab-card-h span + span { color: var(--brass); font: 600 11px var(--mono); text-align: right; }
       .lab-explain { font-size: 12px; color: var(--muted); line-height: 1.55; margin-bottom: 8px; }
       .lab-cta-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+      .trajectory { display: block; width: 100%; fill: var(--muted); font: 10.5px var(--sans); }
+      .score-row { display: grid; grid-template-columns: 36px 1fr 45px; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 12px; }
+      .score-row span { text-align: right; font: 600 12px var(--mono); }
+      .score-row .meter-track { height: 7px; }
       .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
       .kpi-box { background: var(--hud-sub); border-radius: 5px; padding: 9px 10px; }
       .kpi-lbl { font-size: 11px; color: var(--muted); }
@@ -203,30 +219,46 @@
         display: none; align-items: center; justify-content: center; z-index: 40;
       }
       .modal-card {
-        width: min(760px, 94vw); max-height: 90vh; overflow-y: auto;
-        border-radius: 16px; padding: 20px 24px;
+        width: min(960px, 96vw); max-height: 93dvh; overflow: hidden;
+        border-radius: 16px; display: grid; grid-template-columns: 34% minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
       }
-      .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-      .modal-title { font-family: var(--serif); font-size: 18px; font-weight: 700; letter-spacing: 0.04em; color: var(--brass); }
+      .site-preview {
+        grid-area: 1 / 1 / 4 / 2; min-height: 0; position: relative; isolation: isolate;
+        background: radial-gradient(ellipse, #254154, #112131); color: #fff6e3;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 18px; gap: 18px; text-align: center;
+      }
+      .site-preview::before {
+        content: ""; position: absolute; inset: 0; z-index: -1; opacity: .22;
+        background: url("./icons/contours.svg") center / cover;
+      }
+      .site-preview h3 { font: bold 28px var(--serif); margin: 6px 0; }
+      #preview-year, #preview-count { font: 600 11px var(--mono); color: var(--gold); text-transform: uppercase; letter-spacing: .09em; }
+      #preview-type { font-size: 13px; color: #e1e6e8; }
+      #preview-map { width: 100%; min-height: 0; object-fit: contain; filter: drop-shadow(0 5px 8px #06101b77); }
+      .modal-head, .setup-fields, .modal-actions { margin: 0 22px; }
+      .setup-fields { overflow: auto; margin: 0; padding: 0 22px 16px; }
+      .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding: 14px 0; }
+      .modal-title { font: bold 24px var(--serif); color: var(--text); }
       .sec-h { font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin: 12px 0 6px; }
       .preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
-      .preset-tile.active { color: var(--brass); border-color: var(--brass); background: var(--brass-dim); }
-      .site-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .site-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
       .site-chip {
         appearance: none; border: 1px solid var(--border); background: var(--hud-sub);
         color: var(--text); border-radius: 8px; padding: 7px 8px; cursor: pointer; text-align: left;
       }
-      .site-chip.active { border-color: var(--brass); background: var(--brass-dim); }
-      .site-chip .sc-n { font-weight: 700; font-size: 11px; }
+      .site-chip.active { box-shadow: inset 3px 0 var(--brass); border-color: var(--brass); background: var(--brass-dim); }
+      .site-chip .sc-n { font-weight: 700; font-size: 12px; }
       .site-chip .sc-t { font-family: var(--sans); font-size: 11px; color: var(--muted); margin-top: 1px; }
-      .setup-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+      .setup-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
       .field { display: flex; flex-direction: column; gap: 4px; }
       .field label { font-size: 12px; color: var(--muted); }
       select, input[type='number'] {
         background: var(--input-bg); border: 1px solid var(--border-strong); color: var(--text);
         font-family: var(--sans); font-size: 12px; padding: 7px 9px; border-radius: 7px;
       }
-      .modal-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+      .modal-actions { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
 
       /* Victory Card */
       .vic-card { width: 390px; border-radius: 16px; padding: 24px; text-align: center; }
@@ -258,11 +290,24 @@
       @media (max-width: 930px) {
         #lab-panel { position: absolute; right: 0; inset-block: 0; z-index: 20; width: min(420px, 100vw); box-shadow: var(--shadow); }
       }
+      @media (max-width: 780px), (max-height: 420px) {
+        .modal-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+        .modal-head, .modal-actions { margin: 0 14px; padding: 8px 0; }
+        .modal-title { font-size: 20px; }
+        .setup-fields { padding-inline: 14px; }
+        .site-preview { grid-area: 2 / 1; flex-direction: row; padding: 8px 14px; text-align: left; gap: 12px; justify-content: space-between; }
+        .site-preview h3 { font-size: 19px; margin: 2px 0; }
+        #preview-map { width: min(32vw, 104px); height: 82px; }
+        #preview-type { font-size: 12px; }
+        #preview-year, #preview-count { font-size: 10px; }
+        #preview-count { display: none; }
+      }
+      @media (max-height: 420px) {
+        .site-preview { display: none; }
+        .modal-card { grid-template-rows: auto minmax(0, 1fr) auto; }
+      }
       @media (max-width: 700px) {
-        .site-grid { grid-template-columns: repeat(3, 1fr); }
-        .preset-grid { grid-template-columns: 1fr 1fr; }
-        .modal-card { padding: 14px; max-height: 94dvh; }
-        .modal-title { font-size: 17px; }
+        .preset-grid { grid-template-columns: repeat(3, 1fr); }
         #turn-banner, #bottom-bar, #map-legend { padding: 8px; gap: 8px; }
         .site { padding-right: 8px; }
         #med-site { font-size: 16px; }
@@ -275,19 +320,18 @@
         .unit-emblem { width: 38px; height: 42px; }
         .unit-dock-name, .unit-dock-sub { white-space: normal; }
         #bottom-bar:has(#ai-orders.active, #done-orders.active) { grid-template-columns: 1fr; }
-        #hover-banner, #hq-alert { max-width: 96%; white-space: normal; }
+        #hq-alert { max-width: 96%; white-space: normal; }
       }
       @media (max-width: 480px) {
         .setup-cols { grid-template-columns: 1fr; }
         .site-grid { grid-template-columns: 1fr 1fr; }
         .field select, .field input { font-size: 16px; }
-        .modal-actions { justify-content: center; }
+        .modal-actions .cmd-btn { flex: 1; }
+        .preset-tile svg { display: none; }
         .seg-pill { padding: 9px 4px; font-size: 10px; }
         .camera button { height: 32px; }
-        .leg-item:first-child { display: none; }
-        .lab-top, #scoreboard, .lab-card { padding-inline: 12px; }
-        .meter-pair { gap: 5px; }
-        .meter-lbl { font-size: 9px; }
+        .mode-strip, #scoreboard, .lab-card { padding-inline: 12px; }
+        .comparison { gap: 4px; }
       }
       @media (max-width: 410px) {
         .brand::before { display: none; }
@@ -295,6 +339,10 @@
       }
       @media (max-width: 355px) {
         .brand { font-size: 11px; }
+        #btn-guide { padding-inline: 5px; font-size: 11px; }
+        #map-legend { gap: 4px; padding-inline: 5px; }
+        .legend-items, .leg-item { gap: 3px; }
+        .camera button { padding-inline: 6px; }
         .brand small { display: none; }
         .tools { gap: 3px; }
         .tools button { padding-inline: 4px; }
@@ -302,7 +350,7 @@
         #turn-banner { font-size: 11px; }
       }
       @media (hover: none) {
-        #ui-tooltip, #hex-tooltip, #hover-banner { display: none !important; }
+        #ui-tooltip, #hex-tooltip { display: none !important; }
       }
     </style>
   </head>
@@ -344,17 +392,16 @@
           <div id="viewport">
             <canvas id="hex-canvas" aria-label="Battlefield map"></canvas>
             <div id="hq-alert">⚠ COMMAND HQ CONTESTED — EXPEL ENEMY BEFORE NEXT TURN!</div>
-            <div id="hover-banner"></div>
           </div>
 
           <!-- Always-Visible Map Symbol Legend -->
           <div id="map-legend">
             <div class="legend-items">
-              <span class="leg-item"><span class="leg-swatch" style="background:#f1e8d4"></span>Plains</span>
-              <span class="leg-item" data-tip="Cover and concealment"><span class="leg-swatch" style="background:#82a47a"></span>Woods</span>
-              <span class="leg-item" data-tip="Increased visibility">▲ Ridge</span>
-              <span class="leg-item" data-tip="Magazine supplies nearby units">△ Supply</span>
-              <span class="leg-item" data-tip="Hold the enemy HQ for one turn to win">★ HQ</span>
+              <span class="leg-item"><canvas data-symbol="0" aria-hidden="true"></canvas>Plains</span>
+              <span class="leg-item" data-tip="Cover and concealment"><canvas data-symbol="1" aria-hidden="true"></canvas>Woods</span>
+              <span class="leg-item" data-tip="Increased visibility"><canvas data-symbol="2" aria-hidden="true"></canvas>Ridge</span>
+              <span class="leg-item" data-tip="Magazine supplies nearby units"><canvas data-symbol="supply" aria-hidden="true"></canvas>Supply</span>
+              <span class="leg-item" data-tip="Hold the enemy HQ for one turn to win"><canvas data-symbol="hq" aria-hidden="true"></canvas>HQ</span>
             </div>
             <button id="btn-guide" aria-haspopup="dialog">How to play</button>
             <div class="camera">
@@ -414,50 +461,41 @@
         <aside id="lab-panel">
           <div class="lab-top">
             <div class="lab-header">
-              <span class="lab-title">Command &amp; RL lab</span>
-              <span id="phi-mini" class="phi-pill" data-tip="Operational Potential Φ(Blue): >0 favors Blue, <0 favors Red">Φ +0.00</span>
+              <div class="lab-intro"></div>
+              <h2 class="lab-title">Command lab</h2>
             </div>
-            <div class="lab-intro"></div>
             <div class="mode-strip" id="quick-modes" aria-label="Start a new match"></div>
           </div>
 
-          <!-- Compact Blue vs Red Scoreboard -->
           <div id="scoreboard">
-            <div class="score-card blue">
-              <div class="force-head">
-                <span id="p0-name" class="force-name" style="color: var(--blue)">BLUE CORPS</span>
-                <span id="p0-mags" class="force-mags" data-tip="Blue Supply Magazines controlled (30% of operational score)">MAG 0%</span>
-              </div>
-              <div class="meter-pair">
-                <div class="meter" data-tip="Blue Corps aggregate Strength (remaining HP / initial HP)">
-                  <div class="meter-lbl"><span>STR</span><strong id="hp-blue">100%</strong></div>
-                  <div class="meter-track"><div id="hp-bar-b" class="meter-fill hp-b" style="width: 100%"></div></div>
-                </div>
-                <div class="meter" data-tip="Blue Corps mean Morale (<30% = Shaken)">
-                  <div class="meter-lbl"><span>MOR</span><strong id="m-blue">100%</strong></div>
-                  <div class="meter-track"><div id="m-bar-b" class="meter-fill mor" style="width: 100%"></div></div>
-                </div>
-              </div>
+            <div class="matchup">
+              <span id="p0-name" class="force-name"></span>
+              <span id="phi-mini" class="phi-pill" data-tip="Operational potential Φ. Positive favors Blue, negative favors Red."></span>
+              <span id="p1-name" class="force-name"></span>
             </div>
-            <div class="score-card red">
-              <div class="force-head">
-                <span id="p1-name" class="force-name" style="color: var(--red)">RED CORPS</span>
-                <span id="p1-mags" class="force-mags" data-tip="Red Supply Magazines controlled (30% of operational score)">MAG 0%</span>
-              </div>
-              <div class="meter-pair">
-                <div class="meter" data-tip="Red Corps aggregate Strength (remaining HP / initial HP)">
-                  <div class="meter-lbl"><span>STR</span><strong id="hp-red">100%</strong></div>
-                  <div class="meter-track"><div id="hp-bar-r" class="meter-fill hp-r" style="width: 100%"></div></div>
-                </div>
-                <div class="meter" data-tip="Red Corps mean Morale (<30% = Shaken)">
-                  <div class="meter-lbl"><span>MOR</span><strong id="m-red">100%</strong></div>
-                  <div class="meter-track"><div id="m-bar-r" class="meter-fill mor" style="width: 100%"></div></div>
-                </div>
-              </div>
+            <div class="comparison" data-tip="Remaining strength as a percentage of starting strength">
+              <strong id="hp-blue"></strong>
+              <div class="meter-track"><div id="hp-bar-b" class="meter-fill hp-b"></div></div>
+              <span>Strength</span>
+              <div class="meter-track"><div id="hp-bar-r" class="meter-fill hp-r"></div></div>
+              <strong id="hp-red"></strong>
+            </div>
+            <div class="comparison" data-tip="Mean morale across units. Below 30% a unit is shaken.">
+              <strong id="m-blue"></strong>
+              <div class="meter-track"><div id="m-bar-b" class="meter-fill hp-b"></div></div>
+              <span>Morale</span>
+              <div class="meter-track"><div id="m-bar-r" class="meter-fill hp-r"></div></div>
+              <strong id="m-red"></strong>
+            </div>
+            <div class="comparison" data-tip="Share of supply magazines controlled">
+              <strong id="p0-mags"></strong>
+              <div class="meter-track"><div id="supply-bar-b" class="meter-fill hp-b"></div></div>
+              <span>Supply</span>
+              <div class="meter-track"><div id="supply-bar-r" class="meter-fill hp-r"></div></div>
+              <strong id="p1-mags"></strong>
             </div>
           </div>
 
-          <!-- 4-Tab Lab Navigation -->
           <div class="lab-tabs" id="lab-tabs">
             <button class="lab-tab active" data-tab="live">Overview</button>
             <button class="lab-tab" data-tab="staff">Staff</button>
@@ -478,45 +516,55 @@
         <h2 id="guide-title" class="modal-title">How to play</h2>
         <button class="icon-btn">Close</button>
       </form>
-      <p><strong>Win the battle.</strong> Hold the opposing HQ (★) through the other side’s turn or eliminate their units. At the turn limit, the operational scores decide the result.</p>
+      <p><strong>Win the battle.</strong> Hold the opposing HQ (flagged fort) through the other side’s turn or eliminate their units. At the turn limit, the operational scores decide the result.</p>
       <p><strong>Give an order.</strong> The gold ring marks the active unit. Select a blue hex to move or an amber target to attack. Press H or Space to hold. Infantry forms a square when it holds.</p>
-      <p><strong>Read the map.</strong> The bars under each unit show strength and morale. Triangles mark supply magazines. Blue and Red views show each side’s fog of war. Umpire reveals both sides.</p>
+      <p><strong>Read the map.</strong> The bars under each unit show strength and morale. Tents mark supply magazines. Blue and Red views show each side’s fog of war. Umpire reveals both sides.</p>
       <p><strong>Inspect the battle.</strong> Drag to pan, scroll or use + and − to zoom, and select the percentage to reset. Press R for the lab or L for the dispatch log.</p>
     </dialog>
 
     <!-- CAMPAIGN DEPLOYMENT / BATTLE SETUP MODAL -->
     <dialog id="setup-modal" aria-label="New battle">
       <div class="hud-panel modal-card">
+        <section class="site-preview" aria-label="Site outline" aria-live="polite">
+          <div>
+            <div id="preview-year"></div>
+            <h3 id="preview-name"></h3>
+            <div id="preview-type"></div>
+          </div>
+          <canvas id="preview-map" width="640" height="580" aria-hidden="true"></canvas>
+          <div id="preview-count"></div>
+        </section>
         <div class="modal-head">
           <span class="modal-title">New battle</span>
           <button id="btn-close-setup" class="icon-btn">✕ Close</button>
         </div>
 
-        <div class="sec-h">Matchup</div>
-        <div class="preset-grid"></div>
+        <div class="setup-fields">
+          <div class="sec-h">Matchup</div>
+          <div class="preset-grid"></div>
 
-        <div class="sec-h">Battle site</div>
-        <div id="site-grid" class="site-grid"></div>
+          <div class="sec-h">Battle site</div>
+          <div id="site-grid" class="site-grid"></div>
 
-        <div class="setup-cols">
-          <div class="field">
-            <label for="sel-theater">Campaign doctrine</label>
-            <select id="sel-theater"></select>
-          </div>
-          <div class="field">
-            <label for="inp-seed">Battle seed (optional)</label>
-            <input id="inp-seed" type="number" placeholder="e.g. 42" />
-          </div>
-          <div class="field">
-            <label for="sel-p0" style="color: var(--blue)">Blue commander · South</label>
-            <select id="sel-p0"></select>
-          </div>
-          <div class="field">
-            <label for="sel-p1" style="color: var(--red)">Red commander · North</label>
-            <select id="sel-p1"></select>
+          <div class="setup-cols">
+            <div class="field">
+              <label for="sel-theater">Campaign doctrine</label>
+              <select id="sel-theater"></select>
+            </div>
+            <div class="field">
+              <label for="inp-seed">Battle seed (optional)</label>
+              <input id="inp-seed" type="number" placeholder="e.g. 42" />
+            </div>
+            <div class="field">
+              <label for="sel-p0" style="color: var(--blue)">Blue commander · South</label>
+              <select id="sel-p0"></select>
+            </div>
+            <div class="field">
+              <label for="sel-p1" style="color: var(--red)">Red commander · North</label>
+              <select id="sel-p1"></select>
+            </div>
           </div>
         </div>
-
         <div class="modal-actions">
           <button id="btn-swap" class="icon-btn">Swap sides</button>
           <button id="btn-start" class="cmd-btn hold" style="padding: 9px 20px">Begin battle</button>
@@ -548,41 +596,6 @@
         ART: { title: 'Gribeauval 12-lb Battery', short: 'Field Artillery', role: 'Range 2–4 (+1 Ridge). Shatters Squares & morale; needs forward spotters.' },
         HUS: { title: 'Hussar Vedette Squadron', short: 'Hussar Vedettes', role: 'Fast recon piercing Fog of War, spotting for guns, & raiding Magazines.' },
         TIR: { title: 'Tirailleurs / Jäger', short: 'Tirailleurs', role: 'Loose-order skirmishers thriving in Woods/Villages with range-2 fire.' },
-      };
-
-      const PALETTES = {
-        dark: {
-          extrude: '#04070e',
-          fill: ['#111e33', '#15362c', '#2c253d', '#3a2c14'],
-          stroke: ['#243a5c', '#266956', '#615082', '#d97706'],
-          riverFill: '#082542', riverDeep: '#051a30', riverBank: '#1b3d59', riverWave: 'rgba(125, 211, 252, 0.36)',
-          cliffFill: '#1c1826', cliffShadow: '#0e0c16', cliffStroke: '#4c5b72', cliffHatch: 'rgba(148, 163, 184, 0.28)',
-          bridgePlank: '#8c5a2c', bridgeRail: '#e2a960', bridgePost: '#4f3014',
-          woodShadow: 'rgba(0, 0, 0, 0.35)', woodDot: 'rgba(52, 211, 153, 0.30)', woodHi: 'rgba(110, 231, 183, 0.24)',
-          roof: '#b45309', wall: '#d6c7a9',
-          ridgeLine: 'rgba(196, 181, 253, 0.32)', ridgeTop: 'rgba(221, 214, 254, 0.10)',
-          fogFill: 'rgba(3, 6, 13, 0.60)',
-          blueBase: '#041f35', blueFill: '#0b3c61', blueStroke: '#38bdf8',
-          redBase: '#360416', redFill: '#630c2b', redStroke: '#fb7185',
-          textOnUnit: '#f8fafc', label: 'rgba(212, 166, 87, 0.72)', coord: 'rgba(148, 163, 184, 0.42)',
-          tentFill: '#e2d7be', tentStroke: '#b45309',
-        },
-        parchment: {
-          extrude: '#8d7a5c',
-          fill: ['#f1e8d4', '#cad9be', '#ded0b6', '#ead5a5'],
-          stroke: ['#c3b393', '#789669', '#99825f', '#b45309'],
-          riverFill: '#93bed8', riverDeep: '#76a7c7', riverBank: '#c2b08d', riverWave: 'rgba(255, 255, 255, 0.62)',
-          cliffFill: '#b8aa93', cliffShadow: '#857761', cliffStroke: '#6b5b45', cliffHatch: 'rgba(65, 50, 32, 0.38)',
-          bridgePlank: '#946130', bridgeRail: '#4d2f14', bridgePost: '#38200b',
-          woodShadow: 'rgba(42, 56, 32, 0.24)', woodDot: 'rgba(44, 114, 62, 0.42)', woodHi: 'rgba(104, 168, 98, 0.38)',
-          roof: '#a63a2b', wall: '#f8f2e4',
-          ridgeLine: 'rgba(118, 84, 46, 0.42)', ridgeTop: 'rgba(255, 250, 238, 0.28)',
-          fogFill: 'rgba(47, 43, 36, 0.43)',
-          blueBase: '#072f49', blueFill: '#0e4f78', blueStroke: '#0284c7',
-          redBase: '#570921', redFill: '#96173d', redStroke: '#e11d48',
-          textOnUnit: '#fffdf7', label: 'rgba(92, 70, 42, 0.80)', coord: 'rgba(92, 70, 42, 0.48)',
-          tentFill: '#faf3e0', tentStroke: '#9a6b25',
-        },
       };
 
       // Procedural Web Audio Synthesizer (wooden counter clack, cannon boom, victory bugle)
@@ -671,7 +684,6 @@
       let lastEventSeq = 0;
       let victoryDismissed = false;
       let activeLabTab = 'live';
-      let hasPolicy = false;
       let standaloneMode = false;
 
       // Camera (zoom & pan) + micro screen-shake
@@ -695,7 +707,6 @@
       const canvas = document.getElementById('hex-canvas');
       const ctx = canvas.getContext('2d');
       const viewport = document.getElementById('viewport');
-      const hoverBanner = document.getElementById('hover-banner');
       const hexTooltip = document.getElementById('hex-tooltip');
       const uiTooltip = document.getElementById('ui-tooltip');
       const errorBanner = document.getElementById('error-banner');
@@ -726,27 +737,9 @@
         setTimeout(() => { errorBanner.style.display = 'none'; }, 5000);
       }
 
-      function hexHash(i) {
-        let x = (i * 2654435761) >>> 0;
-        return (x % 1000) / 1000;
-      }
-
       function hexCenter(idx, size, ox, oy) {
         const r = Math.floor(idx / COLS), c = idx % COLS;
         return [ox + size * Math.sqrt(3) * (c + 0.5 * (r & 1)), oy + size * 1.5 * r];
-      }
-
-      function hexNeighbors(idx) {
-        const r = Math.floor(idx / COLS), c = idx % COLS;
-        const deltas = (r & 1)
-          ? [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, 0], [1, 1]]
-          : [[-1, -1], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 0]];
-        const out = [];
-        for (const [dr, dc] of deltas) {
-          const nr = r + dr, nc = c + dc;
-          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) out.push(nr * COLS + nc);
-        }
-        return out;
       }
 
       function screenToBoard(sx, sy) {
@@ -770,17 +763,6 @@
         for (let i = 0; i < 6; i++) {
           const a = (Math.PI / 180) * (60 * i - 30);
           const px = x + size * Math.cos(a), py = y + size * Math.sin(a);
-          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
-        }
-        c.closePath();
-      }
-
-      function drawStar(x, y, rOuter, rInner, c = ctx) {
-        c.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const r = i % 2 === 0 ? rOuter : rInner;
-          const a = -Math.PI / 2 + (i * Math.PI) / 5;
-          const px = x + r * Math.cos(a), py = y + r * Math.sin(a);
           if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
         }
         c.closePath();
@@ -838,486 +820,53 @@
         lastEventSeq = seq;
       }
 
-      function drawTerrainArt(c, i, x, y, size, t, pal, isBridge) {
-        const h = hexHash(i);
-        if (t === 0 && h > 0.55) {
-          c.fillStyle = theme === 'parchment' ? 'rgba(138, 120, 86, 0.07)' : 'rgba(148, 163, 184, 0.035)';
-          drawHex(x, y, size * 0.84, c);
-          c.fill();
-        } else if (t === 1) {
-          const trees = [[-0.28, -0.18, 0.23], [0.24, -0.16, 0.21], [-0.04, 0.22, 0.24], [-0.30, 0.16, 0.16]];
-          for (const [dx, dy, rad] of trees) {
-            c.beginPath();
-            c.arc(x + dx * size + 1.4, y + dy * size + 1.8, rad * size, 0, Math.PI * 2);
-            c.fillStyle = pal.woodShadow;
-            c.fill();
-            c.beginPath();
-            c.arc(x + dx * size, y + dy * size, rad * size, 0, Math.PI * 2);
-            c.fillStyle = pal.woodDot;
-            c.fill();
-            c.beginPath();
-            c.arc(x + (dx - 0.05) * size, y + (dy - 0.05) * size, rad * size * 0.55, 0, Math.PI * 2);
-            c.fillStyle = pal.woodHi;
-            c.fill();
-          }
-          if (h > 0.62) {
-            const cw = size * 0.34, ch = size * 0.22;
-            const vx = x + size * 0.18, vy = y + size * 0.14;
-            c.fillStyle = pal.wall;
-            c.fillRect(vx - cw / 2, vy - ch / 2, cw, ch);
-            c.fillStyle = pal.roof;
-            c.beginPath();
-            c.moveTo(vx - cw * 0.62, vy - ch / 2);
-            c.lineTo(vx, vy - ch * 1.15);
-            c.lineTo(vx + cw * 0.62, vy - ch / 2);
-            c.closePath();
-            c.fill();
-          }
-        } else if (t === 2) {
-          drawHex(x, y, size * 0.72, c);
-          c.fillStyle = pal.ridgeTop;
-          c.fill();
-          c.strokeStyle = pal.ridgeLine;
-          c.lineWidth = 1.05;
-          c.stroke();
-          drawHex(x, y, size * 0.44, c);
-          c.strokeStyle = pal.ridgeLine;
-          c.lineWidth = 0.9;
-          c.stroke();
-          c.fillStyle = pal.ridgeLine;
-          c.beginPath(); c.arc(x, y, size * 0.08, 0, Math.PI * 2); c.fill();
-        }
-
-        if (isBridge) {
-          c.save();
-          const bw = size * 0.66, bh = size * 1.24;
-          c.fillStyle = 'rgba(0, 0, 0, 0.28)';
-          c.fillRect(x - bw / 2 + 2.5, y - bh / 2 + 2, bw, bh);
-          c.fillStyle = pal.bridgePlank;
-          c.fillRect(x - bw / 2, y - bh / 2, bw, bh);
-          c.strokeStyle = 'rgba(0, 0, 0, 0.32)';
-          c.lineWidth = 0.9;
-          for (let k = -3; k <= 3; k++) {
-            const py = y + k * (bh / 7.5);
-            c.beginPath(); c.moveTo(x - bw / 2, py); c.lineTo(x + bw / 2, py); c.stroke();
-          }
-          c.strokeStyle = pal.bridgeRail;
-          c.lineWidth = 2.0;
-          c.beginPath();
-          c.moveTo(x - bw / 2, y - bh / 2); c.lineTo(x - bw / 2, y + bh / 2);
-          c.moveTo(x + bw / 2, y - bh / 2); c.lineTo(x + bw / 2, y + bh / 2);
-          c.stroke();
-          c.fillStyle = pal.bridgePost;
-          for (const px of [x - bw / 2, x + bw / 2]) {
-            for (const py of [y - bh / 2, y, y + bh / 2]) {
-              c.fillRect(px - 1.8, py - 1.8, 3.6, 3.6);
-            }
-          }
-          c.restore();
-        }
-      }
-
-      function drawHQOrDepot(i, x, y, size, owner, isHq0, isHq1, occupied, contested, pal, now) {
-        const col = owner === 0 ? pal.blueStroke : owner === 1 ? pal.redStroke : '#d97706';
-        drawHex(x, y, size * 0.84);
-        ctx.strokeStyle = contested ? '#ef4444' : col;
-        ctx.lineWidth = contested ? 3.0 + Math.sin(now / 150) * 1.1 : (isHq0 || isHq1 ? 2.2 : 1.5);
-        ctx.stroke();
-
-        if (occupied) return;
-        ctx.save();
-        if (isHq0 || isHq1) {
-          // Star-fort citadel + animated waving regimental pennant
-          drawStar(x, y + size * 0.04, size * 0.42, size * 0.22);
-          ctx.fillStyle = owner === 0 ? 'rgba(14, 165, 233, 0.22)' : 'rgba(244, 63, 94, 0.22)';
-          ctx.fill();
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-          // Flagpole + animated waving pennant
-          const wave = Math.sin(now / 260 + i) * 2.2;
-          ctx.strokeStyle = pal.textOnUnit === '#f8fafc' ? '#e2e8f0' : '#3b2b18';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.moveTo(x - size * 0.08, y + size * 0.16); ctx.lineTo(x - size * 0.08, y - size * 0.44); ctx.stroke();
-          ctx.fillStyle = col;
-          ctx.beginPath();
-          ctx.moveTo(x - size * 0.08, y - size * 0.44);
-          ctx.quadraticCurveTo(x + size * 0.18, y - size * 0.48 + wave, x + size * 0.42, y - size * 0.34 + wave * 0.6);
-          ctx.lineTo(x - size * 0.08, y - size * 0.20);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = col;
-          ctx.font = `800 ${Math.max(7, Math.round(size * 0.25))}px "JetBrains Mono", Menlo, monospace`;
-          ctx.textAlign = 'center';
-          ctx.fillText(isHq0 ? 'HQ-B' : 'HQ-R', x, y + size * 0.56);
-        } else {
-          // Military Supply Magazine (twin canvas tents)
-          for (const dx of [-0.22, 0.20]) {
-            ctx.beginPath();
-            ctx.moveTo(x + (dx - 0.18) * size, y + size * 0.16);
-            ctx.lineTo(x + dx * size, y - size * 0.24);
-            ctx.lineTo(x + (dx + 0.18) * size, y + size * 0.16);
-            ctx.closePath();
-            ctx.fillStyle = pal.tentFill;
-            ctx.fill();
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 1.2;
-            ctx.stroke();
-          }
-          ctx.fillStyle = col;
-          ctx.font = `800 ${Math.max(7, Math.round(size * 0.24))}px "JetBrains Mono", Menlo, monospace`;
-          ctx.textAlign = 'center';
-          ctx.fillText('MAG', x, y + size * 0.48);
-        }
-        ctx.restore();
-      }
-
-      function unitIconSVG(type, px = 22) {
-        const paths = {
-          INF: `<path d="M5 19L19 5M19 5L16.5 4.2M19 5L19.8 7.5M5 19L3.5 20.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 19L5 5M5 5L7.5 4.2M5 5L4.2 7.5M19 19L20.5 20.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>`,
-          CAV: `<path d="M6.5 20h11v-2.2c-1.8-.8-2.4-2.4-2.2-4.6.2-1.8 1.5-2.6 2.8-2.7l.7-1.6-2.4-2.2c.2-1.2-.2-2.2-1.2-2.7l-1.4 1.5c-2.6-.2-5.4 1.5-6.6 4.4-1.2 2.8-.7 6.3-.7 10.1z" fill="currentColor"/><circle cx="13.5" cy="7.8" r="0.9" fill="var(--hud-bg)"/>`,
-          ART: `<path d="M3.5 14.5l12.2-5.8 1.6 3.1-11.5 4.8-2.3-2.1z" fill="currentColor"/><path d="M4 17.5l6.5-2.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="13.2" cy="15.4" r="3.8" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="13.2" cy="15.4" r="1.1" fill="currentColor"/><path d="M13.2 11.6v7.6M9.4 15.4h7.6" stroke="currentColor" stroke-width="1.1"/>`,
-          HUS: `<path d="M2.5 12c2.5-4.3 5.8-6.4 9.5-6.4s7 2.1 9.5 6.4c-2.5 4.3-5.8 6.4-9.5 6.4s-7-2.1-9.5-6.4z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="2.7" fill="currentColor"/><path d="M12 2.5v2M12 19.5v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
-          TIR: `<circle cx="12" cy="12" r="6.2" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2.5v4.2M12 17.3v4.2M2.5 12h4.2M17.3 12h4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>`,
-        };
-        return `<svg viewBox="0 0 24 24" width="${px}" height="${px}" style="display:block;flex-shrink:0">${paths[type] || ''}</svg>`;
-      }
-
-      function drawUnitIcon(c, type, cx, cy, r, col) {
-        c.save();
-        c.translate(cx, cy);
-        c.strokeStyle = col;
-        c.fillStyle = col;
-        c.lineCap = 'round';
-        c.lineJoin = 'round';
-        if (type === 'INF') {
-          // Crossed bayonet muskets
-          c.lineWidth = Math.max(1.4, r * 0.24);
-          c.beginPath();
-          c.moveTo(-r * 0.85, r * 0.72); c.lineTo(r * 0.85, -r * 0.78);
-          c.moveTo(r * 0.85, r * 0.72); c.lineTo(-r * 0.85, -r * 0.78);
-          c.stroke();
-          // Butt-stock weights at bottom & gleaming bayonet tips at top
-          c.lineWidth = Math.max(1.9, r * 0.34);
-          c.beginPath();
-          c.moveTo(-r * 0.92, r * 0.78); c.lineTo(-r * 0.56, r * 0.46);
-          c.moveTo(r * 0.92, r * 0.78); c.lineTo(r * 0.56, r * 0.46);
-          c.stroke();
-          c.beginPath();
-          c.moveTo(r * 0.88, -r * 0.80); c.lineTo(r * 0.58, -r * 0.80); c.lineTo(r * 0.86, -r * 0.50); c.closePath();
-          c.moveTo(-r * 0.88, -r * 0.80); c.lineTo(-r * 0.58, -r * 0.80); c.lineTo(-r * 0.86, -r * 0.50); c.closePath();
-          c.fill();
-        } else if (type === 'CAV') {
-          // Heavy warhorse / knight silhouette facing right
-          c.beginPath();
-          c.moveTo(-r * 0.75, r * 0.82);
-          c.lineTo(r * 0.72, r * 0.82);
-          c.lineTo(r * 0.72, r * 0.52);
-          c.quadraticCurveTo(r * 0.24, r * 0.36, r * 0.26, -r * 0.02);
-          c.lineTo(r * 0.82, -r * 0.04);
-          c.lineTo(r * 0.94, -r * 0.28);
-          c.lineTo(r * 0.48, -r * 0.62);
-          c.lineTo(r * 0.34, -r * 0.92);
-          c.lineTo(r * 0.06, -r * 0.68);
-          c.quadraticCurveTo(-r * 0.58, -r * 0.62, -r * 0.78, -r * 0.05);
-          c.quadraticCurveTo(-r * 0.88, r * 0.38, -r * 0.75, r * 0.82);
-          c.closePath();
-          c.fill();
-        } else if (type === 'ART') {
-          // Napoleonic field cannon barrel + carriage trail + spoked wheel
-          c.beginPath();
-          c.moveTo(-r * 0.92, r * 0.14);
-          c.lineTo(r * 0.72, -r * 0.66);
-          c.lineTo(r * 0.90, -r * 0.26);
-          c.lineTo(-r * 0.68, r * 0.38);
-          c.closePath();
-          c.fill();
-          // Carriage trail
-          c.lineWidth = Math.max(1.5, r * 0.25);
-          c.beginPath();
-          c.moveTo(-r * 0.92, r * 0.70); c.lineTo(-r * 0.10, r * 0.32);
-          c.stroke();
-          // Spoked wheel
-          const wx = r * 0.24, wy = r * 0.34, wr = r * 0.48;
-          c.lineWidth = Math.max(1.4, r * 0.22);
-          c.beginPath(); c.arc(wx, wy, wr, 0, Math.PI * 2); c.stroke();
-          c.lineWidth = Math.max(0.9, r * 0.13);
-          c.beginPath();
-          c.moveTo(wx - wr, wy); c.lineTo(wx + wr, wy);
-          c.moveTo(wx, wy - wr); c.lineTo(wx, wy + wr);
-          c.stroke();
-          c.beginPath(); c.arc(wx, wy, wr * 0.26, 0, Math.PI * 2); c.fill();
-        } else if (type === 'HUS') {
-          // Hussar vedette scouting eye (reconnaissance / Fog-of-War spotter)
-          c.lineWidth = Math.max(1.4, r * 0.24);
-          c.beginPath();
-          c.moveTo(-r * 0.95, 0);
-          c.quadraticCurveTo(0, -r * 0.88, r * 0.95, 0);
-          c.quadraticCurveTo(0, r * 0.88, -r * 0.95, 0);
-          c.closePath();
-          c.stroke();
-          c.beginPath(); c.arc(0, 0, r * 0.34, 0, Math.PI * 2); c.fill();
-        } else if (type === 'TIR') {
-          // Tirailleur sharpshooter crosshair reticle
-          c.lineWidth = Math.max(1.3, r * 0.22);
-          c.beginPath(); c.arc(0, 0, r * 0.58, 0, Math.PI * 2); c.stroke();
-          c.beginPath();
-          c.moveTo(0, -r * 0.95); c.lineTo(0, -r * 0.36);
-          c.moveTo(0, r * 0.36); c.lineTo(0, r * 0.95);
-          c.moveTo(-r * 0.95, 0); c.lineTo(-r * 0.36, 0);
-          c.moveTo(r * 0.36, 0); c.lineTo(r * 0.95, 0);
-          c.stroke();
-          c.beginPath(); c.arc(0, 0, r * 0.20, 0, Math.PI * 2); c.fill();
-        }
-        c.restore();
-      }
-
-      function drawUnitPiece(x, y, size, unit, isActive, pal, now) {
-        const isBlue = unit.owner === 0;
-        const primary = isBlue ? pal.blueStroke : pal.redStroke;
-        const fill = isBlue ? pal.blueFill : pal.redFill;
-        const baseCol = isBlue ? pal.blueBase : pal.redBase;
-        ctx.save();
-        // Scale the fixed-width strokes, text and status bars with small counters.
-        if (size < 24) {
-          ctx.translate(x, y);
-          ctx.scale(size / 24, size / 24);
-          x = y = 0;
-          size = 24;
-        }
-        const w = size * 1.24, h = size * 0.96;
-
-        // Golden command halo on active unit
-        if (isActive) {
-          ctx.beginPath();
-          ctx.arc(x, y, size * 0.88, 0, Math.PI * 2);
-          ctx.strokeStyle = 'rgba(245, 158, 11, 0.88)';
-          ctx.lineWidth = 2.8;
-          ctx.stroke();
-        }
-
-        const traceShape = (dy = 0) => {
-          if (unit.type === 'HUS') {
-            ctx.beginPath();
-            ctx.moveTo(x, y + dy - h * 0.68);
-            ctx.lineTo(x + w * 0.60, y + dy);
-            ctx.lineTo(x, y + dy + h * 0.62);
-            ctx.lineTo(x - w * 0.60, y + dy);
-            ctx.closePath();
-          } else if (unit.type === 'TIR') {
-            ctx.beginPath();
-            ctx.moveTo(x - w / 2, y + dy - h * 0.30);
-            ctx.lineTo(x, y + dy - h * 0.62);
-            ctx.lineTo(x + w / 2, y + dy - h * 0.30);
-            ctx.lineTo(x + w / 2, y + dy + h / 2);
-            ctx.lineTo(x - w / 2, y + dy + h / 2);
-            ctx.closePath();
-          } else {
-            ctx.beginPath();
-            ctx.roundRect(x - w / 2, y + dy - h / 2, w, h, 3.8);
-          }
-        };
-
-        // Crisp offset drop shadow + 3D tabletop wooden/enamel counter extrusion (zero shadowBlur!)
-        traceShape(5.2);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-        ctx.fill();
-        traceShape(3.2);
-        ctx.fillStyle = baseCol;
-        ctx.fill();
-
-        // Top enamel face
-        traceShape(0);
-        ctx.fillStyle = fill;
-        ctx.fill();
-
-        // Subtle dark nameplate band at bottom of rectangular/shield counters for high-contrast code
-        if (unit.type !== 'HUS') {
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-          ctx.fillRect(x - w / 2 + 1.5, y + h * 0.08, w - 3, h * 0.40);
-        }
-
-        // Crisp rim
-        ctx.lineWidth = unit.square ? 2.4 : 1.7;
-        if (unit.shaken) ctx.setLineDash([3, 2]);
-        ctx.strokeStyle = unit.square ? '#34d399' : unit.shaken ? '#fbbf24' : unit.in_supply ? primary : '#f59e0b';
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Glossy top highlight edge
-        if (unit.type !== 'HUS' && unit.type !== 'TIR') {
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
-          ctx.lineWidth = 0.9;
-          ctx.beginPath();
-          ctx.moveTo(x - w / 2 + 3, y - h / 2 + 1.6);
-          ctx.lineTo(x + w / 2 - 3, y - h / 2 + 1.6);
-          ctx.stroke();
-        }
-
-        // Infantry Square 4-wall hollow emblem
-        if (unit.square) {
-          ctx.strokeStyle = 'rgba(52, 211, 153, 0.88)';
-          ctx.lineWidth = 1.25;
-          ctx.strokeRect(x - w / 2 + 2.8, y - h / 2 + 2.8, w - 5.6, h - 5.6);
-        }
-
-        // Intuitive Napoleonic Arm Vector Icon (top half) + Crisp Abbreviation (bottom half)
-        const iconY = unit.type === 'HUS' ? y - h * 0.14 : y - h * 0.17;
-        const iconR = unit.type === 'HUS' ? size * 0.22 : size * 0.25;
-        drawUnitIcon(ctx, unit.type, x, iconY, iconR, pal.textOnUnit);
-
-        const lblY = unit.type === 'HUS' ? y + h * 0.22 : y + h * 0.29;
-        ctx.fillStyle = pal.textOnUnit;
-        ctx.font = `800 ${Math.max(7.5, Math.round(size * 0.25))}px "JetBrains Mono", Menlo, monospace`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(unit.type, x, lblY);
-
-        // Dual HP & Morale bars tucked under extruded base
-        const bw = w * 0.92;
-        const hpFrac = Math.max(0, Math.min(1, unit.hp / unit.max_hp));
-        const mFrac = Math.max(0, Math.min(1, unit.morale));
-        const barY = y + (unit.type === 'HUS' ? h * 0.64 : h / 2) + 4.0;
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.86)';
-        ctx.fillRect(x - bw / 2, barY, bw, 5.4);
-        ctx.fillStyle = hpFrac > 0.5 ? '#10b981' : hpFrac > 0.25 ? '#f59e0b' : '#ef4444';
-        ctx.fillRect(x - bw / 2, barY, bw * hpFrac, 2.3);
-        ctx.fillStyle = unit.shaken ? '#ef4444' : '#fbbf24';
-        ctx.fillRect(x - bw / 2, barY + 2.9, bw * mFrac, 2.1);
-
-        // Ready-to-act dot (top-left)
-        if (unit.ready && state && unit.owner === state.current_player && !state.done) {
-          ctx.fillStyle = '#fef08a';
-          ctx.beginPath(); ctx.arc(x - w / 2 + 3.2, y - h / 2 + 3.2, 2.4, 0, Math.PI * 2); ctx.fill();
-        }
-        // Out-of-supply amber pip (top-right)
-        if (!unit.in_supply) {
-          ctx.fillStyle = '#f59e0b';
-          ctx.beginPath(); ctx.arc(x + w / 2 - 3.2, y - h / 2 + 3.2, 2.6, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      function isBridgeHex(i) {
-        if (!state) return false;
-        const t = state.terrain[i];
-        if (t === 3 || t === 4 || state.obstacle_kind !== 'river') return false;
+      function isBridgeHex(i, board = state) {
+        const t = board.terrain[i];
+        if (t === 3 || t === 4 || board.obstacle_kind !== 'river') return false;
+        // Both river sites reserve the two middle rows for water and crossings.
         const r = Math.floor(i / COLS);
-        if (r !== 5 && r !== 6) return false;
-        return hexNeighbors(i).some((nb) => state.terrain[nb] === 4);
+        return r === 5 || r === 6;
       }
 
-      function rebuildTerrainCache(W, H, dpr, size, ox, oy, gridW, pal) {
-        terrainCache.width = Math.round(W * dpr);
-        terrainCache.height = Math.round(H * dpr);
-        tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        tCtx.clearRect(0, 0, W, H);
-
-        // Sector headers
-        tCtx.save();
-        tCtx.fillStyle = pal.label;
-        tCtx.font = `700 10px "JetBrains Mono", Menlo, monospace`;
-        tCtx.textAlign = 'center';
-        const hdrY = oy - size * 1.25;
-        tCtx.fillText(size < 13 ? 'WEST' : 'WEST FLANK', ox + gridW * 0.16, hdrY);
-        tCtx.fillText(size < 20 ? 'CENTER' : 'CENTER · SCHWERPUNKT', ox + gridW * 0.50, hdrY);
-        tCtx.fillText(size < 13 ? 'EAST' : 'EAST FLANK', ox + gridW * 0.84, hdrY);
-        tCtx.restore();
-
-        // PASS 1: Fast layered 3D Extruded Tabletop Ledge (ZERO shadowBlur)
-        tCtx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-        for (let i = 0; i < ROWS * COLS; i++) {
-          if (state.terrain[i] === 4 && state.obstacle_kind === 'void') continue;
+      // Trace only exposed edges in clockwise order on the odd-row offset grid.
+      // Bake the range into the map cache so hovering only redraws the pointer.
+      function drawMoveRange(c, moves, {size, ox, oy}) {
+        const edge = new Path2D();
+        const dots = new Path2D();
+        const radius = Math.max(2, size * .105);
+        const dx = size * Math.sqrt(3) / 2;
+        const corners = [[dx, -size/2], [dx, size/2], [0, size], [-dx, size/2], [-dx, -size/2], [0, -size]];
+        c.save();
+        c.fillStyle = theme === 'dark' ? '#66caff35' : '#3197c12e';
+        for (const i of moves) {
           const [x, y] = hexCenter(i, size, ox, oy);
-          drawHex(x + 2, y + 12, size * 1.01, tCtx);
-          tCtx.fill();
-        }
-        tCtx.fillStyle = pal.extrude;
-        for (let i = 0; i < ROWS * COLS; i++) {
-          if (state.terrain[i] === 4 && state.obstacle_kind === 'void') continue;
-          const [x, y] = hexCenter(i, size, ox, oy);
-          drawHex(x, y + 6, size * 0.99, tCtx);
-          tCtx.fill();
-        }
-
-        // PASS 2: Static hex terrain tiles, rivers, cliffs, bridges, supply & FOW
-        for (let i = 0; i < ROWS * COLS; i++) {
-          const [x, y] = hexCenter(i, size, ox, oy);
-          const t = state.terrain[i];
-          if (t === 4) {
-            if (state.obstacle_kind === 'river') {
-              drawHex(x, y, size * 0.97, tCtx);
-              tCtx.fillStyle = pal.riverFill;
-              tCtx.fill();
-              drawHex(x, y, size * 0.72, tCtx);
-              tCtx.fillStyle = pal.riverDeep;
-              tCtx.fill();
-              drawHex(x, y, size * 0.97, tCtx);
-              tCtx.lineWidth = 1.0;
-              tCtx.strokeStyle = pal.riverBank;
-              tCtx.stroke();
-              const ph = Math.sin(i * 0.8) * 2.4;
-              tCtx.strokeStyle = pal.riverWave;
-              tCtx.lineWidth = 1.15;
-              tCtx.beginPath();
-              tCtx.moveTo(x - size * 0.42 + ph * 0.3, y - size * 0.14);
-              tCtx.quadraticCurveTo(x + ph * 0.3, y - size * 0.28, x + size * 0.42 + ph * 0.3, y - size * 0.14);
-              tCtx.moveTo(x - size * 0.34 - ph * 0.3, y + size * 0.18);
-              tCtx.quadraticCurveTo(x - ph * 0.3, y + size * 0.05, x + size * 0.34 - ph * 0.3, y + size * 0.18);
-              tCtx.stroke();
-            } else if (state.obstacle_kind === 'cliff') {
-              drawHex(x, y, size * 0.97, tCtx);
-              tCtx.fillStyle = pal.cliffFill;
-              tCtx.fill();
-              tCtx.lineWidth = 1.2;
-              tCtx.strokeStyle = pal.cliffStroke;
-              tCtx.stroke();
-              tCtx.strokeStyle = pal.cliffHatch;
-              tCtx.lineWidth = 1.1;
-              for (let a = 0; a < 6; a++) {
-                const ang = (Math.PI / 3) * a + 0.25;
-                tCtx.beginPath();
-                tCtx.moveTo(x + Math.cos(ang) * size * 0.28, y + Math.sin(ang) * size * 0.28);
-                tCtx.lineTo(x + Math.cos(ang) * size * 0.78, y + Math.sin(ang) * size * 0.78);
-                tCtx.stroke();
-              }
-            }
-            continue;
-          }
-
-          drawHex(x, y, size * 0.97, tCtx);
-          tCtx.fillStyle = pal.fill[t];
-          tCtx.fill();
-          tCtx.lineWidth = 1.0;
-          tCtx.strokeStyle = pal.stroke[t];
-          tCtx.stroke();
-
-          if (showSupply) {
-            if (state.sup0[i] && !state.sup1[i]) {
-              tCtx.fillStyle = theme === 'parchment' ? 'rgba(3, 105, 161, 0.085)' : 'rgba(56, 189, 248, 0.075)';
-              tCtx.fill();
-            } else if (state.sup1[i] && !state.sup0[i]) {
-              tCtx.fillStyle = theme === 'parchment' ? 'rgba(190, 18, 60, 0.085)' : 'rgba(251, 113, 133, 0.075)';
-              tCtx.fill();
-            }
-          }
-
-          drawTerrainArt(tCtx, i, x, y, size, t, pal, isBridgeHex(i));
-
-          const hidden = (fogMode === 'blue' && !state.vis0[i]) || (fogMode === 'red' && !state.vis1[i]);
-          if (hidden) {
-            drawHex(x, y, size * 0.97, tCtx);
-            tCtx.fillStyle = pal.fogFill;
-            tCtx.fill();
-          }
-
-          if (showCoords) {
-            tCtx.fillStyle = pal.coord;
-            tCtx.font = `600 8px "JetBrains Mono", Menlo, monospace`;
-            tCtx.textAlign = 'center';
-            tCtx.fillText(`${Math.floor(i / COLS)},${i % COLS}`, x, y - size * 0.56);
+          drawHex(x, y, size, c);
+          c.fill();
+          const row = Math.floor(i / COLS), col = i % COLS;
+          const right = col + (row & 1);
+          const adjacent = [[row, col+1], [row+1, right], [row+1, right-1],
+                            [row, col-1], [row-1, right-1], [row-1, right]];
+          adjacent.forEach(([r, k], j) => {
+            if (k >= 0 && k < COLS && moves.has(r * COLS + k)) return;
+            const [ax, ay] = corners[j], [bx, by] = corners[(j + 1) % 6];
+            edge.moveTo(x + ax, y + ay);
+            edge.lineTo(x + bx, y + by);
+          });
+          if (state.terrain[i] !== 3) {
+            dots.moveTo(x + radius, y);
+            dots.arc(x, y, radius, 0, 2 * Math.PI);
           }
         }
+        c.lineCap = 'round';
+        c.strokeStyle = theme === 'dark' ? '#8ad9ff' : '#2275a4';
+        c.lineWidth = Math.max(1.5, size * .065);
+        c.stroke(edge);
+        c.fillStyle = '#175883';
+        c.fill(dots);
+        c.strokeStyle = '#e5f7ff';
+        c.lineWidth = Math.max(1, size * .04);
+        c.stroke(dots);
+        c.restore();
       }
 
       function renderFrame(now) {
@@ -1331,13 +880,18 @@
         ctx.clearRect(0, 0, W, H);
         if (!state) return;
 
-        const pal = PALETTES[theme] || PALETTES.parchment;
-        const {size, ox, oy, gridW} = fitBoard(W, H, ROWS, COLS);
-        geom = { size, ox, oy };
+        geom = fitBoard(W, H, ROWS, COLS);
+        const {size, ox, oy} = geom;
 
         const cacheKey = `${gameId}|${state.event_seq}|${theme}|${W}x${H}|${dpr}|${fogMode}|${showSupply}|${showCoords}`;
         if (cacheKey !== terrainCacheKey) {
-          rebuildTerrainCache(W, H, dpr, size, ox, oy, gridW, pal);
+          terrainCache.width = canvas.width;
+          terrainCache.height = canvas.height;
+          tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          BoardArt.drawMap(tCtx, state, state, geom, {
+            theme, fogMode, showSupply, showCoords, cols: COLS, crossing: isBridgeHex,
+          });
+          if (state.awaiting_human) drawMoveRange(tCtx, new Set(state.legal_moves), geom);
           terrainCacheKey = cacheKey;
         }
 
@@ -1372,15 +926,15 @@
             const occupied = state.units.some((u) => u.alive && u.pos === i);
             const contested = (isHq0 && state.hq_contested_by && state.hq_contested_by[0] !== null)
               || (isHq1 && state.hq_contested_by && state.hq_contested_by[1] !== null);
-            drawHQOrDepot(i, x, y, size, owner, isHq0, isHq1, occupied, contested, pal, now);
+            BoardArt.drawObjective(ctx, x, y, size, theme, owner, isHq0 || isHq1, occupied, contested);
           }
 
-          if (moveSet.has(i)) {
-            drawHex(x, y, size * 0.90);
-            ctx.fillStyle = hoverHex === i ? 'rgba(14, 165, 233, 0.38)' : 'rgba(14, 165, 233, 0.16)';
+          if (hoverHex === i && moveSet.has(i)) {
+            drawHex(x, y, size * .91);
+            ctx.fillStyle = '#1b89bd60';
             ctx.fill();
-            ctx.strokeStyle = hoverHex === i ? '#38bdf8' : 'rgba(14, 165, 233, 0.78)';
-            ctx.lineWidth = hoverHex === i ? 2.4 : 1.3;
+            ctx.strokeStyle = theme === 'dark' ? '#acf0ff' : '#15568a';
+            ctx.lineWidth = 2.6;
             ctx.stroke();
           } else if (atkMap.has(i)) {
             drawHex(x, y, size * 0.92);
@@ -1412,7 +966,23 @@
               ctx.moveTo(x1, y1);
               ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 - 22, x2, y2);
             } else {
-              ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+              ctx.translate(x2, y2);
+              ctx.rotate(Math.atan2(y2 - y1, x2 - x1));
+              ctx.strokeStyle = theme === 'dark' ? '#b8edff' : '#104873';
+              ctx.lineWidth = Math.max(1.6, size * .08);
+              ctx.setLineDash([size * .22, size * .14]);
+              ctx.moveTo(-Math.hypot(x2 - x1, y2 - y1) + size * .84, 0);
+              ctx.lineTo(-size * .22, 0);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(-size * .4, -size * .24);
+              ctx.lineTo(-size * .4, size * .24);
+              ctx.closePath();
+              ctx.fillStyle = ctx.strokeStyle;
+              ctx.fill();
+              ctx.setLineDash([]);
+              ctx.lineWidth = 1;
             }
             ctx.stroke();
             ctx.restore();
@@ -1438,7 +1008,8 @@
               y = fy + (ty - fy) * ease;
             }
           }
-          drawUnitPiece(x, y, size, u, u.uid === state.active_uid && !state.done, pal, now);
+          BoardArt.drawUnit(ctx, x, y, size, u, theme,
+            u.uid === state.active_uid && !state.done, u.ready && u.owner === state.current_player && !state.done);
         }
 
         // PASS 5: Black-powder smoke puffs
@@ -1624,7 +1195,6 @@
 
         if (hoverHex < 0 || dragging) {
           hexTooltip.style.display = 'none';
-          hoverBanner.style.display = 'none';
           canvas.style.cursor = dragging ? 'grabbing' : 'grab';
           return;
         }
@@ -1632,7 +1202,6 @@
         const tInfo = terrainInfoForHex(hoverHex);
         if (!tInfo) {
           hexTooltip.style.display = 'none';
-          hoverBanner.style.display = 'none';
           canvas.style.cursor = 'grab';
           return;
         }
@@ -1659,7 +1228,7 @@
           else if (sd > culm) supTag = `<span class="ht-tag warn">OVEREXTENDED d=${sd} &gt; ${culm}</span>`;
           else supTag = `<span class="ht-tag good">SUPPLIED d=${sd}/${dp.supply_range ?? 10}</span>`;
         }
-        const fogTag = hidden ? `<span class="ht-tag warn">🌫 FOG OF WAR</span>` : '';
+        const fogTag = hidden ? `<span class="ht-tag warn">FOG OF WAR</span>` : '';
 
         let html =
           `<div class="ht-head"><span class="ht-title">${tInfo.icon} ${tInfo.title}</span><span class="ht-coord">(${r},${c}) · ${flank}</span></div>` +
@@ -1678,7 +1247,7 @@
           ].filter(Boolean).join('');
           html +=
             `<div class="ht-divider"></div>` +
-            `<div class="ht-head"><strong style="color:${sideCol};font-size:11.5px;display:inline-flex;align-items:center;gap:5px">${unitIconSVG(hoveredUnit.type, 16)}<span>${sideLbl} · ${info.title}</span></strong><span class="ht-coord">${hoveredUnit.type} #${hoveredUnit.uid}</span></div>` +
+            `<div class="ht-head"><strong style="color:${sideCol};font-size:11.5px;display:inline-flex;align-items:center;gap:5px">${BoardArt.unitIconSVG(hoveredUnit.type, 16)}<span>${sideLbl} · ${info.title}</span></strong><span class="ht-coord">${hoveredUnit.type} #${hoveredUnit.uid}</span></div>` +
             `<div class="ht-tags">${uTags}</div>` +
             `<div class="ht-stats">` +
             `<div class="ht-stat"><span>HP</span><strong>${hoveredUnit.hp}/${hoveredUnit.max_hp}</strong></div>` +
@@ -1701,18 +1270,13 @@
             a.target_square ? 'vs Square' : null,
             !a.spotted ? 'Unspotted (×0.55)' : null,
           ].filter(Boolean).join(' · ');
-          html += `<div class="ht-action atk">⚔ CLICK TO ATTACK · Est. ${a.expected_damage} HP${lethal ? ' · LETHAL!' : ''}${flags ? `<div style="font-weight:500;margin-top:2px">${flags}</div>` : ''}</div>`;
-          hoverBanner.textContent = `⚔ ENGAGE ${a.target_type} (${r},${c}) · Exp. Dmg ${a.expected_damage}${lethal ? ' [LETHAL]' : ''}${flags ? ' · ' + flags : ''}`;
-          hoverBanner.style.display = 'block';
+          html += `<div class="ht-action atk">Click to attack · Est. ${a.expected_damage} HP${lethal ? ' · LETHAL!' : ''}${flags ? `<div style="font-weight:500;margin-top:2px">${flags}</div>` : ''}</div>`;
           canvas.style.cursor = 'pointer';
         } else if (state.awaiting_human && moveSet.has(hoverHex)) {
           const fric = Math.round(state.active_friction * 100);
-          html += `<div class="ht-action mov">➤ CLICK TO MARCH HERE · Friction Risk ${fric}%</div>`;
-          hoverBanner.textContent = `➤ MARCH to (${r},${c}) · ${tInfo.title} · Friction ${fric}%`;
-          hoverBanner.style.display = 'block';
+          html += `<div class="ht-action mov">Click to move · Friction risk ${fric}%</div>`;
           canvas.style.cursor = 'pointer';
         } else {
-          hoverBanner.style.display = 'none';
           canvas.style.cursor = 'grab';
         }
 
@@ -1721,29 +1285,47 @@
         positionTooltip(hexTooltip, lastMouseX, lastMouseY, 18);
       }
 
-      // SCIENTIFIC RESEARCH LAB RENDERER
       function renderTrajectorySVG(series) {
-        if (!series || series.length < 2) {
-          return '<div class="lab-explain">The score chart starts on turn two. A positive Φ favors Blue.</div>';
+        if (!series?.length) return '';
+        const first = series[0], last = series[series.length - 1];
+        if (first.turn === last.turn) {
+          return ['Blue', 'Red'].map((side, i) => {
+            const score = last['score' + i];
+            return `<div class="score-row" style="color:var(--${side.toLowerCase()})">
+              <strong>${side}</strong><div class="meter-track"><div class="meter-fill" style="width:${100 * score}%;background:currentColor"></div></div>
+              <span>${score.toFixed(3)}</span>
+            </div>`;
+          }).join('');
         }
-        const W = 340, H = 96, pad = 16;
-        const maxT = Math.max(2, series[series.length - 1].turn);
-        const minT = series[0].turn;
-        const xOf = (t) => pad + ((t - minT) / Math.max(1, maxT - minT)) * (W - pad * 2);
-        const yScore = (v) => H - pad - Math.max(0, Math.min(1, v)) * (H - pad * 2);
-        const pathFor = (fn) => series.map((pt, i) => `${i === 0 ? 'M' : 'L'}${xOf(pt.turn).toFixed(1)},${fn(pt).toFixed(1)}`).join(' ');
-        const pBlue = pathFor((pt) => yScore(pt.score0));
-        const pRed = pathFor((pt) => yScore(pt.score1));
-        const pPot = pathFor((pt) => yScore(0.5 + pt.pot0));
-        return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:96px;display:block;background:var(--hud-bg);border-radius:6px;border:1px solid var(--border)">
-          <line x1="${pad}" y1="${yScore(0.5)}" x2="${W - pad}" y2="${yScore(0.5)}" stroke="var(--border)" stroke-dasharray="3,3" />
-          <path d="${pPot}" fill="none" stroke="var(--brass)" stroke-width="1.4" stroke-dasharray="4,2" />
-          <path d="${pRed}" fill="none" stroke="var(--red)" stroke-width="2" />
-          <path d="${pBlue}" fill="none" stroke="var(--blue)" stroke-width="2" />
-          <text x="${pad}" y="11" fill="var(--blue)" font-family="sans-serif" font-size="10">Blue Score</text>
-          <text x="${pad + 64}" y="11" fill="var(--red)" font-family="sans-serif" font-size="10">Red Score</text>
-          <text x="${pad + 122}" y="11" fill="var(--brass)" font-family="sans-serif" font-size="10">-- Φ(Blue)</text>
-          <text x="${W - pad}" y="${H - 3}" text-anchor="end" fill="var(--dim)" font-family="sans-serif" font-size="10">T${minT}→T${maxT}</text>
+        // Score ranges from zero to one. Potential is signed and uses the right axis.
+        const x = turn => 26 + (turn - first.turn) / (last.turn - first.turn) * 284;
+        const y = score => 92 - score * 64;
+        const traces = [
+          {name: 'Blue', color: 'blue', value: pt => pt.score0},
+          {name: 'Red', color: 'red', value: pt => pt.score1},
+          {name: 'Potential (Φ)', color: 'brass', value: pt => (1 + pt.pot0) / 2, dash: '4 3'},
+        ];
+        const plot = traces.map(({name, color, value, dash}, i) => {
+          const line = series.map(pt => `${x(pt.turn)},${y(value(pt))}`).join(' ');
+          return `<g stroke="var(--${color})" stroke-width="2">
+            <g transform="translate(${26 + i * 75},10)">
+              <path d="M0 0H16" stroke-dasharray="${dash || 'none'}"/>
+              <text x="21" y="3" stroke="none" fill="var(--${color})">${name}</text>
+            </g>
+            <polyline points="${line}" fill="none" stroke-linejoin="round" stroke-dasharray="${dash || 'none'}"/>
+            <circle cx="${x(last.turn)}" cy="${y(value(last))}" r="3" fill="var(--hud-bg)"/>
+          </g>`;
+        }).join('');
+        const axes = [1, .5, 0].map(score => `
+          <text x="20" y="${y(score) + 3}" text-anchor="end">${score.toFixed(1)}</text>
+          <path d="M26 ${y(score)}H310" stroke="var(--border)"/>
+          <text x="318" y="${y(score) + 3}" fill="var(--brass)">${score === 1 ? '+1' : 2 * score - 1}</text>
+        `).join('');
+        return `<svg class="trajectory" viewBox="0 0 340 114" role="img"
+          aria-label="Turn ${first.turn} through ${last.turn}. Blue and Red scores on the left axis, signed potential on the right.">
+          ${axes}${plot}
+          <text x="26" y="109">Turn ${first.turn}</text>
+          <text x="310" y="109" text-anchor="end">Turn ${last.turn}</text>
         </svg>`;
       }
 
@@ -1783,7 +1365,7 @@
         if (activeLabTab === 'live') {
           const dp = state.doctrine_params || {};
           const pTel = (res.policy_telemetry || []).filter(Boolean);
-          let policyHtml = '<div class="lab-explain">Value, entropy and action probabilities appear after the first neural policy decision.</div>';
+          let policyHtml = '';
           if (pTel.length > 0) {
             policyHtml = pTel.map((pt) => {
               const sideCol = pt.player === 0 ? 'var(--blue)' : 'var(--red)';
@@ -1802,15 +1384,16 @@
 
           const docDesc = THEATER_DESC[state.theater] || '';
           labBody.innerHTML =
-            `${!hasPolicy ? '' : `<div class="lab-card">
+            `${!policyHtml ? '' : `<div class="lab-card">
               <div class="lab-card-h"><span>Neural policy</span><span>HexPolicyNet</span></div>
               ${policyHtml}
             </div>`}
             <div class="lab-card">
               <div class="lab-card-h"><span>Operational score</span><span>Φ = ${pot >= 0 ? '+' : ''}${pot.toFixed(3)}</span></div>
               ${renderTrajectorySVG(res.series)}
-              <div class="kpi-grid" style="margin-top:6px">
-                <div class="kpi-box"><div class="kpi-lbl">Score (Blue vs Red)</div><div class="kpi-val"><span style="color:var(--blue)">${(res.score0 ?? 0).toFixed(3)}</span> vs <span style="color:var(--red)">${(res.score1 ?? 0).toFixed(3)}</span></div></div>
+              <div class="kpi-grid" style="margin-top:10px">
+                ${res.series?.length === 1 ? '<div class="kpi-box"><div class="kpi-lbl">Campaign length</div><div class="kpi-val">' + state.max_turns + ' turns</div></div>' :
+                `<div class="kpi-box"><div class="kpi-lbl">Score (Blue vs Red)</div><div class="kpi-val"><span style="color:var(--blue)">${(res.score0 ?? 0).toFixed(3)}</span> vs <span style="color:var(--red)">${(res.score1 ?? 0).toFixed(3)}</span></div></div>`}
                 <div class="kpi-box"><div class="kpi-lbl">Decisions / friction</div><div class="kpi-val">${res.n_decisions ?? 0} / ${res.friction_events ?? 0}</div></div>
                 <div class="kpi-box"><div class="kpi-lbl">Visibility</div><div class="kpi-val"><span style="color:var(--blue)">${Math.round((res.vis_pct0 ?? 0) * 100)}%</span> · <span style="color:var(--red)">${Math.round((res.vis_pct1 ?? 0) * 100)}%</span></div></div>
                 <div class="kpi-box"><div class="kpi-lbl">Battle site</div><div class="kpi-val">${state.board_shape_name.split(' (')[0]}</div></div>
@@ -1991,19 +1574,18 @@
         p1El.textContent = shortCmd(state.p1_label);
         p0El.title = state.p0_label;
         p1El.title = state.p1_label;
-        document.getElementById('p0-mags').textContent = `MAG ${Math.round(state.nodes0 * 100)}%`;
-        document.getElementById('p1-mags').textContent = `MAG ${Math.round(state.nodes1 * 100)}%`;
-
-        const hpB = Math.round(state.hp0 * 100), hpR = Math.round(state.hp1 * 100);
-        const mB = Math.round(state.morale0 * 100), mR = Math.round(state.morale1 * 100);
-        document.getElementById('hp-blue').textContent = `${hpB}%`;
-        document.getElementById('hp-red').textContent = `${hpR}%`;
-        document.getElementById('hp-bar-b').style.width = `${hpB}%`;
-        document.getElementById('hp-bar-r').style.width = `${hpR}%`;
-        document.getElementById('m-blue').textContent = `${mB}%`;
-        document.getElementById('m-red').textContent = `${mR}%`;
-        document.getElementById('m-bar-b').style.width = `${mB}%`;
-        document.getElementById('m-bar-r').style.width = `${mR}%`;
+        function meter(label, bar, value) {
+          const percent = Math.round(value * 100);
+          document.getElementById(label).textContent = percent + '%';
+          document.getElementById(bar).style.width = percent + '%';
+          return percent;
+        }
+        const hpB = meter('hp-blue', 'hp-bar-b', state.hp0);
+        const hpR = meter('hp-red', 'hp-bar-r', state.hp1);
+        const mB = meter('m-blue', 'm-bar-b', state.morale0);
+        const mR = meter('m-red', 'm-bar-r', state.morale1);
+        meter('p0-mags', 'supply-bar-b', state.nodes0);
+        meter('p1-mags', 'supply-bar-r', state.nodes1);
 
         // Top Bar Campaign Pill
         const siteShort = (state.board_shape_name || '').split('(')[0].trim();
@@ -2063,7 +1645,7 @@
 
         if (active && !state.done) {
           const isBlue = active.owner === 0;
-          emblem.innerHTML = `${unitIconSVG(active.type, 22)}<span style="font-size:9px;margin-top:2px;letter-spacing:.05em">${active.type}</span>`;
+          emblem.innerHTML = `${BoardArt.unitIconSVG(active.type, 22)}<span style="font-size:9px;margin-top:2px;letter-spacing:.05em">${active.type}</span>`;
           emblem.style.borderColor = isBlue ? 'var(--blue)' : 'var(--red)';
           emblem.style.color = isBlue ? 'var(--blue)' : 'var(--red)';
           emblem.style.background = isBlue ? 'var(--blue-bg)' : 'var(--red-bg)';
@@ -2169,7 +1751,7 @@
         smokeParticles.length = 0;
         lastEventSeq = 0;
         victoryDismissed = false;
-        setupModal.close();
+        setupModal.close('start');
         victoryModal.close();
 
         const theater = document.getElementById('sel-theater').value;
@@ -2195,7 +1777,6 @@
           }
           if (compact.matches) setLabOpen(false);
           resetCamera();
-          hasPolicy = [p0_agent, p1_agent].some(id => /^(ckpt|vlm|llm):/.test(id));
           document.querySelectorAll('#quick-modes .mode-btn').forEach(button => {
             const selected = button.dataset.blue === p0_agent && button.dataset.red === p1_agent;
             button.classList.toggle('active', selected);
@@ -2219,11 +1800,38 @@
         }
       }
 
+      // The preview uses only fixed geometry. Terrain and units depend on the seed.
       function selectSiteChip(key) {
         selectedSite = key;
-        document.querySelectorAll('#site-grid .site-chip').forEach((c) =>
-          c.classList.toggle('active', c.dataset.site === key)
-        );
+        const chips = document.querySelectorAll('#site-grid .site-chip');
+        for (const chip of chips) {
+          const active = chip.dataset.site === key;
+          chip.classList.toggle('active', active);
+          chip.setAttribute('aria-pressed', String(active));
+          if (!active) continue;
+          const [year, type] = chip.querySelector('.sc-t').textContent.split(' · ');
+          document.getElementById('preview-name').textContent = chip.querySelector('.sc-n').textContent;
+          document.getElementById('preview-year').textContent = year;
+          document.getElementById('preview-type').textContent = type || 'Chosen at deployment';
+          const map = document.getElementById('preview-map');
+          const count = document.getElementById('preview-count');
+          const c = map.getContext('2d');
+          c.clearRect(0, 0, map.width, map.height);
+          if (key === 'random') {
+            count.textContent = '';
+            c.fillStyle = '#edca8c';
+            c.font = 'italic 310px Georgia, serif';
+            c.textAlign = 'center';
+            c.fillText('?', map.width / 2, map.height * .68);
+            continue;
+          }
+          const mask = window.StandaloneArena.boardShapeMask(key);
+          count.textContent = mask.filter(Boolean).length + ' playable hexes';
+          const board = { terrain: mask.map(open => open ? 0 : 4), obstacle_kind: chip.dataset.obstacle };
+          BoardArt.drawMap(c, board, {}, fitBoard(map.width, map.height, ROWS, COLS), {
+            theme: 'parchment', preview: true, crossing: i => isBridgeHex(i, board),
+          });
+        }
       }
 
       function cleanLabel(label) {
@@ -2249,10 +1857,15 @@
 
         const quick = document.getElementById('quick-modes');
         const setup = document.querySelector('.preset-grid');
+        const icons = [
+          '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>',
+          '<path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+          '<path d="M3 7h17l-4-4m5 14H4l4 4"/>',
+        ];
         for (const [i, choice] of choices.entries()) {
           const button = document.createElement('button');
           button.className = 'preset-tile';
-          button.innerHTML = `${choice.title}<small>${choice.detail}</small>`;
+          button.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[i] || icons[0]}</svg>${choice.title}<small>${choice.detail}</small>`;
           button.addEventListener('click', () => {
             document.getElementById('sel-p0').value = choice.blue;
             document.getElementById('sel-p1').value = choice.red;
@@ -2274,8 +1887,8 @@
           quick.append(mode);
         }
         document.querySelector('.lab-intro').textContent = standaloneMode
-          ? 'Browser demo · TacticalBot and RandomBot'
-          : `Local server · ${agents.length} commanders available`;
+          ? 'Browser demo'
+          : `Local · ${agents.length} commanders`;
         document.querySelector('[data-tab="staff"]').hidden = !llm && !vlm;
         setup.firstElementChild.click();
       }
@@ -2375,7 +1988,7 @@
         if (state && state.awaiting_human) submitHumanAction(state.hold_action);
       });
       document.getElementById('btn-footer-rematch').addEventListener('click', startMatch);
-      document.getElementById('btn-footer-setup').addEventListener('click', () => setupModal.showModal());
+      document.getElementById('btn-footer-setup').addEventListener('click', () => openSetup());
 
       document.addEventListener('keydown', (e) => {
         if (guide.open || setupModal.open || victoryModal.open || e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
@@ -2413,19 +2026,41 @@
         })
       );
 
-      bindTheme(next => { theme = next; requestRender(); });
+      function drawLegend() {
+        document.querySelectorAll('.leg-item canvas').forEach(icon => BoardArt.drawKey(icon, icon.dataset.symbol, theme));
+      }
+      drawLegend();
+      bindTheme(next => { theme = next; drawLegend(); requestRender(); });
       compact.addEventListener('change', () => setLabOpen(!compact.matches));
       setLabOpen(!compact.matches);
       document.getElementById('btn-guide').addEventListener('click', () => guide.showModal());
       guide.addEventListener('close', scheduleAI);
-      setupModal.addEventListener('close', scheduleAI);
+      function openSetup() {
+        const site = selectedSite;
+        const fields = Array.from(setupModal.querySelectorAll('select, input'), el => [el, el.value]);
+        const preset = setupModal.querySelector('.preset-tile.active');
+        setupModal.returnValue = '';
+        setupModal.addEventListener('close', () => {
+          // A dismissed preview must not change the next quick match or rematch.
+          if (setupModal.returnValue !== 'start') {
+            selectSiteChip(site);
+            for (const [el, value] of fields) el.value = value;
+            setupModal.querySelector('.preset-tile.active')?.classList.remove('active');
+            preset?.classList.add('active');
+          }
+          scheduleAI();
+        }, { once: true });
+        setupModal.showModal();
+        setupModal.querySelector('.setup-fields').scrollTop = 0;
+      }
+
       victoryModal.addEventListener('cancel', () => { victoryDismissed = true; });
       document.getElementById('btn-sfx').addEventListener('click', (e) => {
         sfxEnabled = !sfxEnabled;
         e.currentTarget.setAttribute('aria-pressed', String(sfxEnabled));
       });
       document.getElementById('btn-reset-cam').addEventListener('click', resetCamera);
-      document.getElementById('btn-open-setup').addEventListener('click', () => setupModal.showModal());
+      document.getElementById('btn-open-setup').addEventListener('click', () => openSetup());
       document.getElementById('btn-close-setup').addEventListener('click', () => setupModal.close());
       setupModal.addEventListener('click', (e) => { if (e.target === setupModal) setupModal.close(); });
       document.getElementById('btn-toggle-lab').addEventListener('click', () => {
@@ -2440,7 +2075,7 @@
       document.getElementById('btn-rematch').addEventListener('click', startMatch);
       document.getElementById('btn-vic-new').addEventListener('click', () => {
         victoryModal.close();
-        setupModal.showModal();
+        openSetup();
       });
       document.getElementById('btn-dismiss-vic').addEventListener('click', () => {
         victoryDismissed = true;
@@ -2482,11 +2117,13 @@
           const parts = s.name.split('(');
           const main = parts[0].trim();
           const sub = parts[1] ? parts[1].replace(')', '').trim() : 'Random selection';
-          return `<button class="site-chip ${s.key === selectedSite ? 'active' : ''}" data-site="${s.key}"><div class="sc-n">${main}</div><div class="sc-t">${sub}</div></button>`;
+          return `<button class="site-chip ${s.key === selectedSite ? 'active' : ''}" data-site="${s.key}" data-obstacle="${s.obstacle_kind || 'void'}"><div class="sc-n">${main}</div><div class="sc-t">${sub}</div></button>`;
         }).join('');
         siteGrid.querySelectorAll('.site-chip').forEach((c) =>
           c.addEventListener('click', () => selectSiteChip(c.dataset.site))
         );
+
+        selectSiteChip(selectedSite);
 
         const opts = meta.agents.map((a) => `<option value="${a.id}">${cleanLabel(a.label)}</option>`).join('');
         const selP0 = document.getElementById('sel-p0');

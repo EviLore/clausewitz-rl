@@ -7,6 +7,7 @@
     <link rel="icon" href="./icons/compass.svg" />
     <link rel="stylesheet" href="./ui.css" />
     <script src="./ui.js"></script>
+    <script src="./board.js"></script>
     <style>
       body { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
       #archive { display: flex; min-width: 0; position: relative; background: var(--hud-bg); }
@@ -189,35 +190,6 @@
         HUS: 'Hussar Vedette Squadron',
         TIR: 'Tirailleurs / Jäger',
       };
-      const PALETTES = {
-        dark: {
-          extrude: '#04070e',
-          fill: ['#111e33', '#15362c', '#2c253d', '#3a2c14'],
-          stroke: ['#243a5c', '#266956', '#615082', '#d97706'],
-          woodShadow: 'rgba(0,0,0,0.35)', woodDot: 'rgba(52,211,153,0.30)', woodHi: 'rgba(110,231,183,0.24)',
-          roof: '#b45309', wall: '#d6c7a9',
-          ridgeLine: 'rgba(196,181,253,0.32)', ridgeTop: 'rgba(221,214,254,0.10)',
-          fogFill: 'rgba(3,6,13,0.60)',
-          blueBase: '#041f35', blueFill: '#0b3c61', blueStroke: '#38bdf8',
-          redBase: '#360416', redFill: '#630c2b', redStroke: '#fb7185',
-          textOnUnit: '#f8fafc', label: 'rgba(212,166,87,0.72)', coord: 'rgba(148,163,184,0.42)',
-          tentFill: '#e2d7be',
-        },
-        parchment: {
-          extrude: '#8d7a5c',
-          fill: ['#f1e8d4', '#cad9be', '#ded0b6', '#ead5a5'],
-          stroke: ['#c3b393', '#789669', '#99825f', '#b45309'],
-          woodShadow: 'rgba(42,56,32,0.24)', woodDot: 'rgba(44,114,62,0.42)', woodHi: 'rgba(104,168,98,0.38)',
-          roof: '#a63a2b', wall: '#f8f2e4',
-          ridgeLine: 'rgba(118,84,46,0.42)', ridgeTop: 'rgba(255,250,238,0.28)',
-          fogFill: 'rgba(47,43,36,0.43)',
-          blueBase: '#072f49', blueFill: '#0e4f78', blueStroke: '#0284c7',
-          redBase: '#570921', redFill: '#96173d', redStroke: '#e11d48',
-          textOnUnit: '#fffdf7', label: 'rgba(92,70,42,0.80)', coord: 'rgba(92,70,42,0.48)',
-          tentFill: '#faf3e0',
-        },
-      };
-
       let replays = [], rIdx = 0, fIdx = 0, playing = true, timer = null, speedMs = 340;
       let fogMode = 'omni', showSupply = true, showCoords = false, theme = document.documentElement.dataset.theme;
       let hoverHex = -1, lastMouseX = 0, lastMouseY = 0;
@@ -234,7 +206,6 @@
       const tCtx = terrainCache.getContext('2d');
       let cacheKey = '';
 
-      function hexHash(i) { return (((i * 2654435761) >>> 0) % 1000) / 1000; }
       function hexCenter(idx, size, ox, oy) {
         const r = Math.floor(idx / COLS), c = idx % COLS;
         return [ox + size * Math.sqrt(3) * (c + 0.5 * (r & 1)), oy + size * 1.5 * r];
@@ -248,170 +219,10 @@
         }
         c.closePath();
       }
-      function drawStar(x, y, ro, ri) {
-        ctx.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const r = i % 2 === 0 ? ro : ri;
-          const a = -Math.PI / 2 + (i * Math.PI) / 5;
-          const px = x + r * Math.cos(a), py = y + r * Math.sin(a);
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-      }
-      function unitIconSVG(type, px = 16) {
-        const paths = {
-          INF: `<path d="M5 19L19 5M19 5L16.5 4.2M19 5L19.8 7.5M5 19L3.5 20.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 19L5 5M5 5L7.5 4.2M5 5L4.2 7.5M19 19L20.5 20.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
-          CAV: `<path d="M6.5 20h11v-2.2c-1.8-.8-2.4-2.4-2.2-4.6.2-1.8 1.5-2.6 2.8-2.7l.7-1.6-2.4-2.2c.2-1.2-.2-2.2-1.2-2.7l-1.4 1.5c-2.6-.2-5.4 1.5-6.6 4.4-1.2 2.8-.7 6.3-.7 10.1z" fill="currentColor"/>`,
-          ART: `<path d="M3.5 14.5l12.2-5.8 1.6 3.1-11.5 4.8-2.3-2.1z" fill="currentColor"/><path d="M4 17.5l6.5-2.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="13.2" cy="15.4" r="3.8" fill="none" stroke="currentColor" stroke-width="1.9"/>`,
-          HUS: `<path d="M2.5 12c2.5-4.3 5.8-6.4 9.5-6.4s7 2.1 9.5 6.4c-2.5 4.3-5.8 6.4-9.5 6.4s-7-2.1-9.5-6.4z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="2.7" fill="currentColor"/>`,
-          TIR: `<circle cx="12" cy="12" r="6.2" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2.5v4.2M12 17.3v4.2M2.5 12h4.2M17.3 12h4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>`,
-        };
-        return `<svg viewBox="0 0 24 24" width="${px}" height="${px}" style="display:block;flex-shrink:0">${paths[type] || ''}</svg>`;
-      }
-      function drawUnitIcon(c, type, cx, cy, r, col) {
-        c.save(); c.translate(cx, cy); c.strokeStyle = col; c.fillStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
-        if (type === 'INF') {
-          c.lineWidth = Math.max(1.4, r * 0.24);
-          c.beginPath(); c.moveTo(-r * 0.85, r * 0.72); c.lineTo(r * 0.85, -r * 0.78); c.moveTo(r * 0.85, r * 0.72); c.lineTo(-r * 0.85, -r * 0.78); c.stroke();
-          c.beginPath();
-          c.moveTo(r * 0.88, -r * 0.80); c.lineTo(r * 0.58, -r * 0.80); c.lineTo(r * 0.86, -r * 0.50); c.closePath();
-          c.moveTo(-r * 0.88, -r * 0.80); c.lineTo(-r * 0.58, -r * 0.80); c.lineTo(-r * 0.86, -r * 0.50); c.closePath();
-          c.fill();
-        } else if (type === 'CAV') {
-          c.beginPath();
-          c.moveTo(-r * 0.75, r * 0.82); c.lineTo(r * 0.72, r * 0.82); c.lineTo(r * 0.72, r * 0.52);
-          c.quadraticCurveTo(r * 0.24, r * 0.36, r * 0.26, -r * 0.02); c.lineTo(r * 0.82, -r * 0.04);
-          c.lineTo(r * 0.94, -r * 0.28); c.lineTo(r * 0.48, -r * 0.62); c.lineTo(r * 0.34, -r * 0.92);
-          c.lineTo(r * 0.06, -r * 0.68); c.quadraticCurveTo(-r * 0.58, -r * 0.62, -r * 0.78, -r * 0.05);
-          c.quadraticCurveTo(-r * 0.88, r * 0.38, -r * 0.75, r * 0.82); c.closePath(); c.fill();
-        } else if (type === 'ART') {
-          c.beginPath(); c.moveTo(-r * 0.92, r * 0.14); c.lineTo(r * 0.72, -r * 0.66); c.lineTo(r * 0.90, -r * 0.26); c.lineTo(-r * 0.68, r * 0.38); c.closePath(); c.fill();
-          c.lineWidth = Math.max(1.5, r * 0.25); c.beginPath(); c.moveTo(-r * 0.92, r * 0.70); c.lineTo(-r * 0.10, r * 0.32); c.stroke();
-          const wx = r * 0.24, wy = r * 0.34, wr = r * 0.48;
-          c.lineWidth = Math.max(1.4, r * 0.22); c.beginPath(); c.arc(wx, wy, wr, 0, Math.PI * 2); c.stroke();
-          c.beginPath(); c.arc(wx, wy, wr * 0.26, 0, Math.PI * 2); c.fill();
-        } else if (type === 'HUS') {
-          c.lineWidth = Math.max(1.4, r * 0.24);
-          c.beginPath(); c.moveTo(-r * 0.95, 0); c.quadraticCurveTo(0, -r * 0.88, r * 0.95, 0); c.quadraticCurveTo(0, r * 0.88, -r * 0.95, 0); c.closePath(); c.stroke();
-          c.beginPath(); c.arc(0, 0, r * 0.34, 0, Math.PI * 2); c.fill();
-        } else if (type === 'TIR') {
-          c.lineWidth = Math.max(1.3, r * 0.22);
-          c.beginPath(); c.arc(0, 0, r * 0.58, 0, Math.PI * 2); c.stroke();
-          c.beginPath(); c.moveTo(0, -r * 0.95); c.lineTo(0, -r * 0.36); c.moveTo(0, r * 0.36); c.lineTo(0, r * 0.95); c.moveTo(-r * 0.95, 0); c.lineTo(-r * 0.36, 0); c.moveTo(r * 0.36, 0); c.lineTo(r * 0.95, 0); c.stroke();
-          c.beginPath(); c.arc(0, 0, r * 0.20, 0, Math.PI * 2); c.fill();
-        }
-        c.restore();
-      }
-
-      function drawUnitPiece(x, y, size, unit, pal) {
-        const isBlue = unit.owner === 0;
-        const primary = isBlue ? pal.blueStroke : pal.redStroke;
-        const fill = isBlue ? pal.blueFill : pal.redFill;
-        const baseCol = isBlue ? pal.blueBase : pal.redBase;
-        ctx.save();
-        // Scale the fixed-width strokes, text and status bars with small counters.
-        if (size < 24) {
-          ctx.translate(x, y);
-          ctx.scale(size / 24, size / 24);
-          x = y = 0;
-          size = 24;
-        }
-        const w = size * 1.24, h = size * 0.96;
-
-        const trace = (dy = 0) => {
-          if (unit.type === 'HUS') {
-            ctx.beginPath(); ctx.moveTo(x, y + dy - h * 0.68); ctx.lineTo(x + w * 0.60, y + dy); ctx.lineTo(x, y + dy + h * 0.62); ctx.lineTo(x - w * 0.60, y + dy); ctx.closePath();
-          } else if (unit.type === 'TIR') {
-            ctx.beginPath(); ctx.moveTo(x - w / 2, y + dy - h * 0.30); ctx.lineTo(x, y + dy - h * 0.62); ctx.lineTo(x + w / 2, y + dy - h * 0.30); ctx.lineTo(x + w / 2, y + dy + h / 2); ctx.lineTo(x - w / 2, y + dy + h / 2); ctx.closePath();
-          } else {
-            ctx.beginPath(); ctx.roundRect(x - w / 2, y + dy - h / 2, w, h, 3.8);
-          }
-        };
-        trace(5.2); ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fill();
-        trace(3.2); ctx.fillStyle = baseCol; ctx.fill();
-        trace(0); ctx.fillStyle = fill; ctx.fill();
-        if (unit.type !== 'HUS') {
-          ctx.fillStyle = 'rgba(0,0,0,0.28)';
-          ctx.fillRect(x - w / 2 + 1.5, y + h * 0.08, w - 3, h * 0.40);
-        }
-        ctx.lineWidth = unit.square ? 2.4 : 1.7;
-        if (unit.shaken) ctx.setLineDash([3, 2]);
-        ctx.strokeStyle = unit.square ? '#34d399' : unit.shaken ? '#fbbf24' : unit.in_supply ? primary : '#f59e0b';
-        ctx.stroke(); ctx.setLineDash([]);
-        if (unit.square) {
-          ctx.strokeStyle = 'rgba(52,211,153,0.88)'; ctx.lineWidth = 1.25;
-          ctx.strokeRect(x - w / 2 + 2.8, y - h / 2 + 2.8, w - 5.6, h - 5.6);
-        }
-        drawUnitIcon(ctx, unit.type, x, unit.type === 'HUS' ? y - h * 0.14 : y - h * 0.17, unit.type === 'HUS' ? size * 0.22 : size * 0.25, pal.textOnUnit);
-        ctx.fillStyle = pal.textOnUnit;
-        ctx.font = `800 ${Math.max(7.5, Math.round(size * 0.25))}px "JetBrains Mono", Menlo, monospace`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(unit.type, x, unit.type === 'HUS' ? y + h * 0.22 : y + h * 0.29);
-
-        const bw = w * 0.92, hpFrac = Math.max(0, Math.min(1, unit.hp / unit.max_hp)), mFrac = Math.max(0, Math.min(1, unit.morale));
-        const barY = y + (unit.type === 'HUS' ? h * 0.64 : h / 2) + 4.0;
-        ctx.fillStyle = 'rgba(0,0,0,0.86)'; ctx.fillRect(x - bw / 2, barY, bw, 5.4);
-        ctx.fillStyle = hpFrac > 0.5 ? '#10b981' : hpFrac > 0.25 ? '#f59e0b' : '#ef4444'; ctx.fillRect(x - bw / 2, barY, bw * hpFrac, 2.3);
-        ctx.fillStyle = unit.shaken ? '#ef4444' : '#fbbf24'; ctx.fillRect(x - bw / 2, barY + 2.9, bw * mFrac, 2.1);
-        if (!unit.in_supply) { ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(x + w / 2 - 3.2, y - h / 2 + 3.2, 2.6, 0, Math.PI * 2); ctx.fill(); }
-        ctx.restore();
-      }
-
-      function rebuildTerrainCache(match, frame, W, H, dpr, size, ox, oy, gridW, pal) {
-        terrainCache.width = Math.round(W * dpr); terrainCache.height = Math.round(H * dpr);
-        tCtx.setTransform(dpr, 0, 0, dpr, 0, 0); tCtx.clearRect(0, 0, W, H);
-        tCtx.fillStyle = pal.label; tCtx.font = `700 10px "JetBrains Mono", Menlo, monospace`; tCtx.textAlign = 'center';
-        const hdrY = oy - size * 1.25;
-        tCtx.fillText(size < 13 ? 'WEST' : 'WEST FLANK', ox + gridW * 0.16, hdrY);
-        tCtx.fillText(size < 20 ? 'CENTER' : 'CENTER · SCHWERPUNKT', ox + gridW * 0.50, hdrY);
-        tCtx.fillText(size < 13 ? 'EAST' : 'EAST FLANK', ox + gridW * 0.84, hdrY);
-
-        tCtx.fillStyle = 'rgba(0,0,0,0.14)';
-        for (let i = 0; i < ROWS * COLS; i++) { const [x, y] = hexCenter(i, size, ox, oy); drawHex(x + 2, y + 12, size * 1.01, tCtx); tCtx.fill(); }
-        tCtx.fillStyle = pal.extrude;
-        for (let i = 0; i < ROWS * COLS; i++) { const [x, y] = hexCenter(i, size, ox, oy); drawHex(x, y + 6, size * 0.99, tCtx); tCtx.fill(); }
-
-        for (let i = 0; i < ROWS * COLS; i++) {
-          const [x, y] = hexCenter(i, size, ox, oy);
-          const t = match.terrain[i];
-          drawHex(x, y, size * 0.97, tCtx);
-          tCtx.fillStyle = pal.fill[t] || pal.fill[0]; tCtx.fill();
-          tCtx.lineWidth = 1.0; tCtx.strokeStyle = pal.stroke[t] || pal.stroke[0]; tCtx.stroke();
-
-          if (showSupply) {
-            if (frame.sup0[i] && !frame.sup1[i]) { tCtx.fillStyle = theme === 'parchment' ? 'rgba(3,105,161,0.085)' : 'rgba(56,189,248,0.075)'; tCtx.fill(); }
-            else if (frame.sup1[i] && !frame.sup0[i]) { tCtx.fillStyle = theme === 'parchment' ? 'rgba(190,18,60,0.085)' : 'rgba(251,113,133,0.075)'; tCtx.fill(); }
-          }
-          const h = hexHash(i);
-          if (t === 0 && h > 0.55) {
-            tCtx.fillStyle = theme === 'parchment' ? 'rgba(138,120,86,0.07)' : 'rgba(148,163,184,0.035)';
-            drawHex(x, y, size * 0.84, tCtx); tCtx.fill();
-          } else if (t === 1) {
-            for (const [dx, dy, rad] of [[-0.28, -0.18, 0.23], [0.24, -0.16, 0.21], [-0.04, 0.22, 0.24]]) {
-              tCtx.beginPath(); tCtx.arc(x + dx * size + 1.4, y + dy * size + 1.8, rad * size, 0, Math.PI * 2); tCtx.fillStyle = pal.woodShadow; tCtx.fill();
-              tCtx.beginPath(); tCtx.arc(x + dx * size, y + dy * size, rad * size, 0, Math.PI * 2); tCtx.fillStyle = pal.woodDot; tCtx.fill();
-              tCtx.beginPath(); tCtx.arc(x + (dx - 0.05) * size, y + (dy - 0.05) * size, rad * size * 0.55, 0, Math.PI * 2); tCtx.fillStyle = pal.woodHi; tCtx.fill();
-            }
-            if (h > 0.62) {
-              const cw = size * 0.34, ch = size * 0.22, vx = x + size * 0.18, vy = y + size * 0.14;
-              tCtx.fillStyle = pal.wall; tCtx.fillRect(vx - cw / 2, vy - ch / 2, cw, ch);
-              tCtx.fillStyle = pal.roof; tCtx.beginPath(); tCtx.moveTo(vx - cw * 0.62, vy - ch / 2); tCtx.lineTo(vx, vy - ch * 1.15); tCtx.lineTo(vx + cw * 0.62, vy - ch / 2); tCtx.closePath(); tCtx.fill();
-            }
-          } else if (t === 2) {
-            drawHex(x, y, size * 0.72, tCtx); tCtx.fillStyle = pal.ridgeTop; tCtx.fill(); tCtx.strokeStyle = pal.ridgeLine; tCtx.lineWidth = 1.05; tCtx.stroke();
-            drawHex(x, y, size * 0.44, tCtx); tCtx.strokeStyle = pal.ridgeLine; tCtx.lineWidth = 0.9; tCtx.stroke();
-          }
-          const hidden = (fogMode === 'blue' && !frame.vis0[i]) || (fogMode === 'red' && !frame.vis1[i]);
-          if (hidden) { drawHex(x, y, size * 0.97, tCtx); tCtx.fillStyle = pal.fogFill; tCtx.fill(); }
-          if (showCoords) { tCtx.fillStyle = pal.coord; tCtx.font = `600 8px "JetBrains Mono", Menlo, monospace`; tCtx.textAlign = 'center'; tCtx.fillText(`${Math.floor(i / COLS)},${i % COLS}`, x, y - size * 0.56); }
-        }
-      }
-
       function render() {
         const match = replays[rIdx];
         if (!match) return;
         const frame = match.frames[fIdx];
-        const pal = PALETTES[theme] || PALETTES.parchment;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const W = viewport.clientWidth, H = viewport.clientHeight;
         if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
@@ -419,12 +230,15 @@
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
 
-        const {size, ox, oy, gridW} = fitBoard(W, H, ROWS, COLS);
-        geom = { size, ox, oy };
+        geom = fitBoard(W, H, ROWS, COLS);
+        const {size, ox, oy} = geom;
 
         const ck = `${rIdx}|${fIdx}|${theme}|${W}x${H}|${dpr}|${fogMode}|${showSupply}|${showCoords}`;
         if (ck !== cacheKey) {
-          rebuildTerrainCache(match, frame, W, H, dpr, size, ox, oy, gridW, pal);
+          terrainCache.width = canvas.width;
+          terrainCache.height = canvas.height;
+          tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          BoardArt.drawMap(tCtx, match, frame, geom, { theme, fogMode, showSupply, showCoords, cols: COLS });
           cacheKey = ck;
         }
         ctx.drawImage(terrainCache, 0, 0, W, H);
@@ -434,24 +248,8 @@
           if (match.terrain[i] !== 3) continue;
           const [x, y] = hexCenter(i, size, ox, oy);
           const owner = frame.depot_owner[i];
-          const isHq0 = i === match.hq[0], isHq1 = i === match.hq[1];
-          const col = owner === 0 ? pal.blueStroke : owner === 1 ? pal.redStroke : '#d97706';
-          drawHex(x, y, size * 0.84); ctx.strokeStyle = col; ctx.lineWidth = isHq0 || isHq1 ? 2.2 : 1.5; ctx.stroke();
-          if (frame.units.some((u) => u.alive && u.pos === i)) continue;
-          if (isHq0 || isHq1) {
-            drawStar(x, y + size * 0.04, size * 0.42, size * 0.22);
-            ctx.fillStyle = owner === 0 ? 'rgba(14,165,233,0.22)' : 'rgba(244,63,94,0.22)'; ctx.fill();
-            ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke();
-            ctx.fillStyle = col; ctx.font = `800 ${Math.max(7, Math.round(size * 0.25))}px "JetBrains Mono", Menlo, monospace`; ctx.textAlign = 'center';
-            ctx.fillText(isHq0 ? 'HQ-B' : 'HQ-R', x, y + size * 0.56);
-          } else {
-            for (const dx of [-0.22, 0.20]) {
-              ctx.beginPath(); ctx.moveTo(x + (dx - 0.18) * size, y + size * 0.16); ctx.lineTo(x + dx * size, y - size * 0.24); ctx.lineTo(x + (dx + 0.18) * size, y + size * 0.16); ctx.closePath();
-              ctx.fillStyle = pal.tentFill; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke();
-            }
-            ctx.fillStyle = col; ctx.font = `800 ${Math.max(7, Math.round(size * 0.24))}px "JetBrains Mono", Menlo, monospace`; ctx.textAlign = 'center';
-            ctx.fillText('MAG', x, y + size * 0.48);
-          }
+          const occupied = frame.units.some(u => u.alive && u.pos === i);
+          BoardArt.drawObjective(ctx, x, y, size, theme, owner, match.hq.includes(i), occupied);
         }
 
         if (hoverHex >= 0) {
@@ -482,7 +280,7 @@
           if (fogMode === 'blue' && u.owner === 1 && !frame.vis0[u.pos]) continue;
           if (fogMode === 'red' && u.owner === 0 && !frame.vis1[u.pos]) continue;
           const [x, y] = hexCenter(u.pos, size, ox, oy);
-          drawUnitPiece(x, y, size, u, pal);
+          BoardArt.drawUnit(ctx, x, y, size, u, theme);
         }
 
         scrubber.max = match.frames.length - 1; scrubber.value = fIdx;
@@ -522,7 +320,7 @@
         let html = `<div class="ht-head"><span class="ht-title">${hoverHex === match.hq[0] ? '★ Blue HQ' : hoverHex === match.hq[1] ? '★ Red HQ' : names[t] || 'Hex'}</span><span class="ht-coord">(${r},${c})</span></div>`;
         if (u) {
           const col = u.owner === 0 ? 'var(--blue)' : 'var(--red)';
-          html += `<div class="ht-divider"></div><div class="ht-head"><strong style="color:${col};display:inline-flex;align-items:center;gap:5px">${unitIconSVG(u.type, 15)}<span>${u.owner === 0 ? 'BLUE' : 'RED'} · ${UNIT_TITLES[u.type] || u.type}</span></strong><span class="ht-coord">${u.type}</span></div>` +
+          html += `<div class="ht-divider"></div><div class="ht-head"><strong style="color:${col};display:inline-flex;align-items:center;gap:5px">${BoardArt.unitIconSVG(u.type, 15)}<span>${u.owner === 0 ? 'BLUE' : 'RED'} · ${UNIT_TITLES[u.type] || u.type}</span></strong><span class="ht-coord">${u.type}</span></div>` +
             `<div class="ht-tags"><span class="ht-tag">HP ${u.hp}/${u.max_hp}</span><span class="ht-tag">MOR ${Math.round(u.morale * 100)}%</span>${u.square ? '<span class="ht-tag good">SQUARE</span>' : ''}${u.shaken ? '<span class="ht-tag bad">SHAKEN</span>' : ''}${u.in_supply ? '<span class="ht-tag good">SUPPLIED</span>' : '<span class="ht-tag warn">ISOLATED</span>'}</div>`;
         }
         hexTooltip.innerHTML = html;

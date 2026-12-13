@@ -112,16 +112,22 @@ button:disabled { opacity: .48; cursor: default; }
     linear-gradient(90deg, var(--grid) 1px, transparent 1px) center/36px 36px, var(--paper);
   container-type: size;
 }
+#viewport::after {
+  content: ""; position: absolute; inset: 0;
+  background: url(icons/contours.svg) center/100% 100% no-repeat;
+  opacity: .18; pointer-events: none;
+}
 #viewport::before {
+  z-index: 1; pointer-events: none;
   content: "N"; position: absolute; top: 18px; left: 22px; width: 72px; height: 88px;
   background: url(icons/compass.svg) center bottom/72px no-repeat;
   text-align: center; font: bold 13px var(--serif); color: var(--gold); filter: brightness(.45); opacity: .7;
 }
 [data-theme='dark'] #viewport::before { filter: none; }
-@container (aspect-ratio < 1.58) or (width < 700px) {
+@container (aspect-ratio < 1.42) or (width < 700px) {
   #viewport::before { display: none; }
 }
-#hex-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hex-canvas { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; display: block; }
 .hud-panel { background: var(--hud-bg); border: 1px solid var(--border-strong); box-shadow: var(--shadow); }
 .icon-btn, .cmd-btn, .seg-pill, .spd-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
@@ -136,6 +142,10 @@ button:disabled { opacity: .48; cursor: default; }
 .spd-btn.active, .seg-pill.active { background: var(--brass-dim); border-color: var(--brass); color: var(--brass); }
 .force-head, .meter-lbl { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .force-name { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.force-name::before {
+  content: ""; display: inline-block; width: 13px; height: 10px; margin-right: 6px;
+  background: currentColor; clip-path: polygon(0 0, 100% 0, 76% 50%, 100% 100%, 0 100%);
+}
 .force-mags { color: var(--muted); font: 10px var(--mono); white-space: nowrap; }
 .meter-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .meter-lbl { color: var(--muted); font: 10px var(--mono); margin-bottom: 4px; }

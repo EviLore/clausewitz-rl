@@ -28,12 +28,51 @@ def assemble(initial, trained, mode):
     return {k: trained[k] if k.startswith(part) else v for k,v in initial.items()}
 
 
+def compare_weights(initial, trained):
+    """Count actual numeric differences, including values that rounded back to baseline."""
+    import mlx.core as mx
+
+    result = {}
+    for key, before in sorted(initial.items()):
+        after = trained[key]
+        if after.shape != before.shape or after.dtype != before.dtype:
+            raise ValueError("Wrong checkpoint format")
+        delta = after.astype(mx.float32)-before.astype(mx.float32)
+        result[key] = dict(count=int(before.size), changed=int(mx.sum(before != after).item()),
+                           norm=float(mx.sqrt(mx.sum(delta**2)).item()), dtype=str(before.dtype))
+    return result
+
+
+def check_changes(root):
+    changes = read(root / "changes.json")
+    config = read(root / "config.json")
+    lock = read(root / "lock.json")
+    if len(changes) != 4:
+        raise ValueError("Expected all four checkpoints")
+    for step, (weights, saved) in enumerate(zip(changes, lock["stages"], strict=True), 1):
+        if weights.keys() != changes[0].keys():
+            raise ValueError("Checkpoint keys changed")
+        for group, count in config["parameters"].items():
+            tensors = [v for k,v in weights.items() if k.startswith(group+".")]
+            if (sum(v["count"] for v in tensors) != count
+                    or not all(0 <= v["changed"] <= v["count"] for v in tensors)):
+                raise ValueError(f"Incorrect parameter counts in stage {step}")
+            np.testing.assert_allclose(np.linalg.norm([v["norm"] for v in tensors]),
+                                       saved["delta"][group], rtol=1e-5)
+    return changes
+
+
 def run(root, previous):
     import mlx.core as mx
 
     verify(root, previous)
     policy, initial = model("joint")
-    trained = mx.load(str(root / "stage4.safetensors"))
+    changes = []
+    for step in range(1, 5):
+        trained = mx.load(str(root / f"stage{step}.safetensors"))
+        changes.append(compare_weights(initial, trained))
+    write(root / "changes.json", changes)
+    check_changes(root)
     panel = cases("train")
     refs = read(root / "reference.json")
     for mode in MODES:
@@ -104,4 +143,5 @@ if __name__ == "__main__":
     args = cli.parse_args()
     if not args.verify:
         run(args.root, args.previous)
+    check_changes(args.root)
     print(audit(args.root, args.audit))

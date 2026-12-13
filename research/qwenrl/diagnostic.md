@@ -12,3 +12,5 @@ Added while collecting final-model predictions, before inspecting any test margi
 * Within each campaign, site and seat, pair each board where switching scored higher with every board where staying scored higher. What fraction of pairs did Qwen rank correctly by propensity to switch? Count tied margins as half. Pool pairs, report both checkpoints and their difference, and use the same paired map bootstrap, recomputing the pair counts in each resample. Chance ranking scores 50%. This tests whether the model separates the observed winners within a fixed prompt. The two measured continuations can be noisy labels for long-run action quality.
 
 Use no threshold fitting, model changes or selection on this panel.
+
+Also count how many saved scalar values in each tensor differ numerically from initialization at each checkpoint. This descriptive check was added after inspecting the saved projector and some final-model predictions. Trainable parameter counts alone do not establish actual numerical changes. An equal value at the end can reflect zero gradient, finite precision or a return to its starting value.

@@ -1,0 +1,297 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Can Qwen learn to beat Champion? · Clausewitz RL</title>
+<style>
+:root{--ink:#142c3c;--teal:#006559;--red:#a62940;--gold:#ffda92;--rule:#c8d0cb;--slate:#405e6e;--paper:#faf9f3;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;font:17px/1.55 -apple-system,system-ui,sans-serif;background:var(--paper);color:var(--ink);font-variant-numeric:tabular-nums}
+.wrap,main{max-width:1110px;margin:auto;padding-inline:35px}header,footer,.call{background:var(--ink);color:white}
+nav,footer .wrap,.controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+nav,footer{padding-block:21px;font:600 13px/1.5 var(--mono)}nav{border-bottom:1px solid #ffffff55}a{color:var(--gold);text-underline-offset:4px}
+h1,h2,p,figure{margin:0}h1,h2{letter-spacing:-.04em;font:normal clamp(46px,5vw,67px)/1.03 Georgia,serif;margin:14px 0 22px;letter-spacing:-.04em}
+h2{font-size:clamp(32px,4vw,46px)}p{max-width:875px}p+p{margin-top:14px}
+.hero,.split{display:grid;align-items:center;grid-template-columns:1.45fr 1fr;gap:6%;padding-block:46px}
+.tag{color:var(--red);font:700 12px/1.45 var(--mono);text-transform:uppercase;letter-spacing:1.3px}header .tag{color:var(--gold)}
+.hero p{color:#dfe9e9}.big{font:normal clamp(65px,7vw,84px)/1.3 Georgia,serif;color:#8de1cf}.hero aside{font-size:15px}
+section{padding-block:42px;border-bottom:1px solid var(--rule)}.controls{justify-content:flex-start;margin:20px 0}.controls label{font-size:14px;font-weight:600}
+select,button{min-height:42px;max-width:100%;padding:8px;font:600 14px system-ui;border:1px solid #889ba6;color:var(--ink);background:white;border-radius:5px;cursor:pointer}
+button{padding-inline:14px;background:var(--ink);color:white;border:none}button:disabled{opacity:.45;cursor:default}#demo h3{margin-top:8px}button:hover{background:var(--teal)}:focus-visible{outline:3px solid #d07f21;outline-offset:3px}
+table{border-collapse:collapse;width:100%;margin:20px 0;font-size:15px;text-align:right}td,th{padding:10px 6px;border-bottom:1px solid var(--rule)}
+th{font-size:13px;vertical-align:bottom;color:var(--slate)}th:first-child,td:first-child{text-align:left}.focus{background:#d5eee6;font-weight:700}
+.bounds{display:block;color:var(--slate);font-size:.86em;font-weight:400}.note,figcaption{font-size:14px;color:var(--slate);margin:12px 0}
+.call{margin:14px 0;padding:15px 18px;border-radius:5px}.split{padding:8px 0;grid-template-columns:288px 1fr;align-items:start;gap:5%}
+img{display:block;image-rendering:pixelated;width:100%}[hidden]{display:none}
+.good{color:var(--teal)}.bad{color:var(--red)}.mono{font-family:var(--mono)}
+html{scroll-padding-top:20px}main a{color:var(--teal)}
+.tour{display:flex;gap:8px 22px;flex-wrap:wrap;font-size:15px;padding-top:24px}
+summary{cursor:pointer;font-weight:600;margin-top:14px}article{border:1px solid var(--rule);border-radius:7px;padding:20px;background:white;margin:20px 0}
+input[type=range]{width:100%;accent-color:var(--teal);cursor:pointer;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 20px;margin:23px 0}
+.grid div{border-top:2px solid var(--rule);padding-top:9px;font-size:14px}
+.grid b{display:block;font-size:20px;color:var(--teal)}
+#stages th:first-child{width:25%}
+.track{background:#dfe8e7;height:14px;margin:10px 0;display:flex}
+#gainbar{background:var(--teal)}
+td,th{overflow-wrap:anywhere}h3{font:normal 27px Georgia,serif;margin:27px 0 14px}
+.controls select{background:#fff}
+figure{max-width:288px;margin:auto;align-self:start}
+#chosen{margin-top:0}#examples{margin-top:6px}#examples label{font-family:var(--mono);font-size:14px}
+aside{border-left:1px solid #ffffff66;padding-left:26px}
+@media(max-width:800px){.wrap,main{padding-inline:20px}.hero,.split{grid-template-columns:1fr;gap:20px}.hero,section{padding-block:30px}.big{font-size:60px}body{font-size:16px}td,th{font-size:13px;padding:8px 4px}.grid{grid-template-columns:1fr 1fr}aside{padding:0;border:none}}
+@media(max-width:540px){.wrap,main{padding-inline:13px}.controls{gap:9px}.controls label{display:flex;width:100%;justify-content:space-between;align-items:center}.controls button{flex:1}select{max-width:70%}nav,footer{font-size:11px}td,th{padding:8px 3px;font-size:12px}.call,article{padding:12px}.grid{gap:10px}.grid b{font-size:17px}.grid div{font-size:13px}}
+@media(max-width:365px){h1{font-size:39px}td,th{font-size:11px}.wrap,main{padding-inline:10px}}
+</style></head>
+<body><header><div class="wrap">
+<nav><span>CLAUSEWITZ / RL</span><a href="learn.html">Interactive course</a><a href="#update">Try an update ↓</a></nav>
+<div class="hero"><div><div class="tag">Qwen3.5-4B &nbsp; / &nbsp; Continual learning</div>
+<h1>Can Qwen learn to beat Champion?</h1>
+<p>We trained Qwen’s visual projector and language adapters on game rewards across four campaigns. On turn three, Qwen sees the board and makes one decision. Should it keep the current strategy or switch?</p>
+</div><aside><div class="tag">Score against Champion</div>
+<div class="big" id="mainScore"></div><p id="mainBounds"></p><p id="headline"></p></aside></div>
+</div></header>
+<main>
+<div class="tour"><a href="#test">The match</a><a href="#demo">Try backpropagation</a><a href="#memory">Retention</a><a href="#inspect">Inspect the games</a><a href="#preferences">Learned preferences</a></div>
+<section id="test">
+<div class="tag">01 / The match</div><h2>What did training add?</h2>
+<p>The opponent always samples moves from the frozen Champion policy. Our player starts with the same policy and the default order to advance on headquarters through the center. It can keep that setup or drop the guidance and take Champion’s highest-ranked move each time. Champion executes every move for both options.</p>
+<table><thead><tr><th>Player or control</th><th>Game score</th><th>Trained Qwen’s lead<br>in percentage points</th></tr></thead><tbody id="players"></tbody></table>
+<p id="change" class="call"></p>
+<p>For the image check we exchange decisions among different boards from the same campaign, site and seat. Only a positive lead whose interval clears zero counts as evidence that matching the decision to this specific board helps.</p>
+<p class="note">800 new maps × both seats. A win scores 1, a draw ½ and a loss 0. We average two continuations per option and include early endings once. Brackets show 95% intervals from 20,000 resamples of whole maps within campaign and site. They describe one training run.</p>
+</section>
+<section id="update">
+<div class="tag">02 / Inside training</div><h2>How does a game change Qwen?</h2>
+<p>Earlier runs saved Qwen’s visual features and trained a small network on top. Here a board passes through the vision encoder, projector and language layers each time. We ask twice with A and B reversed so a preference for a letter cancels out. The resulting two scores determine the probability of switching.</p>
+<div class="grid"><div><b>Vision encoder</b>Frozen. Extracts visual features from pixels.</div><div><b>27,271,680</b>Trainable projector parameters translate those features into language inputs.</div><div><b>497,920</b>LoRA parameters adjust 15 transformations in the last two language layers.</div><div><b>2 answers</b>Qwen’s own output scores determine the strategy. All other weights stay frozen.</div></div>
+<article id="demo">
+<div class="tag">Miniature model / One shared weight</div>
+<h3>How can one weight help two boards?</h3>
+<p>Imagine one weight multiplies a different activation on each board. The product is the score for switching. Staying has score zero. Drag the weight or let the model take a small step.</p>
+<div class="controls"><label for="weight">Shared weight <output id="weightValue"></output></label><input id="weight" type="range" min="-3" max="3" value="2" step=".001"></div>
+<div class="controls"><label>Board A rewards <select id="aWins"><option>Switching</option><option>Staying</option></select></label>
+<label>Board B rewards <select id="bWins"><option>Switching</option><option selected>Staying</option></select></label></div>
+<table><thead><tr><th>Forward calculation</th><th>Board A</th><th>Board B</th></tr></thead><tbody id="forward"></tbody></table>
+<p>Each board pays 1 for its better choice and 0 for the other. The model converts its score into a probability with the same sigmoid and temperature as Qwen. The backward calculation asks how sensitive each result is to its input.</p>
+<table><thead><tr><th>Backward calculation</th><th>Board A</th><th>Board B</th></tr></thead><tbody id="backward"></tbody></table>
+<div class="call" aria-live="polite" id="push"></div>
+<div class="controls"><button id="take">Take one step</button><button id="again">Reset example</button></div>
+<p class="note" id="lastStep"></p>
+<p class="note">This toy uses invented activations and plain gradient ascent. Try rewarding switching on both boards, then set the weight near zero. The boards now pull against each other. In the real run many weights interact, the games supply the rewards, and we also use a KL penalty, gradient clipping and Adam.</p>
+</article>
+<h3>Try one training position</h3>
+<p>Pick a real board from any update. We played both strategies four times from this position. Move the slider to see how changing one probability affects the training objective while the observed rewards stay fixed.</p>
+<div class="controls"><label>Update <select id="step"></select></label><label>Board <select id="sample"><option>First</option><option>Second</option></select></label><button id="reset">Starting weights</button><button id="trained">Final weights</button></div>
+<div class="split">
+<figure><img id="example" alt="Visible board used for the selected training update"><figcaption id="trainingLabel"></figcaption></figure>
+<div id="examples"><p id="payoffs"></p>
+<article>
+<label for="chance">Probability of switching &nbsp; <strong id="probability"></strong></label>
+<input type="range" min="0.1" max="99.9" step="0.1" id="chance">
+<div class="grid"><div><b id="expected"></b>Mean reward</div><div><b id="cost"></b>KL penalty</div><div><b id="objective"></b>Reward less penalty</div><div><b id="slope"></b>Local slope</div></div>
+<p id="direction"></p>
+<details><summary>Trace the calculation backward</summary>
+<p class="note">Imagine turning up Qwen’s score for switching by a tiny amount. Its switch probability is a smooth S-shaped function of the score difference divided by 3. Here is how the chain rule connects that score to the training objective.</p>
+<p class="mono note" id="chain"></p>
+<p class="note">For every eligible weight, multiply the last result by how much that weight affects the score difference. Contributions from different paths add together. This describes the mathematical slope before rounding and averaging the two positions.</p>
+</details></article>
+<p class="note">The starting and final buttons use the recorded margins at training temperature 3, rounded to 0.1%. The slider illustrates one position. It leaves the model and test results unchanged.</p>
+</div></div>
+<h3>From that slope to millions of weights</h3>
+<p>Backpropagation multiplies the slope of the objective by how sensitive the probability is to each trainable parameter. The two boards in the update both contribute. We average their gradients, cap the combined norm at 1, then Adam uses a running average of the gradients and their squares to set each step.</p>
+<p>For a projector weight, Adam can change the weight directly. For a language layer, LoRA adds a correction to the original output. It passes the input through two trainable matrices with just four intermediate channels and scales the correction by eight. Many connections can change together while the original matrix stays fixed.</p>
+<div class="call" id="gradients"></div>
+<details><summary>How many numbers actually changed?</summary>
+<p>Trainable means the optimizer is allowed to change a value. Tiny updates can round away, gradients can vanish and later steps can undo earlier ones. This table counts values that differ numerically from the starting checkpoint.</p>
+<table><thead><tr><th>After campaign</th><th>Projector<br>of 27,271,680</th><th>LoRA<br>of 497,920</th></tr></thead><tbody id="changed"></tbody></table>
+<p>We can measure how sensitive an answer is to a weight. That calculation by itself cannot tell us what concept a neuron represents.</p>
+</details>
+<p class="note">The slope above is per unit change in switch probability. The starting policy anchors the update through a penalty of 0.08 times the KL divergence from that policy. At test time we take the higher-scoring option, keeping the center strategy on a tie.</p>
+</section>
+<section id="memory">
+<div class="tag">03 / Continual learning</div><h2>What survived the next campaign?</h2>
+<p>We carried the weights and Adam’s history through 64 updates. The first campaign used 32 positions. Each later campaign mixed 24 new positions with eight earlier ones. Memory holds up to 48 maps and gives priority to maps where two halves of the training games agree.</p>
+<table id="stages"><thead><tr><th>Campaign</th><th>Before<br>training</th><th>Just<br>learned</th><th>After all<br>four</th><th>Switches<br>at end</th></tr></thead><tbody id="campaigns"></tbody></table>
+<p id="retention"></p><p class="note">“Just learned” uses the checkpoint immediately after each campaign. The final campaign has no later learning. This run cannot isolate the effect of replay without a matched run that omits it.</p>
+<h3>Which weights changed the answers?</h3>
+<p>On the 104 distinct training positions we restored one component at a time to its starting weights. Fresh draws use new game randomness on the same familiar boards.</p>
+<table><thead><tr><th>Changes kept</th><th>Mean absolute<br>margin shift</th><th>Switches</th><th>Training<br>score</th><th>Fresh<br>score</th></tr></thead><tbody id="resets"></tbody></table>
+<p class="note">These resets measure the effect of removing learned weights after joint training. A separately trained projector or LoRA could behave differently.</p>
+</section>
+<section id="inspect">
+<div class="tag">04 / All 1,600 starts</div><h2>Inspect a decision</h2>
+<p>Choose a map and seat to see exactly what Qwen saw. Each row below compares the same public position under both strategies. Qwen never sees the scores, site name, seed or hidden state.</p>
+<div class="controls">
+<label>Campaign <select id="campaign"></select></label><label>Site <select id="site"></select></label>
+<label>Map <select id="map"></select></label><label>Seat <select id="seat"><option>First</option><option>Second</option></select></label>
+<button id="next">Next start</button><button id="better">Switch scored higher</button><button id="closest">Closest call</button>
+</div>
+<div class="split" aria-live="polite"><figure><img id="board" alt="Turn-three board shown to Qwen"><figcaption id="caption"></figcaption></figure>
+<div><p class="call" id="chosen"></p><div id="decision"><table><thead><tr><th>Strategy</th><th>Draw 1</th><th>Draw 2</th><th>Score</th></tr></thead><tbody id="outcomes"></tbody></table>
+<p id="before"></p><p class="note" id="margin"></p>
+<article>
+<strong>How likely was a switch?</strong>
+<p class="note" id="calculation"></p>
+<div style="position:relative;background:#dfe8e7;height:16px;margin:12px 0"><div id="bar" style="height:100%;background:var(--teal)"></div><div style="position:absolute;left:50%;top:-4px;height:24px;border-left:2px solid var(--red)"></div></div>
+<div style="display:flex;justify-content:space-between;font-size:13px"><span>0%</span><span class="bad">50% cutoff</span><span>100%</span></div>
+<p class="note">The switch probability is calculated from two model answers on the same image. It is the chance of choosing a strategy if sampled at training temperature 3. The match always takes the higher-scoring answer. The two game draws above measure game outcomes separately.</p>
+</article></div></div></div>
+</section>
+<section id="preferences">
+<div class="tag">05 / Exploratory analysis</div><h2>Did Qwen learn when to switch?</h2>
+<p>Two boards share the same campaign, site and seat. Switching scored higher on one and lower on the other. Does Qwen put more weight on switching where it helped? Random ordering averages 50%. Tied preferences earn half credit.</p>
+<div class="call" id="ranking"></div>
+<p id="sampling"></p><p class="note">Both checks were added during inference. Two draws give noisy evidence about which strategy is really better. These diagnostics leave the original test and choice rule unchanged.</p>
+</section></main>
+<footer><div class="wrap"><span>CLAUSEWITZ / RL</span>
+<a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/qwenrl/results.md">Technical report</a>
+<a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/qwenrl/protocol.md">Protocol</a>
+<a href="https://github.com/EviLore/clausewitz-rl/raw/main/research/data/qwenrl.zip">Download data</a>
+</div></footer>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id), put=(id,v)=>el(id).textContent=v;
+const ix=id=>el(id).selectedIndex, label=s=>s[0].toUpperCase()+s.slice(1).replaceAll('_',' ');
+const pretty=(x,d=2)=>x.toFixed(d).replace('-','−'), pct=v=>pretty(v*100)+'%';
+const signed=v=>(v>0?'+':'')+pretty(100*v), interval=(v,f=pct)=>'['+f(v[1])+', '+f(v[2])+']';
+const stat=(v,f=pct)=>f(v[0])+' '+interval(v,f);
+const cell=(v,f=pct)=>f(v[0])+'<span class="bounds">'+interval(v,f)+'</span>';
+const options=(id,a)=>a.forEach(v=>el(id).add(new Option(v)));
+function row(id,items,focus=false){
+  const tr=el(id).insertRow();
+  if(focus)tr.className='focus';
+  for(const value of items)tr.insertCell().innerHTML=value;
+}
+function demo(){
+  const w=Number(el('weight').value);
+  put('weightValue',pretty(w,3));
+  const x=[3,-2], score=x.map(v=>w*v), p=score.map(v=>1/(1+Math.exp(-v/3)));
+  const payoff=[ix('aWins'),ix('bWins')].map(i=>i===0?1:-1);
+  const reward=p.map((v,i)=>payoff[i]>0?v:1-v);
+  const slope=p.map(v=>v*(1-v)/3);
+  const gradient=x.map((v,i)=>v*slope[i]*payoff[i]);
+  const meanGradient=(gradient[0]+gradient[1])/2;
+  const value=(reward[0]+reward[1])/2;
+  const number=v=>(v>0?'+':'')+pretty(v,4);
+  el('forward').replaceChildren();el('backward').replaceChildren();
+  row('forward',['Activation','+3','−2']);
+  row('forward',['Weight × activation',...score.map(v=>pretty(v,3))]);
+  row('forward',['Chance of switching',...p.map(pct)]);
+  row('forward',['Expected reward',...reward.map(v=>pretty(v,4))],true);
+  row('backward',['Reward per unit probability', ...payoff.map(v=>v>0?'+1':'−1')]);
+  row('backward',['Probability per unit score',...slope.map(number)]);
+  row('backward',['Score per unit weight','+3','−2']);
+  row('backward',['Multiply all three',...gradient.map(number)],true);
+  put('push','Average reward '+pretty(value,4)+'. Average gradient '+number(meanGradient)+'. '+
+    (Math.abs(meanGradient)<.001?'The two effects nearly cancel.':
+    (gradient[0]*gradient[1]>0?'Both boards agree. ':'The two boards pull in opposite directions. ')+
+    (meanGradient>0?'Increase':'Decrease')+' the shared weight to improve average reward locally.'));
+  const next=Math.max(-3,Math.min(3,w+meanGradient));
+  el('take').disabled=Math.abs(w-next)<.0005;
+  put('lastStep',el('take').disabled?'The weight has reached the slider limit or the gradient is too small to move the slider.':'');
+  return {w,next,value,meanGradient};
+}
+el('weight').oninput=el('aWins').onchange=el('bWins').onchange=demo;
+el('take').onclick=()=>{
+  const old=demo();
+  el('weight').value=old.next;
+  const after=demo(), predicted=old.value+old.meanGradient*(after.w-old.w);
+  put('lastStep','Weight '+pretty(old.w,3)+' → '+pretty(after.w,3)+'. The gradient predicted reward '+pretty(predicted,5)+'. Running the calculation again gave '+pretty(after.value,5)+'.');
+};
+el('again').onclick=()=>{
+  el('weight').value=2;el('aWins').selectedIndex=0;el('bWins').selectedIndex=1;demo();
+};
+demo();
+const {summary:s,details:d,campaigns:c}=data.report;
+const gap=a=>(a[0]-a[1])/2, prob=a=>1/(1+Math.exp(gap(a)/3));
+const strategy=['Keep center','Switch to greedy'], choice=a=>Number(gap(a)<0);
+put('mainScore',pct(s.final[0]));
+put('mainBounds','95% interval '+interval(s.final));
+put('headline', (s.final[1]>.5?'The score cleared 50%. ':'The interval includes 50%. ')+
+  'Qwen switched on '+d.switches+' of '+d.eligible.toLocaleString('en-US')+' eligible boards.');
+for(const [key,name] of [['final','Trained Qwen'],['initial','Starting Qwen'],['center','Always keep center'],['greedy','Always switch'],['head','Earlier replay learner'],['swap','Exchange images']]){
+  row('players',[name,cell(s[key]),key==='final'?'—':cell(s['gain_vs_'+key],signed)],key==='final');
+}
+put('change','On the '+d.counts[0]+' boards where the strategies scored differently, training changed '+d.changed+' decisions. '+d.better+' improved and '+d.worse+' got worse. The other starts include '+d.early+' early endings and '+(d.eligible-d.counts[0])+' equal scores.');
+const range=n=>Array.from({length:n},(_,i)=>i+1);
+options('step',range(data.steps.length));
+const step=()=>data.steps[ix('step')], example=()=>data.examples[step().pair[ix('sample')]];
+function calculate(){
+  const x=example(), [stay,swap]=x.returns, p=Number(el('chance').value)/100, base=prob(x.initial);
+  const score=(1-p)*stay+p*swap, penalty=.08*(p*Math.log(p/base)+(1-p)*Math.log((1-p)/(1-base)));
+  const derivative=swap-stay-.08*Math.log(p*(1-base)/((1-p)*base));
+  put('probability',pretty(p*100,1)+'%');
+  put('expected',pretty(score,4));put('cost',pretty(penalty,4));
+  put('objective',pretty(score-penalty,4));put('slope',pretty(derivative,3));
+  const sensitivity=p*(1-p)/3;
+  put('chain','Objective per unit probability × probability per unit score difference = '+pretty(derivative,4)+' × '+pretty(sensitivity,4)+' = '+pretty(derivative*sensitivity,5)+'.');
+  put('direction',Math.abs(derivative)<.001?'Near the best probability for this board alone.':
+      'A small '+(derivative>0?'increase':'decrease')+' in the switch probability would improve this board’s objective.');
+}
+function probability(key){el('chance').value=(prob(example()[key])*100).toFixed(1);calculate()}
+function update(){
+  const x=example(), a=step(), campaign=data.campaigns[a.stage-1];
+  el('example').src=x.image;
+  put('trainingLabel',label(x.campaign)+' · '+x.seed+' · seat '+(1+x.seat)+' · '+(campaign===x.campaign?'new position':'replayed position'));
+  put('payoffs','Keep center scored '+pretty(x.returns[0],3)+' and switching scored '+pretty(x.returns[1],3)+'. Qwen chose “'+strategy[choice(x.initial)]+'” at the start and “'+strategy[choice(x.final)]+'” at the end.');
+  put('gradients','Update '+(ix('step')+1)+' in '+label(campaign)+' used both boards. Before clipping, the gradient norm was '+pretty(a.vision_tower,3)+' for the projector and '+pretty(a.language_model,3)+' for LoRA. The logged combined norm was '+pretty(a.norm,3)+'.');
+  probability('initial');
+}
+el('sample').onchange=el('step').onchange=update;
+el('chance').oninput=calculate;
+el('reset').onclick=()=>probability('initial');
+el('trained').onclick=()=>probability('final');
+update();
+data.changes.forEach((weights,i)=>{
+  const count=group=>Object.keys(weights).filter(k=>k.startsWith(group)).reduce((v,k)=>v+weights[k].changed,0).toLocaleString('en-US');
+  row('changed',[label(data.campaigns[i]),count('vision_tower'),count('language_model')]);
+});
+data.campaigns.forEach((key,i)=>row('campaigns',[label(key),pct(c.initial[i]),pct(c.acquisition[i]),pct(c.final[i]),d.by_campaign[i]+' / '+d.eligible_by_campaign[i]]));
+put('retention','Across the first three campaigns, score changed by '+stat(s.retention,signed)+' percentage points from the end of each campaign to the final checkpoint.');
+for(const [k,name] of [['start','Neither'],['projector','Projector'],['lora','LoRA'],['joint','Both']]){
+  const x=data.resets[k];
+  row('resets',[name,pretty(x.logit_change,3),x.switches,pct(x.train),pct(x.fresh)],k==='joint');
+}
+options('campaign',data.campaigns.map(label));options('site',data.sites.map(label));options('map',range(data.per));
+const index=()=>(((ix('campaign')*data.sites.length+ix('site'))*data.per+ix('map'))*2+ix('seat'));
+const game=()=>data.games[index()];
+const mean=(g,i)=>(g.scores[0][i]+g.scores[1][i])/2;
+const outcome=v=>v===1?'Win':v===0?'Loss':'Draw';
+function inspect(){
+  const g=game(), early=Boolean(g.early);
+  el('decision').hidden=el('board').hidden=early;
+  el('outcomes').replaceChildren();
+  put('caption','Map seed '+g.seed+' · seat '+(ix('seat')+1)+(early?'':' · Blue is Qwen’s side. Yellow marks the active piece. Red is visible opposition.'));
+  if(early){
+    put('chosen',outcome(g.early.score)+' before the turn-three decision. Every policy gets the same score.');
+    el('board').removeAttribute('src');return;
+  }
+  el('board').src=g.image;
+  const pick=choice(g.final);
+  put('chosen',strategy[pick]+' · '+pct(mean(g,pick))+' score');
+  strategy.forEach((text,i)=>row('outcomes',[text,...g.scores.map(p=>outcome(p[i])),pct(mean(g,i))],i===pick));
+  put('before',g.initial?'Starting Qwen chose “'+strategy[choice(g.initial)]+'”. After this campaign Qwen chose “'+strategy[choice(g.acquired)]+'”. The earlier replay learner chose “'+strategy[g.head]+'”.':'The two scores are equal. We ran final Qwen here and skipped any unnecessary comparison calls.');
+  el('bar').style.width=pct(prob(g.final));
+  put('calculation','At the final weights, 1 / (1 + exp('+pretty(gap(g.final),4)+' / 3)) = '+pct(prob(g.final))+'.'+(g.initial?' At the starting weights it was '+pct(prob(g.initial))+'.':''));
+  put('margin','Final A minus B scores in normal and reversed order were '+pretty(g.final[0],3)+' and '+pretty(g.final[1],3)+'. Half their difference is '+pretty(gap(g.final),4)+'. A negative value switches strategy.'+(g.initial?' The starting margin was '+pretty(gap(g.initial),4)+'.':''));
+}
+function show(j){
+  el('seat').selectedIndex=j%2;j=Math.floor(j/2);
+  el('map').selectedIndex=j%data.per;j=Math.floor(j/data.per);
+  el('site').selectedIndex=j%data.sites.length;
+  el('campaign').selectedIndex=Math.floor(j/data.sites.length);inspect();
+}
+for(const id of ['campaign','site','map','seat'])el(id).onchange=inspect;
+const n=data.games.length;
+el('next').onclick=()=>show((index()+1)%n);
+el('better').onclick=()=>{
+  for(let a=1;a<=n;a++){
+    const j=(a+index())%n,g=data.games[j];
+    if(g.final && mean(g,1)>mean(g,0)){show(j);return}
+  }
+};
+const distances=data.games.map(g=>g.final?Math.abs(gap(g.final)):Infinity);
+el('closest').onclick=()=>show(distances.indexOf(Math.min(...distances)));
+show(data.games.findIndex(g=>g.initial));
+const r=data.ranking.estimates;
+put('ranking','Across '+data.ranking.pairs.toLocaleString('en-US')+' pairs from '+data.ranking.boards+' distinct boards, ranking accuracy went from '+stat(r.initial_auc)+' to '+stat(r.final_auc)+'. The paired change was '+stat(r.auc_change,signed)+' percentage points.');
+put('sampling','What if we sampled the strategy at the training temperature? The expected score was '+stat(r.final)+'. The change from starting Qwen was '+stat(r.change,signed)+' points. The gain over exchanging switch probabilities between matching boards was '+stat(r.gain_vs_swap,signed)+' points.');
+</script></body></html>

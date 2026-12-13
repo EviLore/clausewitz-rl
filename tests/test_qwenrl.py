@@ -128,3 +128,14 @@ def test_sampling_uses_training_temperature_and_keeps_ties():
     assert stats["change"][0] == pytest.approx(.75*.25)
     assert stats["final_auc"] == [1.]*3
     assert stats["initial_auc"] == [.5]*3
+
+
+def test_mlx_weight_count_distinguishes_trainable_from_changed():
+    mx = pytest.importorskip("mlx.core")
+    from research.qwenrl.diagnose import compare_weights
+
+    x = mx.array([1., 0., 1.], dtype=mx.bfloat16)
+    y = mx.array([1., .5, 1.], dtype=mx.bfloat16)
+    stats = compare_weights({"v": x}, {"v": y})["v"]
+    assert stats["count"] == 3 and stats["changed"] == 1
+    assert stats["norm"] == pytest.approx(.5, abs=1e-6)

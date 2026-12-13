@@ -57,6 +57,12 @@ def encode(policy, image):
     tower = policy.model.vision_tower
     pixels = batch["pixel_values"].astype(tower.patch_embed.proj.weight.dtype)
     tokens, _ = tower(pixels, batch["image_grid_thw"])
+    return normalize_tokens(tokens)
+
+
+def normalize_tokens(tokens):
+    import mlx.core as mx
+
     x = np.asarray(tokens.astype(mx.float32))
     if x.ndim != 2 or len(x) != 81 or not np.isfinite(x).all():
         raise ValueError("Unexpected visual grid")

@@ -147,7 +147,10 @@ def train(root, previous):
 def verify(root, previous, weights=True):
     lock = read(root / "lock.json")
     config = read(root / "config.json")
-    if config["plan"] != schedule(previous) or config["model"] != VLM.name or config["projector"] != PROJECTOR:
+    settings = dict(plan=schedule(previous), model=VLM.name, projector=PROJECTOR, seed=SEED,
+                    lora_seed=LORA_SEED, rate=LR, temperature=TEMP, beta=BETA,
+                    parameters=dict(vision_tower=27271680, language_model=497920))
+    if {k:v for k,v in config.items() if k != "versions"} != settings:
         raise ValueError("Unexpected curriculum or starting model")
     for k in ("config", "reference", "steps"):
         if lock[k] != digest(root / f"{k}.json"):
@@ -155,13 +158,21 @@ def verify(root, previous, weights=True):
     refs = read(root / "reference.json")
     steps = read(root / "steps.json")
     plan = [(n,p) for n,c in enumerate(config["plan"],1) for p in c["pairs"]]
-    if [(r["stage"], r["pair"]) for r in steps] != plan or len(lock["stages"]) != 4:
+    if ([(r["stage"], r["pair"]) for r in steps] != plan or len(lock["stages"]) != 4
+            or set(refs) != {str(i) for _,pair in plan for i in pair}):
         raise ValueError("Incomplete training")
+    for r in steps:
+        if not all(np.isfinite(r[k]) for k in ("expected","kl","norm","loss","vision_tower","language_model")):
+            raise ValueError("Nonfinite training measurement")
+        np.testing.assert_allclose(r["loss"], BETA*r["kl"]-r["expected"], atol=1e-6)
+        norm = np.hypot(r["vision_tower"], r["language_model"])
+        np.testing.assert_allclose(r["norm"], norm, rtol=.02, atol=1e-6)
     items = cases("train")
     for i in {j for _,pair in plan for j in pair}:
         board, returns = opening(previous, items[i//2], i%2)
         r = refs[str(i)]
-        if r["inputs"] != signature(board) or r["returns"] != returns:
+        if (r["inputs"] != signature(board) or r["returns"] != returns
+                or len(r["margins"]) != 2 or not np.isfinite(r["margins"]).all()):
             raise ValueError("Training example changed")
     for j, entry in enumerate(lock["stages"], 1):
         if weights and entry["hash"] != digest(root / f"stage{j}.safetensors"):

@@ -96,13 +96,18 @@ class ChoiceModel:
             image_token_index=self.model.config.image_token_index, return_tensors="mlx",
         )
 
-    def margin(self, model, batch):
-        """Project the final state. No cached features or reused KV state."""
+    def margin(self, model, batch, *, image_features=None):
+        """Project the final state. Paired inference may share the same image embedding."""
         import mlx.core as mx
         ids = batch["input_ids"]
         mask = batch.get("attention_mask", mx.ones_like(ids))
+        extra = {}
+        if image_features is not None:
+            if model.training:
+                raise ValueError("Training must differentiate through the visual projector")
+            extra["cached_image_features"] = image_features
         emb = model.get_input_embeddings(ids, batch.get("pixel_values"), mask=mask,
-                                         image_grid_thw=batch.get("image_grid_thw"))
+                                         image_grid_thw=batch.get("image_grid_thw"), **extra)
         lm = model.language_model
         hidden = lm.model(ids, inputs_embeds=emb.inputs_embeds, mask=mask,
                           position_ids=emb.position_ids)[:, -1:, :]

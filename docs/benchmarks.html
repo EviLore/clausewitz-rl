@@ -4,248 +4,207 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CLAUSEWITZ-RL — Benchmarks &amp; Scientific Findings</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="icon" href="./icons/compass.svg" />
+    <link rel="stylesheet" href="./ui.css" />
+    <script src="./ui.js"></script>
     <style>
-      :root,
-      [data-theme='dark'] {
-        --bg: #070b14;
-        --panel: #0d1526;
-        --sub: #080d1a;
-        --brass: #d4a657;
-        --brass-dim: rgba(212, 166, 87, 0.28);
-        --border: rgba(148, 163, 184, 0.18);
-        --border-strong: rgba(212, 166, 87, 0.42);
-        --text: #f1f5f9;
-        --muted: #94a3b8;
-        --blue: #38bdf8;
-        --red: #fb7185;
-        --emerald: #10b981;
-        --amber: #f59e0b;
-        --violet: #a78bfa;
-        --shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-        --mono: 'JetBrains Mono', ui-monospace, monospace;
-        --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        --serif: 'Cinzel', Georgia, serif;
-      }
-      [data-theme='parchment'] {
-        --bg: #e7dcc5;
-        --panel: #f7f0e0;
-        --sub: #ede2ca;
-        --brass: #9a6b25;
-        --brass-dim: rgba(154, 107, 37, 0.24);
-        --border: rgba(94, 72, 42, 0.20);
-        --border-strong: rgba(154, 107, 37, 0.48);
-        --text: #241a10;
-        --muted: #5a4833;
-        --blue: #0369a1;
-        --red: #be123c;
-        --emerald: #047857;
-        --amber: #b45309;
-        --violet: #6d28d9;
-        --shadow: 0 10px 26px rgba(45, 32, 16, 0.14);
-      }
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      body {
-        background: var(--bg); color: var(--text); font-family: var(--sans);
-        font-size: 14px; line-height: 1.55; padding-bottom: 64px;
-      }
-      header {
-        position: sticky; top: 0; z-index: 30;
-        background: var(--panel); border-bottom: 1px solid var(--border-strong);
-        box-shadow: var(--shadow);
-      }
-      .nav {
-        max-width: 1180px; margin: 0 auto; padding: 12px 20px;
-        display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      }
-      .brand { font-family: var(--serif); font-weight: 800; font-size: 16px; letter-spacing: 0.05em; color: var(--brass); }
-      .nav-links { display: flex; align-items: center; gap: 8px; }
-      .pill-btn {
-        appearance: none; border: 1px solid var(--border-strong); background: var(--sub);
-        color: var(--text); font-family: var(--mono); font-size: 11px; font-weight: 600;
-        padding: 6px 11px; border-radius: 8px; text-decoration: none; cursor: pointer;
-      }
-      .pill-btn:hover { border-color: var(--brass); }
-      .pill-btn.active { background: var(--brass-dim); border-color: var(--brass); }
-
+      body { font-size: 14px; line-height: 1.55; padding-bottom: 64px; }
+      .masthead { position: sticky; top: 0; }
       main { max-width: 1180px; margin: 28px auto 0; padding: 0 20px; display: flex; flex-direction: column; gap: 24px; }
-      .hero {
-        background: var(--panel); border: 1px solid var(--border-strong); border-radius: 16px;
-        padding: 24px 28px; box-shadow: var(--shadow);
-      }
-      .hero h1 { font-family: var(--serif); font-size: 26px; color: var(--brass); margin-bottom: 6px; }
-      .hero p { color: var(--muted); max-width: 820px; }
+      .hero h1 { font: 36px var(--serif); margin: 0 0 10px; }
+      .hero p { color: var(--muted); max-width: 880px; }
+      .hero a { color: var(--blue); }
+      .directory { display: flex; gap: 10px 22px; flex-wrap: wrap; margin-top: 16px; }
+      .directory a { color: var(--brass); text-underline-offset: 4px; font-weight: 600; }
       .kpi-strip {
         display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
         gap: 12px; margin-top: 18px;
       }
       .kpi {
-        background: var(--sub); border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px;
+        background: var(--hud-sub); border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px;
       }
       .kpi-lbl { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
       .kpi-val { font-family: var(--serif); font-size: 22px; font-weight: 800; margin-top: 2px; }
-      .kpi-sub { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+      .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
       section.card {
-        background: var(--panel); border: 1px solid var(--border-strong); border-radius: 16px;
-        padding: 22px 24px; box-shadow: var(--shadow);
+        background: var(--hud-bg); border: 1px solid var(--border-strong); border-radius: 10px;
+        padding: 22px 24px;
       }
       .sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-      .sec-head h2 { font-family: var(--serif); font-size: 18px; color: var(--brass); }
-      .sec-tag { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+      .sec-head h2 { font-family: var(--serif); font-size: 23px; }
+      .sec-tag { font-size: 12px; color: var(--muted); }
       .note { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
 
-      table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; margin-bottom: 16px; }
-      th { text-align: left; padding: 7px 8px; border-bottom: 1.5px solid var(--border-strong); color: var(--muted); font-size: 10.5px; text-transform: uppercase; }
-      td { padding: 7px 8px; border-bottom: 1px solid var(--border); }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+      th { text-align: left; padding: 10px; border-bottom: 1.5px solid var(--border-strong); color: var(--muted); font-size: 10.5px; text-transform: uppercase; }
+      td { padding: 10px; border-bottom: 1px solid var(--border); }
       tr.hl td { background: var(--brass-dim); font-weight: 700; }
 
-      .fig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; }
-      .fig-box { background: var(--sub); border: 1px solid var(--border); border-radius: 11px; padding: 10px; }
+      .fig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 14px; }
+      .fig-box { background: var(--hud-sub); border: 1px solid var(--border); border-radius: 11px; padding: 10px; }
       .fig-box img { width: 100%; height: auto; display: block; border-radius: 7px; }
-      .fig-cap { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: 7px; text-align: center; }
+      .fig-cap { font-size: 12px; color: var(--muted); margin-top: 7px; text-align: center; }
+      .table-scroll { overflow-x: auto; margin-bottom: 16px; }
+      section { scroll-margin-top: 88px; }
+      th { background: var(--hud-sub); }
+      tr:hover { background: var(--hud-sub); }
+      #elo td:nth-last-child(-n+3), #learning td:not(:first-child) { white-space: nowrap; font-family: var(--mono); font-size: 12px; }
+      .fig-box a { display: block; cursor: zoom-in; }
+      @media (max-width: 720px) {
+        main { padding: 0 12px; margin-top: 18px; gap: 16px; }
+        .hero h1 { font-size: 29px; }
+        section.card { padding: 14px; }
+        .kpi-strip { grid-template-columns: 1fr 1fr; gap: 6px; }
+        .kpi { padding: 10px; }
+        .kpi-val { font-size: 19px; }
+        .kpi-lbl { font-size: 9px; }
+        .sec-head { gap: 4px; }
+        .sec-head h2 { font-size: 20px; }
+        th:first-child, td:first-child { position: sticky; left: 0; background: var(--hud-bg); }
+      }
     </style>
   </head>
   <body>
-    <header>
-      <div class="nav">
-        <span class="brand">CLAUSEWITZ-RL · RESEARCH BENCHMARKS</span>
-        <div class="nav-links">
-          <a class="pill-btn" href="./arena.html">⚔ Live Arena</a>
-          <a class="pill-btn" href="./index.html">▶ Replays</a>
-          <a class="pill-btn active" href="./benchmarks.html">🔬 Benchmarks</a>
-          <a class="pill-btn" href="https://github.com/EviLore/clausewitz-rl" target="_blank" rel="noreferrer">GitHub ↗</a>
-          <button id="btn-theme" class="pill-btn">Dark</button>
-        </div>
+    <header class="masthead">
+      <div class="brand">Clausewitz<small>-RL</small></div>
+      <nav aria-label="Main">
+          <a href="./arena.html">Live arena</a>
+          <a href="./index.html">Replays</a>
+          <a href="./benchmarks.html" aria-current="page">Benchmarks</a>
+      </nav>
+      <div class="tools">
+          <a href="https://github.com/EviLore/clausewitz-rl" target="_blank" rel="noreferrer">GitHub ↗</a>
+          <button id="btn-theme" class="square" aria-label="Switch theme"></button>
       </div>
     </header>
 
     <main>
       <div class="hero">
-        <h1>Continual RL, Open-Weight MLX GRPO &amp; Vision-Language Strategy</h1>
-        <p>Historical results from <code>clausewitz-rl</code> across 4 sequential Clausewitzian campaigns (<em>Schwerpunkt → Kleinkrieg → Nebel &amp; Vedettes → Kulminationspunkt</em>) and 10 point-symmetric Napoleonic battle-site topologies, executed on Apple M1 Max (PyTorch MPS + Apple MLX).</p>
-        <p>These figures predate corrections to VLM sampling, rollout comparisons, tournament seat assignment and dormant-neuron resets.</p>
+        <h1>Historical benchmarks</h1>
+        <p>These runs covered four campaigns and ten battle sites on an Apple M1 Max. They predate corrections to seat assignment, sampling, rollout comparisons and dormant-neuron resets. See the <a href="https://github.com/EviLore/clausewitz-rl#current-evaluation-protocol">current evaluation protocol</a> for follow-up studies.</p>
+        <nav class="directory" aria-label="Benchmark sections">
+          <a href="#commanders">Commanders</a>
+          <a href="#elo">Elo rankings</a>
+          <a href="#learning">Continual learning</a>
+          <a href="#vision">Language and vision</a>
+        </nav>
         <div class="kpi-strip">
           <div class="kpi">
-            <div class="kpi-lbl">#1 Overall Commander</div>
+            <div class="kpi-lbl">Highest Elo</div>
             <div class="kpi-val" style="color: var(--amber)">1209.5 Elo</div>
-            <div class="kpi-sub">🧠 Qwen3-4B GRPO (86.4% WR · 444g Elo)</div>
+            <div class="kpi-sub">Qwen3-4B GRPO (86.4% win rate)</div>
           </div>
           <div class="kpi">
-            <div class="kpi-lbl">3-Seed Neural CL Top WR</div>
+            <div class="kpi-lbl">Final win rate · 3 seeds</div>
             <div class="kpi-val" style="color: var(--emerald)">49.6 ± 7.5%</div>
             <div class="kpi-sub">Replay PPO · FiLM 47.9% (+0.383 FWT)</div>
           </div>
           <div class="kpi">
-            <div class="kpi-lbl">Historical vision comparison</div>
+            <div class="kpi-lbl">Vision vs. text</div>
             <div class="kpi-val" style="color: var(--blue)">+5.0 points</div>
             <div class="kpi-sub">Qwen3.5-4B · 31.7% → 36.7% (120 games)</div>
           </div>
           <div class="kpi">
-            <div class="kpi-lbl">Text-Only VLM Continual CL</div>
-            <div class="kpi-val" style="color: var(--violet)">+6.3% / +0.167</div>
+            <div class="kpi-lbl">Text-only VLM</div>
+            <div class="kpi-val" style="color: var(--violet)">+6.3 points</div>
             <div class="kpi-sub">31.2% → 37.5% WR · BWT +0.167</div>
           </div>
         </div>
       </div>
 
-      <section class="card">
+      <section class="card" id="commanders">
         <div class="sec-head">
-          <h2>0. Meet the 12 Commanders &amp; Metrics</h2>
-          <span class="sec-tag">4 Families · From Heuristics to Continual RL, LLM-GRPO &amp; Vision-Language Models</span>
+          <h2>Commander families</h2>
+          <span class="sec-tag">12 commanders · 4 families</span>
         </div>
-        <p class="note">Every commander belongs to one of four families so cross-paradigm comparisons are transparent:</p>
-        <table>
-          <thead><tr><th>Family</th><th>Commander(s)</th><th>How It Works</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Heuristics</strong></td><td>🎲 <code>RandomBot</code>, 🧭 <code>TacticalBot</code></td><td>Non-learned reference baselines. 🧭 <code>TacticalBot</code> directly queries exact engine damage/pathfinding rules (Squares vs. Cavalry, flanking, recon) and serves as the fixed training opponent &amp; <code>1000 Elo</code> anchor.</td></tr>
-            <tr><td><strong>Neural Continual RL</strong><br/><em>(HexPolicyNet + PPO)</em></td><td>🌱 <code>Naive</code>, 🔁 <code>Replay</code>, ⚓ <code>EWC+KL</code>, 🧬 <code>CBP/S&amp;P</code>, 🎛 <code>Doctrine-FiLM</code></td><td>Same from-scratch Hex-CNN + Transformer + masked pointer network trained sequentially on Campaigns C1→C4. 🔁 <strong>Replay</strong> mixes past-campaign rollouts; ⚓ <strong>EWC+KL</strong> penalizes moving Fisher-important weights; 🧬 <strong>CBP/S&amp;P</strong> resets dormant (<code>ReDo</code>) neurons to preserve plasticity; 🎛 <strong>Doctrine-FiLM</strong> modulates board features via FiLM layers conditioned on the 30-dim Clausewitzian campaign vector + replay + KL.</td></tr>
-            <tr><td><strong>Generalization, Self-Play &amp; Champion</strong></td><td>🏆 <code>Champion PPO</code>, 🗺 <code>Doctrine-FiLM (10-Sites)</code>, 🏟 <code>Doctrine-FiLM (League)</code></td><td>🏆 <strong>Champion PPO</strong> uses two-stage AlphaGo-style training (multi-doctrine 10-site distillation → KL-safe League PPO, <code>d=128×3</code>), beating <code>TacticalBot</code> <strong>63.3%</strong> over 192 games (+16.4% pure RL gain over Stage 1); 🗺 <strong>10-Sites</strong> domain-randomizes all 10 battle sites; 🏟 <strong>League</strong> tests cold-start self-play.</td></tr>
-            <tr><td><strong>Hierarchical LLM / VLM</strong><br/><em>(Auftragstaktik)</em></td><td>🧠 <code>Qwen3-4B GRPO (Base-KL)</code>, 👁 <code>Qwen3.5-4B Vision VLM</code></td><td>Once per turn, an open-weight Apple MLX LLM or Vision-Language Model reads a Fog-of-War briefing (plus rendered hex-map PNG for 👁 VLM) and issues a structured JSON order (<code>posture</code>, <code>sector</code>, <code>priority</code>) biasing the underlying 🏆 <code>Champion PPO</code> Corps executor. <code>Base-KL</code> tethers LoRA-GRPO to both the base model and prior campaign stage.</td></tr>
-          </tbody>
-        </table>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable results table">
+          <table>
+            <thead><tr><th>Family</th><th>Commander(s)</th><th>How It Works</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Heuristics</strong></td><td><code>RandomBot</code>, <code>TacticalBot</code></td><td>Non-learned reference baselines. <code>TacticalBot</code> directly queries exact engine damage/pathfinding rules (Squares vs. Cavalry, flanking, recon) and serves as the fixed training opponent &amp; <code>1000 Elo</code> anchor.</td></tr>
+              <tr><td><strong>Neural Continual RL</strong><br/><em>(HexPolicyNet + PPO)</em></td><td><code>Naive</code>, <code>Replay</code>, <code>EWC+KL</code>, <code>CBP/S&amp;P</code>, <code>Doctrine-FiLM</code></td><td>Same from-scratch Hex-CNN + Transformer + masked pointer network trained sequentially on Campaigns C1→C4. <strong>Replay</strong> mixes past-campaign rollouts; <strong>EWC+KL</strong> penalizes moving Fisher-important weights; <strong>CBP/S&amp;P</strong> resets dormant (<code>ReDo</code>) neurons to preserve plasticity; <strong>Doctrine-FiLM</strong> modulates board features via FiLM layers conditioned on the 30-dim Clausewitzian campaign vector + replay + KL.</td></tr>
+              <tr><td><strong>Generalization, Self-Play &amp; Champion</strong></td><td><code>Champion PPO</code>, <code>Doctrine-FiLM (10-Sites)</code>, <code>Doctrine-FiLM (League)</code></td><td><strong>Champion PPO</strong> uses two-stage AlphaGo-style training (multi-doctrine 10-site distillation → KL-safe League PPO, <code>d=128×3</code>), beating <code>TacticalBot</code> <strong>63.3%</strong> over 192 games (+16.4% pure RL gain over Stage 1); <strong>10-Sites</strong> domain-randomizes all 10 battle sites; <strong>League</strong> tests cold-start self-play.</td></tr>
+              <tr><td><strong>Hierarchical LLM / VLM</strong><br/><em>(Auftragstaktik)</em></td><td><code>Qwen3-4B GRPO (Base-KL)</code>, <code>Qwen3.5-4B Vision VLM</code></td><td>Once per turn, an open-weight Apple MLX LLM or Vision-Language Model reads a Fog-of-War briefing (plus rendered hex-map PNG for VLM) and issues a structured JSON order (<code>posture</code>, <code>sector</code>, <code>priority</code>) biasing the underlying <code>Champion PPO</code> Corps executor. <code>Base-KL</code> tethers LoRA-GRPO to both the base model and prior campaign stage.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
-      <section class="card">
+      <section class="card" id="elo">
         <div class="sec-head">
-          <h2>1. Cross-Paradigm Round-Robin Bradley-Terry Elo Leaderboard</h2>
+          <h2>Bradley-Terry Elo rankings</h2>
           <span class="sec-tag">12 Commanders · 444 Games · All 4 Campaigns × 10 Sites</span>
         </div>
-        <p class="note">Order-independent L2-regularized Bradley-Terry MLE anchored at <code>TacticalBot = 1000 Elo</code>. Both hierarchical open-weight commanders dethrone <code>TacticalBot</code>: <strong>🧠 Qwen3-4B GRPO (Base-KL)</strong> dominates at <strong>1209.5 Elo (86.4% WR)</strong>—adding +229 Elo over its standalone 🏆 <code>Champion PPO</code> Corps (980.3 Elo; 63.3% WR vs. <code>TacticalBot</code> over 192g)—and <strong>👁 Qwen3.5-4B Vision VLM</strong> takes #2 at <strong>1010.3 Elo</strong>.</p>
-        <table>
-          <thead><tr><th>Rank</th><th>Commander</th><th>Paradigm</th><th>Elo</th><th>WR</th><th>W-D-L</th></tr></thead>
-          <tbody>
-            <tr class="hl"><td>#1</td><td>🧠 Qwen3-4B GRPO (Base-KL)</td><td>Hierarchical LLM Staff → Champion PPO</td><td>1209.5</td><td>86.4%</td><td>38-0-6</td></tr>
-            <tr class="hl"><td>#2</td><td>👁 Qwen3.5-4B Vision VLM</td><td>Hierarchical Vision VLM → Champion PPO</td><td>1010.3</td><td>65.9%</td><td>29-0-15</td></tr>
-            <tr><td>#3</td><td>🧭 TacticalBot</td><td>Heuristic Anchor</td><td>1000.0</td><td>67.5%</td><td>54-0-26</td></tr>
-            <tr class="hl"><td>#4</td><td>🏆 Champion PPO (FiLM+Replay+League)</td><td>Distill → KL-Safe League RL (10-Site)</td><td>980.3</td><td>65.0%</td><td>52-0-28</td></tr>
-            <tr><td>#5</td><td>🧬 CBP / S&amp;P PPO</td><td>Neural Continual RL (ReDo)</td><td>937.4</td><td>59.4%</td><td>47-1-32</td></tr>
-            <tr><td>#6</td><td>🔁 Replay PPO</td><td>Neural Continual RL (Replay)</td><td>881.5</td><td>51.9%</td><td>41-1-38</td></tr>
-            <tr><td>#7</td><td>🌱 Naive PPO</td><td>Sequential PPO Baseline</td><td>867.5</td><td>50.0%</td><td>40-0-40</td></tr>
-            <tr><td>#8</td><td>🎛 Doctrine-FiLM PPO</td><td>Neural Continual RL (FiLM)</td><td>858.2</td><td>48.8%</td><td>39-0-41</td></tr>
-            <tr><td>#9</td><td>🗺 Doctrine-FiLM PPO (10-Sites)</td><td>Multi-Shape Continual RL</td><td>839.3</td><td>46.2%</td><td>37-0-43</td></tr>
-            <tr><td>#10</td><td>⚓ EWC + KL PPO</td><td>Neural Continual RL (EWC)</td><td>810.4</td><td>42.5%</td><td>34-0-46</td></tr>
-            <tr><td>#11</td><td>🏟 Doctrine-FiLM PPO (League)</td><td>Cold-Start Self-Play League</td><td>790.5</td><td>40.0%</td><td>32-0-48</td></tr>
-            <tr><td>#12</td><td>🎲 RandomBot</td><td>Uniform Legal Random</td><td>-345.5</td><td>0.0%</td><td>0-0-80</td></tr>
-          </tbody>
-        </table>
+        <p class="note">Ratings use an L2-regularized Bradley-Terry model with TacticalBot fixed at 1000 Elo. Seat assignments varied by campaign, so the ratings combine commander performance with side and campaign effects.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable results table">
+          <table>
+            <thead><tr><th>Rank</th><th>Commander</th><th>Paradigm</th><th>Elo</th><th>WR</th><th>W-D-L</th></tr></thead>
+            <tbody>
+              <tr class="hl"><td>#1</td><td>Qwen3-4B GRPO (Base-KL)</td><td>Hierarchical LLM Staff → Champion PPO</td><td>1209.5</td><td>86.4%</td><td>38-0-6</td></tr>
+              <tr class="hl"><td>#2</td><td>Qwen3.5-4B Vision VLM</td><td>Hierarchical Vision VLM → Champion PPO</td><td>1010.3</td><td>65.9%</td><td>29-0-15</td></tr>
+              <tr><td>#3</td><td>TacticalBot</td><td>Heuristic Anchor</td><td>1000.0</td><td>67.5%</td><td>54-0-26</td></tr>
+              <tr class="hl"><td>#4</td><td>Champion PPO (FiLM+Replay+League)</td><td>Distill → KL-Safe League RL (10-Site)</td><td>980.3</td><td>65.0%</td><td>52-0-28</td></tr>
+              <tr><td>#5</td><td>CBP / S&amp;P PPO</td><td>Neural Continual RL (ReDo)</td><td>937.4</td><td>59.4%</td><td>47-1-32</td></tr>
+              <tr><td>#6</td><td>Replay PPO</td><td>Neural Continual RL (Replay)</td><td>881.5</td><td>51.9%</td><td>41-1-38</td></tr>
+              <tr><td>#7</td><td>Naive PPO</td><td>Sequential PPO Baseline</td><td>867.5</td><td>50.0%</td><td>40-0-40</td></tr>
+              <tr><td>#8</td><td>Doctrine-FiLM PPO</td><td>Neural Continual RL (FiLM)</td><td>858.2</td><td>48.8%</td><td>39-0-41</td></tr>
+              <tr><td>#9</td><td>Doctrine-FiLM PPO (10-Sites)</td><td>Multi-Shape Continual RL</td><td>839.3</td><td>46.2%</td><td>37-0-43</td></tr>
+              <tr><td>#10</td><td>EWC + KL PPO</td><td>Neural Continual RL (EWC)</td><td>810.4</td><td>42.5%</td><td>34-0-46</td></tr>
+              <tr><td>#11</td><td>Doctrine-FiLM PPO (League)</td><td>Cold-Start Self-Play League</td><td>790.5</td><td>40.0%</td><td>32-0-48</td></tr>
+              <tr><td>#12</td><td>RandomBot</td><td>Uniform Legal Random</td><td>-345.5</td><td>0.0%</td><td>0-0-80</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="fig-box">
-          <img src="./figures/elo_leaderboard.png" alt="Round-Robin Bradley-Terry Elo Leaderboard" />
+          <a href="./figures/elo_leaderboard.png" title="Open full-size chart"><img src="./figures/elo_leaderboard.png" alt="Round-Robin Bradley-Terry Elo Leaderboard" /></a>
           <div class="fig-cap">Historical Bradley-Terry ratings across 444 games. Seat assignments varied by campaign.</div>
         </div>
       </section>
 
-      <section class="card">
+      <section class="card" id="learning">
         <div class="sec-head">
-          <h2>2. 3-Seed × 5-Method Neural Continual RL Benchmark</h2>
+          <h2>Neural continual learning</h2>
           <span class="sec-tag">15 Sequential Runs (~7.4M Steps) · Seeds 42, 43, 44 · Mean ± Std</span>
         </div>
         <p class="note"><strong>Replay PPO</strong> leads final retention (<code>0.496 ± 0.075</code>) and lowest forgetting (<code>0.050</code>), while <strong>Doctrine-FiLM PPO</strong> leads immediate acquisition (<code>0.442 ± 0.012</code>) and forward transfer (<code>+0.383 ± 0.119</code>). Both outperform <code>Naive PPO</code> by +8.3–10.0%.</p>
-        <table>
-          <thead><tr><th>Method</th><th>Final WR</th><th>Immediate WR</th><th>BWT</th><th>Forgetting</th><th>Forward Transfer</th><th>Dormant (C4)</th></tr></thead>
-          <tbody>
-            <tr class="hl"><td>🔁 Replay PPO</td><td>0.496 ± 0.075</td><td>0.412 ± 0.077</td><td>+0.111 ± 0.119</td><td>0.050 ± 0.071</td><td>+0.317 ± 0.041</td><td>36.5 ± 4.9%</td></tr>
-            <tr class="hl"><td>🎛 Doctrine-FiLM PPO</td><td>0.479 ± 0.091</td><td>0.442 ± 0.012</td><td>+0.050 ± 0.106</td><td>0.078 ± 0.069</td><td>+0.383 ± 0.119</td><td>32.7 ± 6.2%</td></tr>
-            <tr><td>🧬 CBP / S&amp;P PPO</td><td>0.429 ± 0.024</td><td>0.350 ± 0.044</td><td>+0.105 ± 0.091</td><td>0.072 ± 0.051</td><td>+0.278 ± 0.070</td><td>37.5 ± 1.3%</td></tr>
-            <tr><td>🌱 Naive PPO</td><td>0.396 ± 0.072</td><td>0.346 ± 0.056</td><td>+0.067 ± 0.167</td><td>0.072 ± 0.067</td><td>+0.300 ± 0.027</td><td>39.6 ± 2.9%</td></tr>
-            <tr><td>⚓ EWC + KL PPO</td><td>0.342 ± 0.041</td><td>0.379 ± 0.016</td><td>-0.050 ± 0.036</td><td>0.100 ± 0.024</td><td>+0.289 ± 0.091</td><td>32.2 ± 1.8%</td></tr>
-          </tbody>
-        </table>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable results table">
+          <table>
+            <thead><tr><th>Method</th><th>Final WR</th><th>Immediate WR</th><th>BWT</th><th>Forgetting</th><th>Forward Transfer</th><th>Dormant (C4)</th></tr></thead>
+            <tbody>
+              <tr class="hl"><td>Replay PPO</td><td>0.496 ± 0.075</td><td>0.412 ± 0.077</td><td>+0.111 ± 0.119</td><td>0.050 ± 0.071</td><td>+0.317 ± 0.041</td><td>36.5 ± 4.9%</td></tr>
+              <tr class="hl"><td>Doctrine-FiLM PPO</td><td>0.479 ± 0.091</td><td>0.442 ± 0.012</td><td>+0.050 ± 0.106</td><td>0.078 ± 0.069</td><td>+0.383 ± 0.119</td><td>32.7 ± 6.2%</td></tr>
+              <tr><td>CBP / S&amp;P PPO</td><td>0.429 ± 0.024</td><td>0.350 ± 0.044</td><td>+0.105 ± 0.091</td><td>0.072 ± 0.051</td><td>+0.278 ± 0.070</td><td>37.5 ± 1.3%</td></tr>
+              <tr><td>Naive PPO</td><td>0.396 ± 0.072</td><td>0.346 ± 0.056</td><td>+0.067 ± 0.167</td><td>0.072 ± 0.067</td><td>+0.300 ± 0.027</td><td>39.6 ± 2.9%</td></tr>
+              <tr><td>EWC + KL PPO</td><td>0.342 ± 0.041</td><td>0.379 ± 0.016</td><td>-0.050 ± 0.036</td><td>0.100 ± 0.024</td><td>+0.289 ± 0.091</td><td>32.2 ± 1.8%</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="fig-grid">
-          <div class="fig-box"><img src="./figures/cl_metrics_comparison.png" alt="3-Seed CL Metrics Comparison" /><div class="fig-cap">3-seed (mean ± std) campaign mastery, transfer, and forgetting.</div></div>
-          <div class="fig-box"><img src="./figures/win_rate_matrices.png" alt="4x4 Campaign Win-Rate Matrices" /><div class="fig-cap">4×4 sequential campaign evaluation matrices averaged over 3 seeds.</div></div>
-          <div class="fig-box"><img src="./figures/plasticity_and_learning.png" alt="Plasticity and Learning Curves" /><div class="fig-cap">Online learning curves, ReDo dormant neuron ratios, and effective rank.</div></div>
-          <div class="fig-box"><img src="./figures/spatial_generalization_10sites.png" alt="10-Site Spatial Generalization" /><div class="fig-cap">Single-site vs. multi-shape PPO across 10 Napoleonic battle-site topologies.</div></div>
+          <div class="fig-box"><a href="./figures/cl_metrics_comparison.png" title="Open full-size chart"><img src="./figures/cl_metrics_comparison.png" alt="3-Seed CL Metrics Comparison" /></a><div class="fig-cap">3-seed (mean ± std) campaign mastery, transfer, and forgetting.</div></div>
+          <div class="fig-box"><a href="./figures/win_rate_matrices.png" title="Open full-size chart"><img src="./figures/win_rate_matrices.png" alt="4x4 Campaign Win-Rate Matrices" /></a><div class="fig-cap">4×4 sequential campaign evaluation matrices averaged over 3 seeds.</div></div>
+          <div class="fig-box"><a href="./figures/plasticity_and_learning.png" title="Open full-size chart"><img src="./figures/plasticity_and_learning.png" alt="Plasticity and Learning Curves" /></a><div class="fig-cap">Online learning curves, ReDo dormant neuron ratios, and effective rank.</div></div>
+          <div class="fig-box"><a href="./figures/spatial_generalization_10sites.png" title="Open full-size chart"><img src="./figures/spatial_generalization_10sites.png" alt="10-Site Spatial Generalization" /></a><div class="fig-cap">Single-site vs. multi-shape PPO across 10 Napoleonic battle-site topologies.</div></div>
         </div>
       </section>
 
-      <section class="card">
+      <section class="card" id="vision">
         <div class="sec-head">
-          <h2>3. Open-Weight MLX LoRA-GRPO &amp; Continual Vision-Language RL</h2>
+          <h2>Language and vision models</h2>
           <span class="sec-tag">Qwen3-1.7B · Qwen3-4B · Qwen3.5-4B-MLX-4bit (10 Battle Sites)</span>
         </div>
         <p class="note"><strong>Historical VLM runs.</strong> Both vision runs finished at 4/16 after starting at 9/16. The evaluation boards changed between stages. Sampling and rollout issues prevent these runs from establishing that visual grounding deteriorated. The original six-site comparison recorded 19/60 wins with text and 22/60 with vision.</p>
         <div class="fig-grid">
-          <div class="fig-box"><img src="./figures/vlm_continual_grpo_comparison.png" alt="Qwen3.5-4B Continual VLM-GRPO" /><div class="fig-cap">Qwen3.5-4B Vision+Text CL vs. Text-Only CL (4 campaigns × 10 sites).</div></div>
-          <div class="fig-box"><img src="./figures/vision_ablation.png" alt="Qwen3.5-4B Vision vs Text Ablation" /><div class="fig-cap">120-game zero-shot Vision vs. Text-Only ablation across 6 topologies.</div></div>
-          <div class="fig-box"><img src="./figures/qwen3_4b_grpo_comparison.png" alt="Qwen3-4B GRPO Comparison" /><div class="fig-cap">Qwen3-4B MLX LoRA-GRPO continual RL comparison (4 methods).</div></div>
-          <div class="fig-box"><img src="./figures/llm_grpo_comparison.png" alt="Qwen3-1.7B GRPO Comparison" /><div class="fig-cap">Qwen3-1.7B MLX LoRA-GRPO continual RL (+20.8% surge).</div></div>
+          <div class="fig-box"><a href="./figures/vlm_continual_grpo_comparison.png" title="Open full-size chart"><img src="./figures/vlm_continual_grpo_comparison.png" alt="Qwen3.5-4B Continual VLM-GRPO" /></a><div class="fig-cap">Qwen3.5-4B Vision+Text CL vs. Text-Only CL (4 campaigns × 10 sites).</div></div>
+          <div class="fig-box"><a href="./figures/vision_ablation.png" title="Open full-size chart"><img src="./figures/vision_ablation.png" alt="Qwen3.5-4B Vision vs Text Ablation" /></a><div class="fig-cap">120-game zero-shot Vision vs. Text-Only ablation across 6 topologies.</div></div>
+          <div class="fig-box"><a href="./figures/qwen3_4b_grpo_comparison.png" title="Open full-size chart"><img src="./figures/qwen3_4b_grpo_comparison.png" alt="Qwen3-4B GRPO Comparison" /></a><div class="fig-cap">Qwen3-4B MLX LoRA-GRPO continual RL comparison (4 methods).</div></div>
+          <div class="fig-box"><a href="./figures/llm_grpo_comparison.png" title="Open full-size chart"><img src="./figures/llm_grpo_comparison.png" alt="Qwen3-1.7B GRPO Comparison" /></a><div class="fig-cap">Qwen3-1.7B MLX LoRA-GRPO continual RL (+20.8% surge).</div></div>
         </div>
       </section>
     </main>
 
     <script>
-      let theme = 'parchment';
-      document.getElementById('btn-theme').addEventListener('click', (e) => {
-        theme = theme === 'parchment' ? 'dark' : 'parchment';
-        document.documentElement.setAttribute('data-theme', theme);
-        e.target.textContent = theme === 'parchment' ? 'Dark' : '1824 Map';
-      });
+      bindTheme();
     </script>
   </body>
 </html>

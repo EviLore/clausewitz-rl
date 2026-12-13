@@ -4,201 +4,70 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CLAUSEWITZ-RL — Kriegsspiel Replay Archive</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="icon" href="./icons/compass.svg" />
+    <link rel="stylesheet" href="./ui.css" />
+    <script src="./ui.js"></script>
     <style>
-      :root,
-      [data-theme='dark'] {
-        --bg: #070b14;
-        --table-bg: radial-gradient(ellipse at 50% 48%, #121e33 0%, #09101d 58%, #04070e 100%);
-        --hud-bg: rgba(10, 16, 28, 0.96);
-        --hud-sub: rgba(6, 10, 20, 0.90);
-        --brass: #d4a657;
-        --brass-dim: rgba(212, 166, 87, 0.34);
-        --border: rgba(148, 163, 184, 0.18);
-        --border-strong: rgba(212, 166, 87, 0.42);
-        --text: #f1f5f9;
-        --muted: #94a3b8;
-        --dim: #64748b;
-        --blue: #38bdf8;
-        --blue-bg: rgba(14, 165, 233, 0.18);
-        --red: #fb7185;
-        --red-bg: rgba(244, 63, 94, 0.18);
-        --emerald: #10b981;
-        --amber: #f59e0b;
-        --violet: #a78bfa;
-        --shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
-        --mono: 'JetBrains Mono', ui-monospace, monospace;
-        --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        --serif: 'Cinzel', Georgia, serif;
+      body { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+      #archive { display: flex; min-width: 0; position: relative; background: var(--hud-bg); }
+      #player { flex: 1; min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+      .campaigns, #theater-tabs, footer, .log-title { display: flex; align-items: center; gap: 8px; }
+      .campaigns, footer { padding: 12px 18px; justify-content: space-between; border-bottom: 1px solid var(--border-strong); }
+      #turn-number { font: bold 17px var(--serif); white-space: nowrap; }
+      #theater-tabs { gap: 2px; }
+      .tab { font-weight: 600; font-size: 12px; border-color: transparent; padding: 8px 10px; background: transparent; color: var(--muted); }
+      .tab.active { background: var(--brass-dim); color: var(--brass); }
+      footer { border-top: 1px solid var(--border-strong); gap: 20px; }
+      #timeline-dock { gap: 8px; align-items: center; flex: 1; min-width: 0; display: grid; grid-template-columns: auto auto auto 1fr auto auto; }
+      #btn-play { min-width: 84px; }
+      #scrubber { width: 100%; accent-color: var(--brass); cursor: pointer; }
+      #frame-readout { font: 11px var(--mono); color: var(--muted); white-space: nowrap; min-width: 94px; text-align: center; }
+      #map-dock { display: grid; gap: 4px; }
+      #log-drawer:not([hidden]) {
+        display: flex; flex-direction: column; width: clamp(330px, 28vw, 420px);
+        background: var(--hud-bg); border-left: 1px solid var(--border-strong); overflow: auto;
       }
-
-      [data-theme='parchment'] {
-        --bg: #d9ceb7;
-        --table-bg: radial-gradient(ellipse at 50% 48%, #f6efe0 0%, #e5d8bc 62%, #cbba98 100%);
-        --hud-bg: rgba(247, 240, 224, 0.96);
-        --hud-sub: rgba(232, 221, 198, 0.92);
-        --brass: #9a6b25;
-        --brass-dim: rgba(154, 107, 37, 0.34);
-        --border: rgba(94, 72, 42, 0.22);
-        --border-strong: rgba(154, 107, 37, 0.52);
-        --text: #241a10;
-        --muted: #5a4833;
-        --dim: #7f6b51;
-        --blue: #0369a1;
-        --blue-bg: rgba(3, 105, 161, 0.14);
-        --red: #be123c;
-        --red-bg: rgba(190, 18, 60, 0.14);
-        --emerald: #047857;
-        --amber: #b45309;
-        --violet: #6d28d9;
-        --shadow: 0 12px 32px rgba(45, 32, 16, 0.24);
+      #brief-dock { padding: 22px 20px; border-bottom: 1px solid var(--border); }
+      .eyebrow, #th-params, #outcome-pill { font: 600 11px var(--mono); color: var(--brass); }
+      .eyebrow { letter-spacing: .12em; text-transform: uppercase; }
+      h1 { font: 28px var(--serif); margin: 7px 0; }
+      #th-desc { color: var(--muted); line-height: 1.55; }
+      #th-params { margin-top: 12px; }
+      .force-meta { padding: 14px 20px; border-bottom: 1px solid var(--border); }
+      .force-head { margin-bottom: 9px; }
+      .meter-lbl { font-size: 11px; }
+      #outcome-pill { background: var(--hud-sub); padding: 11px 20px; }
+      .log-title { justify-content: space-between; padding: 18px 20px 10px; color: var(--muted); font-size: 11px; }
+      h2 { font: bold 19px var(--serif); color: var(--text); }
+      #log-box { flex: 1; position: relative; overflow: auto; min-height: 140px; padding: 0 10px 10px; }
+      .log-item {
+        display: grid; grid-template-columns: 34px 42px 1fr; text-align: left; width: 100%;
+        padding: 10px; font-size: 12px; background: transparent; border-color: transparent;
       }
-
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      html, body {
-        width: 100%; height: 100%; overflow: hidden;
-        background: var(--bg); color: var(--text);
-        font-family: var(--sans); font-size: 13px;
-        user-select: none;
+      .log-item span { color: var(--dim); font: 11px var(--mono); }
+      .log-item[aria-current] { background: var(--brass-dim); border-left: 3px solid var(--brass); padding-left: 8px; }
+      @media (max-width: 1160px) {
+        #timeline-dock { grid-template-columns: auto auto auto 1fr auto; }
+        #scrubber { grid-area: 1 / 1 / 2 / -1; }
+        .tab { padding-inline: 7px; }
       }
-
-      #viewport { position: fixed; inset: 0; background: var(--table-bg); overflow: hidden; }
-      #hex-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-
-      .corner-ornament {
-        position: fixed; width: 22px; height: 22px; pointer-events: none; z-index: 12;
-        border-color: var(--brass-dim); border-style: solid; border-width: 0;
+      @media (max-width: 900px) {
+        #log-drawer:not([hidden]) { position: absolute; right: 0; inset-block: 0; width: min(92vw, 365px); box-shadow: var(--shadow); }
       }
-      .c-tl { top: 6px; left: 6px; border-top-width: 2px; border-left-width: 2px; }
-      .c-tr { top: 6px; right: 6px; border-top-width: 2px; border-right-width: 2px; }
-      .c-bl { bottom: 6px; left: 6px; border-bottom-width: 2px; border-left-width: 2px; }
-      .c-br { bottom: 6px; right: 6px; border-bottom-width: 2px; border-right-width: 2px; }
-
-      .hud-panel {
-        background: var(--hud-bg);
-        border: 1px solid var(--border-strong);
-        box-shadow: var(--shadow);
+      @media (max-width: 650px) {
+        .campaigns, footer { flex-direction: column; padding: 8px; gap: 6px; }
+        #timeline-dock { width: 100%; gap: 4px; }
+        .tab { padding: 8px 5px; font-size: clamp(10px, 2.8vw, 12px); }
+        #btn-play { min-width: 62px; }
+        .cmd-btn, .spd-btn { padding: 8px 6px; }
+        #frame-readout { min-width: 0; font-size: 10px; }
+        #map-dock { display: flex; gap: 3px; }
+        .seg-pill { font-size: 10px; padding: 8px 4px; }
       }
-
-      /* TOP COMMAND HUD */
-      #top-hud {
-        position: fixed; top: 10px; left: 14px; right: 14px; height: 60px;
-        display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-        gap: 12px; z-index: 25; pointer-events: none;
+      @media (max-height: 520px) {
+        body { min-height: 540px; }
+        .masthead { min-height: 44px; }
       }
-      .hud-wing {
-        pointer-events: auto; display: flex; align-items: center; gap: 10px;
-        padding: 7px 12px; border-radius: 12px; height: 54px;
-      }
-      .hud-wing.blue { justify-content: flex-start; border-left: 3px solid var(--blue); }
-      .hud-wing.red { justify-content: flex-end; border-right: 3px solid var(--red); }
-
-      .crest {
-        width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
-        display: flex; align-items: center; justify-content: center;
-        font-family: var(--serif); font-weight: 800; font-size: 13px;
-      }
-      .crest.blue { background: var(--blue-bg); border: 1.5px solid var(--blue); color: var(--blue); }
-      .crest.red { background: var(--red-bg); border: 1.5px solid var(--red); color: var(--red); }
-
-      .force-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; max-width: 245px; }
-      .force-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-      .force-name { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .force-mags { font-family: var(--mono); font-size: 10px; color: var(--amber); white-space: nowrap; }
-      .meter-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-      .meter { display: flex; flex-direction: column; gap: 2px; }
-      .meter-lbl { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
-      .meter-track { height: 5px; border-radius: 999px; background: var(--border); overflow: hidden; }
-      .meter-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease; }
-      .meter-fill.hp-b { background: linear-gradient(90deg, #0284c7, #38bdf8); }
-      .meter-fill.hp-r { background: linear-gradient(90deg, #be123c, #fb7185); }
-      .meter-fill.mor { background: linear-gradient(90deg, #d97706, #fbbf24); }
-
-      #center-medallion {
-        pointer-events: auto; display: flex; align-items: center; gap: 10px;
-        padding: 6px 12px; border-radius: 14px; height: 56px;
-      }
-      .tabs {
-        display: flex; gap: 3px; background: var(--hud-sub);
-        border: 1px solid var(--border); padding: 3px; border-radius: 9px;
-      }
-      .tab {
-        appearance: none; border: 1px solid transparent; background: transparent;
-        color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 700;
-        padding: 5px 9px; border-radius: 6px; cursor: pointer; white-space: nowrap;
-      }
-      .tab.active { background: var(--brass-dim); border-color: var(--brass); color: var(--text); }
-      .outcome-pill {
-        font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 4px 9px;
-        border-radius: 999px; border: 1px solid var(--border-strong); background: var(--hud-sub);
-        color: var(--emerald); white-space: nowrap;
-      }
-
-      .icon-btn {
-        appearance: none; border: 1px solid var(--border-strong); background: var(--hud-sub);
-        color: var(--text); font-family: var(--mono); font-size: 10.5px; font-weight: 600;
-        padding: 6px 9px; border-radius: 8px; cursor: pointer; text-decoration: none;
-        display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
-      }
-      .icon-btn:hover { border-color: var(--brass); }
-      .icon-btn.accent {
-        background: linear-gradient(135deg, rgba(212, 166, 87, 0.25), rgba(16, 185, 129, 0.16));
-        border-color: var(--brass);
-      }
-
-      /* BOTTOM TIMELINE & CONTROLS DOCK */
-      #bottom-dock {
-        position: fixed; bottom: 12px; left: 14px; right: 14px;
-        display: grid; grid-template-columns: 295px 1fr 295px; align-items: end;
-        gap: 12px; z-index: 25; pointer-events: none;
-      }
-      .dock-card { pointer-events: auto; border-radius: 13px; padding: 9px 12px; }
-
-      #brief-dock { min-height: 66px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
-      .brief-title { font-family: var(--serif); font-size: 11.5px; font-weight: 700; color: var(--brass); }
-      .brief-desc { font-size: 10.5px; color: var(--muted); line-height: 1.32; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-      .brief-meta { font-family: var(--mono); font-size: 9.5px; color: var(--amber); margin-top: 2px; }
-
-      #timeline-dock {
-        display: flex; align-items: center; gap: 8px; width: 100%; max-width: 660px; justify-self: center;
-      }
-      .cmd-btn {
-        appearance: none; border: 1px solid var(--border-strong); background: var(--hud-sub);
-        color: var(--text); font-family: var(--mono); font-size: 11px; font-weight: 700;
-        padding: 7px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap;
-      }
-      .cmd-btn.primary { border-color: var(--blue); color: var(--blue); background: var(--blue-bg); }
-      #scrubber { flex: 1; accent-color: var(--brass); cursor: pointer; }
-      .speed-group { display: inline-flex; background: var(--hud-sub); border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px; }
-      .spd-btn { appearance: none; border: none; background: transparent; color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 4px 6px; border-radius: 5px; cursor: pointer; }
-      .spd-btn.active { background: var(--brass-dim); color: var(--text); }
-
-      #map-dock { display: flex; flex-direction: column; gap: 6px; }
-      .dock-row { display: flex; align-items: center; gap: 5px; }
-      .seg-pill {
-        flex: 1; appearance: none; border: 1px solid var(--border); background: var(--hud-sub);
-        color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 600;
-        padding: 5px 6px; border-radius: 6px; cursor: pointer; text-align: center;
-      }
-      .seg-pill.active { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: var(--emerald); }
-
-      /* Slide-out Dispatch Log */
-      #log-drawer {
-        position: fixed; top: 80px; right: 16px; bottom: 96px; width: 320px;
-        border-radius: 12px; padding: 12px; display: none; flex-direction: column; gap: 8px; z-index: 28;
-      }
-      #log-drawer.open { display: flex; }
-      #log-box { flex: 1; overflow-y: auto; font-family: var(--mono); font-size: 10px; display: flex; flex-direction: column; gap: 5px; }
-      .log-item { padding: 5px 8px; border-radius: 6px; background: var(--hud-sub); border-left: 3px solid var(--border-strong); color: var(--muted); }
-      .log-item.atk { border-left-color: var(--amber); color: var(--amber); }
-      .log-item.kill { border-left-color: var(--red); color: var(--red); font-weight: 700; }
-      .log-item.fric { border-left-color: var(--violet); color: var(--violet); }
-      .log-item.sq { border-left-color: var(--emerald); color: var(--emerald); }
 
       /* Floating Hex & Unit Hover Tooltip */
       #hex-tooltip {
@@ -218,17 +87,60 @@
     </style>
   </head>
   <body>
-    <div id="viewport"><canvas id="hex-canvas"></canvas></div>
-    <div class="corner-ornament c-tl"></div>
-    <div class="corner-ornament c-tr"></div>
-    <div class="corner-ornament c-bl"></div>
-    <div class="corner-ornament c-br"></div>
+    <header class="masthead">
+      <div class="brand">Clausewitz<small>-RL</small></div>
+      <nav aria-label="Main">
+          <a href="./arena.html">Live arena</a>
+          <a href="./index.html" aria-current="page">Replays</a>
+          <a href="./benchmarks.html">Benchmarks</a>
+      </nav>
+      <div class="tools">
+          <button id="btn-toggle-log" aria-controls="log-drawer" aria-expanded="true" title="Toggle replay details (L)">Hide log</button>
+          <button id="btn-theme" class="square" aria-label="Switch theme"></button>
+      </div>
+    </header>
 
-    <header id="top-hud">
-      <div class="hud-panel hud-wing blue">
-        <a class="icon-btn accent" href="./arena.html">⚔ Arena</a>
-        <a class="icon-btn" href="./benchmarks.html">🔬 Results</a>
-        <div class="crest blue">I</div>
+    <main id="archive">
+      <section id="player" aria-label="Replay player">
+        <div class="campaigns">
+          <span id="turn-number">Turn 1</span>
+          <nav id="theater-tabs" aria-label="Campaign"></nav>
+        </div>
+        <div id="viewport"><canvas id="hex-canvas" aria-label="Replay map"></canvas></div>
+        <footer>
+          <div id="timeline-dock">
+            <button id="btn-play" title="Play or pause (Space)" class="cmd-btn primary">⏸ Pause</button>
+            <button id="btn-prev" title="Previous frame (←)" class="cmd-btn">←</button>
+            <button id="btn-step" title="Next frame (→)" class="cmd-btn">→</button>
+            <input id="scrubber" aria-label="Replay frame" type="range" min="0" max="1" value="0" />
+            <span id="frame-readout">T1 · 0/0</span>
+            <div class="speed-group" id="speed-pills">
+              <button class="spd-btn" data-ms="650">1×</button>
+              <button class="spd-btn active" data-ms="340">2×</button>
+              <button class="spd-btn" data-ms="110">4×</button>
+            </div>
+          </div>
+
+          <div id="map-dock">
+            <div class="dock-row" id="fog-toggles">
+              <button class="seg-pill active" data-fog="omni">Umpire</button>
+              <button class="seg-pill" data-fog="blue">Blue FOW</button>
+              <button class="seg-pill" data-fog="red">Red FOW</button>
+            </div>
+            <div class="dock-row">
+              <button class="seg-pill active" id="btn-supply">Supply</button>
+              <button class="seg-pill" id="btn-grid-idx">Coords</button>
+            </div>
+          </div>
+        </footer>
+      </section>
+      <aside id="log-drawer" aria-label="Campaign and dispatches">
+        <div id="brief-dock">
+          <div class="eyebrow" id="campaign-number">Campaign replay</div>
+          <h1 id="th-name">Replay archive</h1>
+          <div id="th-desc">Loading campaign replays…</div>
+          <div id="th-params"></div>
+        </div>
         <div class="force-meta">
           <div class="force-head">
             <span id="p0-name" class="force-name" style="color: var(--blue)">BLUE CORPS</span>
@@ -236,87 +148,37 @@
           </div>
           <div class="meter-pair">
             <div class="meter">
-              <div class="meter-lbl"><span>STR</span><strong id="hp-blue">100%</strong></div>
+              <div class="meter-lbl"><span>Strength</span><strong id="hp-blue">100%</strong></div>
               <div class="meter-track"><div id="hp-bar-b" class="meter-fill hp-b" style="width: 100%"></div></div>
             </div>
             <div class="meter">
-              <div class="meter-lbl"><span>MOR</span><strong id="m-blue">100%</strong></div>
+              <div class="meter-lbl"><span>Morale</span><strong id="m-blue">100%</strong></div>
               <div class="meter-track"><div id="m-bar-b" class="meter-fill mor" style="width: 100%"></div></div>
             </div>
           </div>
         </div>
-      </div>
-
-      <div id="center-medallion" class="hud-panel">
-        <nav class="tabs" id="theater-tabs"></nav>
-        <span id="outcome-pill" class="outcome-pill">REPLAY</span>
-      </div>
-
-      <div class="hud-panel hud-wing red">
         <div class="force-meta">
           <div class="force-head">
-            <span id="p1-mags" class="force-mags">MAG 0%</span>
             <span id="p1-name" class="force-name" style="color: var(--red); text-align: right">RED CORPS</span>
+            <span id="p1-mags" class="force-mags">MAG 0%</span>
           </div>
           <div class="meter-pair">
             <div class="meter">
-              <div class="meter-lbl"><span>STR</span><strong id="hp-red">100%</strong></div>
+              <div class="meter-lbl"><span>Strength</span><strong id="hp-red">100%</strong></div>
               <div class="meter-track"><div id="hp-bar-r" class="meter-fill hp-r" style="width: 100%"></div></div>
             </div>
             <div class="meter">
-              <div class="meter-lbl"><span>MOR</span><strong id="m-red">100%</strong></div>
+              <div class="meter-lbl"><span>Morale</span><strong id="m-red">100%</strong></div>
               <div class="meter-track"><div id="m-bar-r" class="meter-fill mor" style="width: 100%"></div></div>
             </div>
           </div>
         </div>
-        <div class="crest red">II</div>
-        <button id="btn-theme" class="icon-btn">Dark</button>
-      </div>
-    </header>
-
-    <aside id="log-drawer" class="hud-panel">
-      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 6px">
-        <span style="font-family: var(--serif); font-size: 12px; font-weight: 700; color: var(--brass)">UMPIRE DISPATCH LOG</span>
-        <button id="btn-close-log" class="icon-btn" style="padding: 2px 7px">✕</button>
-      </div>
-      <div id="log-box"></div>
-    </aside>
-
+        <div id="outcome-pill"></div>
+        <div class="log-title"><h2>Dispatch log</h2><span>Select to jump</span></div>
+        <div id="log-box"></div>
+      </aside>
+    </main>
     <div id="hex-tooltip" class="hud-panel"></div>
-
-    <footer id="bottom-dock">
-      <div id="brief-dock" class="hud-panel dock-card">
-        <div id="th-name" class="brief-title">KRIEGSSPIEL REPLAY</div>
-        <div id="th-desc" class="brief-desc">Loading trained Continual RL replays…</div>
-        <div id="th-params" class="brief-meta">—</div>
-      </div>
-
-      <div id="timeline-dock" class="hud-panel dock-card">
-        <button id="btn-play" class="cmd-btn primary">⏸ Pause</button>
-        <button id="btn-prev" class="cmd-btn">←</button>
-        <button id="btn-step" class="cmd-btn">→</button>
-        <input id="scrubber" type="range" min="0" max="1" value="0" />
-        <span id="frame-readout" style="font-family: var(--mono); font-size: 10.5px; color: var(--muted); min-width: 98px; text-align: right">T1 · 0/0</span>
-        <div class="speed-group" id="speed-pills">
-          <button class="spd-btn" data-ms="650">1×</button>
-          <button class="spd-btn active" data-ms="340">2×</button>
-          <button class="spd-btn" data-ms="110">4×</button>
-        </div>
-      </div>
-
-      <div id="map-dock" class="hud-panel dock-card">
-        <div class="dock-row" id="fog-toggles">
-          <button class="seg-pill active" data-fog="omni">Umpire</button>
-          <button class="seg-pill" data-fog="blue">Blue FOW</button>
-          <button class="seg-pill" data-fog="red">Red FOW</button>
-        </div>
-        <div class="dock-row">
-          <button class="seg-pill active" id="btn-supply">Supply</button>
-          <button class="seg-pill" id="btn-grid-idx">Coords</button>
-          <button class="seg-pill" id="btn-toggle-log">📜 Log</button>
-        </div>
-      </div>
-    </footer>
 
     <script>
       const ROWS = 12, COLS = 12;
@@ -335,7 +197,7 @@
           woodShadow: 'rgba(0,0,0,0.35)', woodDot: 'rgba(52,211,153,0.30)', woodHi: 'rgba(110,231,183,0.24)',
           roof: '#b45309', wall: '#d6c7a9',
           ridgeLine: 'rgba(196,181,253,0.32)', ridgeTop: 'rgba(221,214,254,0.10)',
-          fogFill: 'rgba(3,6,13,0.72)',
+          fogFill: 'rgba(3,6,13,0.60)',
           blueBase: '#041f35', blueFill: '#0b3c61', blueStroke: '#38bdf8',
           redBase: '#360416', redFill: '#630c2b', redStroke: '#fb7185',
           textOnUnit: '#f8fafc', label: 'rgba(212,166,87,0.72)', coord: 'rgba(148,163,184,0.42)',
@@ -348,7 +210,7 @@
           woodShadow: 'rgba(42,56,32,0.24)', woodDot: 'rgba(44,114,62,0.42)', woodHi: 'rgba(104,168,98,0.38)',
           roof: '#a63a2b', wall: '#f8f2e4',
           ridgeLine: 'rgba(118,84,46,0.42)', ridgeTop: 'rgba(255,250,238,0.28)',
-          fogFill: 'rgba(48,38,26,0.50)',
+          fogFill: 'rgba(47,43,36,0.43)',
           blueBase: '#072f49', blueFill: '#0e4f78', blueStroke: '#0284c7',
           redBase: '#570921', redFill: '#96173d', redStroke: '#e11d48',
           textOnUnit: '#fffdf7', label: 'rgba(92,70,42,0.80)', coord: 'rgba(92,70,42,0.48)',
@@ -357,7 +219,7 @@
       };
 
       let replays = [], rIdx = 0, fIdx = 0, playing = true, timer = null, speedMs = 340;
-      let fogMode = 'omni', showSupply = true, showCoords = false, theme = 'parchment';
+      let fogMode = 'omni', showSupply = true, showCoords = false, theme = document.documentElement.dataset.theme;
       let hoverHex = -1, lastMouseX = 0, lastMouseY = 0;
       let geom = { size: 24, ox: 0, oy: 0 };
 
@@ -446,9 +308,16 @@
         const primary = isBlue ? pal.blueStroke : pal.redStroke;
         const fill = isBlue ? pal.blueFill : pal.redFill;
         const baseCol = isBlue ? pal.blueBase : pal.redBase;
+        ctx.save();
+        // Scale the fixed-width strokes, text and status bars with small counters.
+        if (size < 24) {
+          ctx.translate(x, y);
+          ctx.scale(size / 24, size / 24);
+          x = y = 0;
+          size = 24;
+        }
         const w = size * 1.24, h = size * 0.96;
 
-        ctx.save();
         const trace = (dy = 0) => {
           if (unit.type === 'HUS') {
             ctx.beginPath(); ctx.moveTo(x, y + dy - h * 0.68); ctx.lineTo(x + w * 0.60, y + dy); ctx.lineTo(x, y + dy + h * 0.62); ctx.lineTo(x - w * 0.60, y + dy); ctx.closePath();
@@ -475,7 +344,7 @@
         }
         drawUnitIcon(ctx, unit.type, x, unit.type === 'HUS' ? y - h * 0.14 : y - h * 0.17, unit.type === 'HUS' ? size * 0.22 : size * 0.25, pal.textOnUnit);
         ctx.fillStyle = pal.textOnUnit;
-        ctx.font = `800 ${Math.max(7.5, Math.round(size * 0.25))}px "JetBrains Mono", monospace`;
+        ctx.font = `800 ${Math.max(7.5, Math.round(size * 0.25))}px "JetBrains Mono", Menlo, monospace`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(unit.type, x, unit.type === 'HUS' ? y + h * 0.22 : y + h * 0.29);
 
@@ -491,11 +360,11 @@
       function rebuildTerrainCache(match, frame, W, H, dpr, size, ox, oy, gridW, pal) {
         terrainCache.width = Math.round(W * dpr); terrainCache.height = Math.round(H * dpr);
         tCtx.setTransform(dpr, 0, 0, dpr, 0, 0); tCtx.clearRect(0, 0, W, H);
-        tCtx.fillStyle = pal.label; tCtx.font = `700 10px "JetBrains Mono", monospace`; tCtx.textAlign = 'center';
+        tCtx.fillStyle = pal.label; tCtx.font = `700 10px "JetBrains Mono", Menlo, monospace`; tCtx.textAlign = 'center';
         const hdrY = oy - size * 1.25;
-        tCtx.fillText('WEST FLANK', ox + gridW * 0.16, hdrY);
-        tCtx.fillText('CENTER · SCHWERPUNKT', ox + gridW * 0.50, hdrY);
-        tCtx.fillText('EAST FLANK', ox + gridW * 0.84, hdrY);
+        tCtx.fillText(size < 13 ? 'WEST' : 'WEST FLANK', ox + gridW * 0.16, hdrY);
+        tCtx.fillText(size < 20 ? 'CENTER' : 'CENTER · SCHWERPUNKT', ox + gridW * 0.50, hdrY);
+        tCtx.fillText(size < 13 ? 'EAST' : 'EAST FLANK', ox + gridW * 0.84, hdrY);
 
         tCtx.fillStyle = 'rgba(0,0,0,0.14)';
         for (let i = 0; i < ROWS * COLS; i++) { const [x, y] = hexCenter(i, size, ox, oy); drawHex(x + 2, y + 12, size * 1.01, tCtx); tCtx.fill(); }
@@ -534,7 +403,7 @@
           }
           const hidden = (fogMode === 'blue' && !frame.vis0[i]) || (fogMode === 'red' && !frame.vis1[i]);
           if (hidden) { drawHex(x, y, size * 0.97, tCtx); tCtx.fillStyle = pal.fogFill; tCtx.fill(); }
-          if (showCoords) { tCtx.fillStyle = pal.coord; tCtx.font = `600 8px "JetBrains Mono", monospace`; tCtx.textAlign = 'center'; tCtx.fillText(`${Math.floor(i / COLS)},${i % COLS}`, x, y - size * 0.56); }
+          if (showCoords) { tCtx.fillStyle = pal.coord; tCtx.font = `600 8px "JetBrains Mono", Menlo, monospace`; tCtx.textAlign = 'center'; tCtx.fillText(`${Math.floor(i / COLS)},${i % COLS}`, x, y - size * 0.56); }
         }
       }
 
@@ -550,11 +419,7 @@
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
 
-        const safeTop = 86, safeBottom = 104, safeSide = 56;
-        const availW = Math.max(240, W - safeSide * 2), availH = Math.max(240, H - safeTop - safeBottom);
-        const size = Math.min(availW / ((COLS + 0.5) * Math.sqrt(3)), availH / (ROWS * 1.5 + 0.5));
-        const gridW = (COLS - 0.5) * size * Math.sqrt(3), gridH = (ROWS - 1) * size * 1.5;
-        const ox = (W - gridW) / 2, oy = safeTop + (availH - gridH) / 2 + size * 0.35;
+        const {size, ox, oy, gridW} = fitBoard(W, H, ROWS, COLS);
         geom = { size, ox, oy };
 
         const ck = `${rIdx}|${fIdx}|${theme}|${W}x${H}|${dpr}|${fogMode}|${showSupply}|${showCoords}`;
@@ -577,14 +442,14 @@
             drawStar(x, y + size * 0.04, size * 0.42, size * 0.22);
             ctx.fillStyle = owner === 0 ? 'rgba(14,165,233,0.22)' : 'rgba(244,63,94,0.22)'; ctx.fill();
             ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke();
-            ctx.fillStyle = col; ctx.font = `800 ${Math.max(7, Math.round(size * 0.25))}px "JetBrains Mono", monospace`; ctx.textAlign = 'center';
+            ctx.fillStyle = col; ctx.font = `800 ${Math.max(7, Math.round(size * 0.25))}px "JetBrains Mono", Menlo, monospace`; ctx.textAlign = 'center';
             ctx.fillText(isHq0 ? 'HQ-B' : 'HQ-R', x, y + size * 0.56);
           } else {
             for (const dx of [-0.22, 0.20]) {
               ctx.beginPath(); ctx.moveTo(x + (dx - 0.18) * size, y + size * 0.16); ctx.lineTo(x + dx * size, y - size * 0.24); ctx.lineTo(x + (dx + 0.18) * size, y + size * 0.16); ctx.closePath();
               ctx.fillStyle = pal.tentFill; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke();
             }
-            ctx.fillStyle = col; ctx.font = `800 ${Math.max(7, Math.round(size * 0.24))}px "JetBrains Mono", monospace`; ctx.textAlign = 'center';
+            ctx.fillStyle = col; ctx.font = `800 ${Math.max(7, Math.round(size * 0.24))}px "JetBrains Mono", Menlo, monospace`; ctx.textAlign = 'center';
             ctx.fillText('MAG', x, y + size * 0.48);
           }
         }
@@ -621,32 +486,26 @@
         }
 
         scrubber.max = match.frames.length - 1; scrubber.value = fIdx;
-        document.getElementById('frame-readout').textContent = `T${frame.turn}/${match.max_turns} · ${fIdx}/${match.frames.length - 1}`;
+        document.getElementById('frame-readout').textContent = `Frame ${fIdx} / ${match.frames.length - 1}`;
         const hpB = Math.round(frame.hp0 * 100), hpR = Math.round(frame.hp1 * 100);
         const mB = Math.round(frame.morale0 * 100), mR = Math.round(frame.morale1 * 100);
         document.getElementById('hp-blue').textContent = `${hpB}%`; document.getElementById('hp-red').textContent = `${hpR}%`;
         document.getElementById('hp-bar-b').style.width = `${hpB}%`; document.getElementById('hp-bar-r').style.width = `${hpR}%`;
         document.getElementById('m-blue').textContent = `${mB}%`; document.getElementById('m-red').textContent = `${mR}%`;
         document.getElementById('m-bar-b').style.width = `${mB}%`; document.getElementById('m-bar-r').style.width = `${mR}%`;
-        document.getElementById('p0-mags').textContent = `MAG ${Math.round(frame.nodes0 * 100)}%`;
-        document.getElementById('p1-mags').textContent = `MAG ${Math.round(frame.nodes1 * 100)}%`;
-        const winTxt = match.winner === 0 ? 'BLUE WIN' : match.winner === 1 ? 'RED WIN' : 'DRAW';
-        document.getElementById('outcome-pill').textContent = `${winTxt} · ${match.end_reason} (T${match.total_turns})`;
-
+        document.getElementById('p0-mags').textContent = `Supply ${Math.round(frame.nodes0 * 100)}%`;
+        document.getElementById('p1-mags').textContent = `Supply ${Math.round(frame.nodes1 * 100)}%`;
+        document.getElementById('turn-number').textContent = `Turn ${frame.turn} / ${match.max_turns}`;
         const logBox = document.getElementById('log-box');
-        const start = Math.max(1, fIdx - 12);
-        const items = [];
-        for (let k = fIdx; k >= start; k--) {
-          const e = match.frames[k].event;
-          if (!e) continue;
-          const side = e.player === 0 ? 'BLUE' : 'RED';
-          let cls = '', txt = '';
-          if (e.type === 'attack') { cls = e.killed ? 'kill' : 'atk'; txt = `T${e.turn} ${side} ENGAGE dmg=${e.damage} mor=-${Math.round((e.morale_hit || 0) * 100)}%${e.killed ? ' [ROUTED]' : ''}`; }
-          else if (e.type === 'move') { cls = e.friction ? 'fric' : ''; txt = `T${e.turn} ${side} MARCH #${e.from}→#${e.to}${e.friction ? ' [FRICTION]' : ''}`; }
-          else if (e.type === 'hold') { cls = 'sq'; txt = `T${e.turn} ${side} ${e.square ? 'FORM SQUARE' : 'RALLY'}${e.rallied ? ` (+${Math.round(e.rallied * 100)}% mor)` : ''}`; }
-          if (txt) items.push(`<div class="log-item ${cls}">${txt}</div>`);
+        const current = logBox.children[fIdx];
+        const previous = logBox.querySelector('[aria-current]');
+        if (current !== previous) {
+          previous?.removeAttribute('aria-current');
+          current.setAttribute('aria-current', 'step');
+          if (current.offsetTop < logBox.scrollTop || current.offsetTop + current.offsetHeight > logBox.scrollTop + logBox.clientHeight) {
+            logBox.scrollTop = current.offsetTop - logBox.clientHeight / 2;
+          }
         }
-        logBox.innerHTML = items.join('') || '<div class="log-item">Corps deployed.</div>';
         updateTooltip();
       }
 
@@ -675,16 +534,63 @@
         hexTooltip.style.left = `${Math.round(left)}px`; hexTooltip.style.top = `${Math.round(top)}px`;
       }
 
+      function dispatchText(e) {
+        if (!e) return 'Forces deployed';
+        if (e.type === 'attack') return `Attack · ${e.damage} damage · −${Math.round((e.morale_hit || 0) * 100)}% morale${e.killed ? ' · Routed' : ''}`;
+        if (e.type === 'move') return `March #${e.from} → #${e.to}${e.friction ? ' · Friction' : ''}`;
+        if (e.type === 'hold') return e.square ? 'Form square' : `Rally${e.rallied ? ' · +' + Math.round(e.rallied * 100) + '% morale' : ''}`;
+        return e.type;
+      }
+
       function selectTheater(idx) {
         rIdx = idx;
-        fIdx = Math.min(20, replays[idx].frames.length - 1);
-        document.querySelectorAll('#theater-tabs .tab').forEach((b, i) => b.classList.toggle('active', i === idx));
+        fIdx = 0;
+        document.querySelectorAll('#theater-tabs .tab').forEach((b, i) => {
+          b.classList.toggle('active', i === idx);
+          b.setAttribute('aria-pressed', String(i === idx));
+        });
         const r = replays[idx];
-        document.getElementById('th-name').textContent = r.name.toUpperCase();
+        const [name, subtitle] = r.name.split(' (');
+        document.getElementById('campaign-number').textContent = `0${idx + 1}  /  ${subtitle?.replace(')', '') || 'Campaign'}`;
+        document.getElementById('th-name').textContent = name;
         document.getElementById('th-desc').textContent = r.description;
-        document.getElementById('p0-name').textContent = r.p0_label || 'Doctrine-FiLM PPO';
-        document.getElementById('p1-name').textContent = r.p1_label || 'TacticalBot';
+        const label = name => name === 'doctrine_conditioned_ppo' ? 'Doctrine-FiLM PPO' : name;
+        document.getElementById('p0-name').textContent = label(r.p0_label) || 'Doctrine-FiLM PPO';
+        document.getElementById('p1-name').textContent = label(r.p1_label) || 'TacticalBot';
         document.getElementById('th-params').textContent = `Friction ${Math.round(r.friction_prob * 100)}% · Culmination ${r.culmination_dist} hex`;
+        const result = r.winner === 0 ? 'Blue wins' : r.winner === 1 ? 'Red wins' : 'Draw';
+        const reason = r.end_reason === 'hq_captured' ? 'HQ captured' : r.end_reason.replaceAll('_', ' ');
+        document.getElementById('outcome-pill').textContent = `${result} · ${reason} · Turn ${r.total_turns}`;
+        document.getElementById('log-box').replaceChildren(...r.frames.map((frame, index) => {
+          const row = document.createElement('button');
+          row.className = 'log-item';
+          const event = frame.event;
+          const turn = document.createElement('span');
+          turn.textContent = 'T' + frame.turn;
+          const side = document.createElement('strong');
+          if (event) {
+            side.textContent = event.player === 0 ? 'Blue' : 'Red';
+            side.style.color = event.player === 0 ? 'var(--blue)' : 'var(--red)';
+          }
+          row.append(turn, side, dispatchText(event));
+          row.addEventListener('click', () => {
+            seek(index);
+            if (compact.matches) setLogOpen(false);
+          });
+          return row;
+        }));
+        render();
+      }
+
+      function togglePlayback() {
+        playing = !playing;
+        document.getElementById('btn-play').textContent = playing ? '⏸ Pause' : '▶ Play';
+        startLoop();
+      }
+
+      function seek(index) {
+        if (playing) togglePlayback();
+        fIdx = Math.min(replays[rIdx].frames.length - 1, Math.max(0, index));
         render();
       }
 
@@ -713,6 +619,26 @@
         if (best !== hoverHex) { hoverHex = best; render(); } else updateTooltip();
       });
 
+      bindTheme(next => { theme = next; render(); });
+      const logButton = document.getElementById('btn-toggle-log');
+      const compact = matchMedia('(max-width: 900px)');
+      function setLogOpen(open) {
+        logDrawer.hidden = !open;
+        logButton.textContent = open ? 'Hide log' : 'Show log';
+        logButton.setAttribute('aria-expanded', String(open));
+        render();
+        if (open) logDrawer.querySelector('[aria-current]')?.scrollIntoView({block: 'nearest'});
+      }
+      logButton.addEventListener('click', () => setLogOpen(logDrawer.hidden));
+      document.addEventListener('keydown', e => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key.toLowerCase() === 'l') setLogOpen(logDrawer.hidden);
+        if (e.key === 'Escape') setLogOpen(false);
+      });
+      compact.addEventListener('change', () => setLogOpen(!compact.matches));
+      setLogOpen(!compact.matches);
+      new ResizeObserver(render).observe(viewport);
+
       fetch('./data/replays.json')
         .then((r) => r.json())
         .then((d) => {
@@ -722,18 +648,10 @@
           tabs.innerHTML = replays.map((r, i) => `<button class="tab ${i === 0 ? 'active' : ''}" data-i="${i}">${shortNames[i] || r.name}</button>`).join('');
           tabs.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => selectTheater(Number(b.dataset.i))));
 
-          document.getElementById('btn-play').addEventListener('click', (e) => {
-            playing = !playing; e.target.textContent = playing ? '⏸ Pause' : '▶ Play'; startLoop();
-          });
-          document.getElementById('btn-prev').addEventListener('click', () => {
-            playing = false; document.getElementById('btn-play').textContent = '▶ Play'; clearInterval(timer);
-            fIdx = Math.max(0, fIdx - 1); render();
-          });
-          document.getElementById('btn-step').addEventListener('click', () => {
-            playing = false; document.getElementById('btn-play').textContent = '▶ Play'; clearInterval(timer);
-            fIdx = Math.min(replays[rIdx].frames.length - 1, fIdx + 1); render();
-          });
-          scrubber.addEventListener('input', () => { fIdx = Number(scrubber.value); render(); });
+          document.getElementById('btn-play').addEventListener('click', togglePlayback);
+          document.getElementById('btn-prev').addEventListener('click', () => seek(fIdx - 1));
+          document.getElementById('btn-step').addEventListener('click', () => seek(fIdx + 1));
+          scrubber.addEventListener('input', () => seek(Number(scrubber.value)));
           document.querySelectorAll('#speed-pills .spd-btn').forEach((b) => b.addEventListener('click', () => {
             speedMs = Number(b.dataset.ms);
             document.querySelectorAll('#speed-pills .spd-btn').forEach((x) => x.classList.toggle('active', x === b));
@@ -746,18 +664,22 @@
           }));
           document.getElementById('btn-supply').addEventListener('click', (e) => { showSupply = !showSupply; e.target.classList.toggle('active', showSupply); render(); });
           document.getElementById('btn-grid-idx').addEventListener('click', (e) => { showCoords = !showCoords; e.target.classList.toggle('active', showCoords); render(); });
-          document.getElementById('btn-toggle-log').addEventListener('click', () => logDrawer.classList.toggle('open'));
-          document.getElementById('btn-close-log').addEventListener('click', () => logDrawer.classList.remove('open'));
-          document.getElementById('btn-theme').addEventListener('click', (e) => {
-            theme = theme === 'parchment' ? 'dark' : 'parchment';
-            document.documentElement.setAttribute('data-theme', theme);
-            e.target.textContent = theme === 'parchment' ? 'Dark' : '1824 Map';
-            render();
+          document.addEventListener('keydown', e => {
+            if (e.altKey || e.ctrlKey || e.metaKey || e.target === scrubber) return;
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              seek(fIdx + (e.key === 'ArrowRight' ? 1 : -1));
+            } else if (e.code === 'Space' && !e.target.closest('button, a')) {
+              e.preventDefault();
+              togglePlayback();
+            }
           });
-
-          window.addEventListener('resize', render);
           selectTheater(0);
           startLoop();
+        })
+        .catch(() => {
+          setLogOpen(true);
+          document.getElementById('th-desc').textContent = 'Could not load replays. Open this page through the local server or reload to try again.';
         });
     </script>
   </body>

@@ -4,194 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CLAUSEWITZ-RL — Digital Kriegsspiel</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="icon" href="./icons/compass.svg" />
+    <link rel="stylesheet" href="./ui.css" />
+    <script src="./ui.js"></script>
     <style>
-      :root,
-      [data-theme='dark'] {
-        --bg: #070b14;
-        --table-bg: radial-gradient(ellipse at 50% 48%, #121e33 0%, #09101d 58%, #04070e 100%);
-        --hud-bg: rgba(10, 16, 28, 0.96);
-        --hud-sub: rgba(6, 10, 20, 0.90);
-        --input-bg: rgba(16, 25, 43, 0.92);
-        --brass: #d4a657;
-        --brass-dim: rgba(212, 166, 87, 0.34);
-        --border: rgba(148, 163, 184, 0.18);
-        --border-strong: rgba(212, 166, 87, 0.42);
-        --text: #f1f5f9;
-        --muted: #94a3b8;
-        --dim: #64748b;
-        --blue: #38bdf8;
-        --blue-bg: rgba(14, 165, 233, 0.18);
-        --red: #fb7185;
-        --red-bg: rgba(244, 63, 94, 0.18);
-        --emerald: #10b981;
-        --amber: #f59e0b;
-        --violet: #a78bfa;
-        --shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
-        --mono: 'JetBrains Mono', ui-monospace, monospace;
-        --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        --serif: 'Cinzel', Georgia, serif;
-      }
-
-      [data-theme='parchment'] {
-        --bg: #d9ceb7;
-        --table-bg: radial-gradient(ellipse at 50% 48%, #f6efe0 0%, #e5d8bc 62%, #cbba98 100%);
-        --hud-bg: rgba(247, 240, 224, 0.96);
-        --hud-sub: rgba(232, 221, 198, 0.92);
-        --input-bg: rgba(252, 248, 238, 0.96);
-        --brass: #9a6b25;
-        --brass-dim: rgba(154, 107, 37, 0.34);
-        --border: rgba(94, 72, 42, 0.22);
-        --border-strong: rgba(154, 107, 37, 0.52);
-        --text: #241a10;
-        --muted: #5a4833;
-        --dim: #7f6b51;
-        --blue: #0369a1;
-        --blue-bg: rgba(3, 105, 161, 0.14);
-        --red: #be123c;
-        --red-bg: rgba(190, 18, 60, 0.14);
-        --emerald: #047857;
-        --amber: #b45309;
-        --violet: #6d28d9;
-        --shadow: 0 12px 32px rgba(45, 32, 16, 0.24);
-      }
-
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      html, body {
-        width: 100%; height: 100%; overflow: hidden;
-        background: var(--bg); color: var(--text);
-        font-family: var(--sans); font-size: 13px;
-        user-select: none;
-      }
-
-      /* SPLIT-WORKSPACE APP SHELL */
       #app-shell {
-        width: 100%; max-width: 100vw; height: 100vh;
-        display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 48px minmax(0, 1fr);
-        overflow: hidden; background: var(--bg);
-      }
-
-      .hud-panel {
+        height: 100dvh; min-height: 520px; display: grid;
+        grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
         background: var(--hud-bg);
-        border: 1px solid var(--border-strong);
-        box-shadow: var(--shadow);
       }
-
-      /* TOP BAR (Clean 3-zone header: Brand+Nav | Active Campaign | Controls) */
-      #topbar {
-        display: flex; align-items: center; justify-content: space-between; gap: 8px;
-        padding: 0 12px; background: var(--hud-bg);
-        border-bottom: 1px solid var(--border-strong); z-index: 30;
-        min-width: 0; overflow: hidden;
-      }
-      .tb-left, .tb-center, .tb-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
-      .tb-brand {
-        font-family: var(--serif); font-weight: 800; font-size: 13.5px; letter-spacing: 0.06em;
-        color: var(--brass); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
-        padding-right: 10px; border-right: 1px solid var(--border);
-      }
-      .nav-pills { display: flex; align-items: center; gap: 4px; }
-      .nav-pill {
-        appearance: none; border: 1px solid transparent; background: transparent;
-        color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 600;
-        padding: 5px 9px; border-radius: 7px; text-decoration: none; white-space: nowrap;
-        transition: all 0.14s ease;
-      }
-      .nav-pill:hover { color: var(--text); background: var(--hud-sub); border-color: var(--border); }
-      .nav-pill.active {
-        color: var(--text); background: var(--brass-dim); border-color: var(--brass);
-      }
-
-      .campaign-pill {
-        display: inline-flex; align-items: center; gap: 10px;
-        padding: 4px 12px; border-radius: 999px;
-        background: var(--hud-sub); border: 1px solid var(--border-strong);
-        min-width: 0;
-      }
-      .cp-turn {
-        font-family: var(--mono); font-weight: 800; font-size: 11px; color: var(--brass);
-        padding-right: 8px; border-right: 1px solid var(--border); white-space: nowrap;
-      }
-      .cp-site {
-        font-family: var(--serif); font-weight: 700; font-size: 12px; letter-spacing: 0.04em;
-        color: var(--text); white-space: nowrap;
-      }
-      .cp-doc {
-        font-family: var(--mono); font-size: 10px; color: var(--muted);
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;
-      }
-
-      .icon-btn {
-        appearance: none; border: 1px solid var(--border-strong); background: var(--hud-sub);
-        color: var(--text); font-family: var(--mono); font-size: 10.5px; font-weight: 600;
-        padding: 5px 9px; border-radius: 7px; cursor: pointer; text-decoration: none;
-        display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
-        transition: all 0.14s ease;
-      }
-      .icon-btn:hover { border-color: var(--brass); }
-      .icon-btn.accent {
-        background: linear-gradient(135deg, rgba(212, 166, 87, 0.25), rgba(16, 185, 129, 0.16));
-        border-color: var(--brass);
-      }
-      .icon-btn.active {
-        background: var(--brass-dim); border-color: var(--brass); color: var(--text);
-      }
-
-      /* MAIN SPLIT WORKSPACE (Lab ALWAYS open & docked by default) */
-      #workspace {
-        display: grid; grid-template-columns: minmax(0, 1fr) clamp(310px, 34vw, 412px);
-        min-height: 0; min-width: 0; width: 100%; overflow: hidden;
-      }
-      #app-shell.lab-hidden #workspace { grid-template-columns: minmax(0, 1fr); }
-      #app-shell.lab-hidden #lab-panel { display: none; }
-
-      /* LEFT STAGE COLUMN: Action Prompt -> Hex Canvas -> Map Legend -> Context Footer */
+      #btn-sfx[aria-pressed="true"] .sound-off, #btn-sfx[aria-pressed="false"] .sound-on { display: none; }
+      #workspace { display: flex; position: relative; min-height: 0; }
       #stage-col {
-        display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto;
-        min-width: 0; min-height: 0; overflow: hidden;
-        background: var(--table-bg);
+        flex: 1; display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto auto;
       }
-
-      /* Plain-English Action Prompt Strip */
-      #turn-banner {
-        display: flex; align-items: center; justify-content: space-between; gap: 10px;
-        padding: 7px 14px; background: var(--hud-bg);
-        border-bottom: 1px solid var(--border); min-height: 38px;
-      }
-      .tb-prompt-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
-      .turn-tag {
-        font-family: var(--mono); font-size: 10px; font-weight: 800; letter-spacing: 0.04em;
-        padding: 3px 8px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
-        border: 1px solid var(--border-strong); background: var(--hud-sub);
-      }
-      .turn-tag.blue { color: var(--blue); border-color: var(--blue); background: var(--blue-bg); }
-      .turn-tag.red { color: var(--red); border-color: var(--red); background: var(--red-bg); }
-      .turn-tag.ai { color: var(--amber); border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.14); }
-      .turn-tag.done { color: var(--emerald); border-color: var(--emerald); background: rgba(16, 185, 129, 0.15); }
-      #turn-prompt-text {
-        font-size: 12px; color: var(--text); line-height: 1.3;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      }
-      #turn-prompt-text strong { font-weight: 700; }
-      .banner-cta {
-        appearance: none; border: 1px solid var(--brass); background: var(--brass-dim);
-        color: var(--text); font-family: var(--mono); font-size: 10px; font-weight: 700;
-        padding: 4px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
-      }
-      .banner-cta:hover { filter: brightness(1.08); }
-
-      /* Dedicated Hex Canvas Viewport (ZERO overlapping HUD blocks!) */
-      #viewport {
-        position: relative; width: 100%; height: 100%; min-height: 0;
-        background: var(--table-bg); overflow: hidden;
-      }
-      #hex-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-
+      #turn-banner { display: flex; align-items: center; padding: 10px 16px; gap: 16px; border-bottom: 1px solid var(--border-strong); }
+      .site { padding-right: 16px; border-right: 1px solid var(--border); white-space: nowrap; }
+      #med-site { font: bold 19px var(--serif); }
+      #turn-num { font: 600 11px var(--mono); color: var(--brass); margin-top: 3px; }
+      .prompt { display: flex; align-items: center; gap: 10px; line-height: 1.4; }
+      .turn-tag { font: bold 11px var(--mono); padding: 6px 9px; white-space: nowrap; border-radius: 4px; }
+      .turn-tag.blue { color: var(--blue); background: var(--blue-bg); }
+      .turn-tag.red { color: var(--red); background: var(--red-bg); }
+      .turn-tag.ai, .turn-tag.done { color: var(--brass); background: var(--brass-dim); }
+      #hex-canvas { touch-action: none; }
       #hq-alert {
         position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
         background: rgba(153, 27, 27, 0.94); border: 1px solid #fb7185; color: #ffe4e6;
@@ -211,16 +48,21 @@
       #map-legend {
         display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap;
         padding: 5px 14px; background: var(--hud-sub); border-top: 1px solid var(--border);
-        font-family: var(--mono); font-size: 9.5px; color: var(--muted); overflow: hidden;
+        font-family: var(--mono); font-size: 11px; color: var(--muted); overflow: hidden;
       }
       .legend-items { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; overflow: hidden; }
       .leg-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
       .leg-swatch { width: 9px; height: 9px; border-radius: 2px; display: inline-block; border: 1px solid var(--border-strong); }
-      .leg-hint { color: var(--dim); white-space: nowrap; flex-shrink: 0; }
+      #guide { width: min(440px, 92vw); padding: 20px; border-radius: 10px; margin: auto; color: var(--text); }
+      #guide::backdrop { background: #080e19b8; }
+      #guide p { line-height: 1.55; margin-top: 12px; color: var(--muted); }
+      #guide strong { color: var(--text); }
+      #btn-guide { padding: 6px 10px; font: 600 12px var(--sans); }
+      @media (max-width: 400px) { .legend-items .leg-item:nth-child(-n+3) { display: none; } }
 
       /* Context-Aware Bottom Command Bar */
       #bottom-bar {
-        display: grid; grid-template-columns: minmax(0, 270px) minmax(0, 1fr) auto; align-items: center;
+        display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr) auto; align-items: center;
         gap: 10px; padding: 8px 12px; background: var(--hud-bg);
         border-top: 1px solid var(--border-strong); min-height: 66px; min-width: 0; overflow: hidden;
       }
@@ -234,11 +76,11 @@
         border: 2px solid var(--border-strong); background: var(--hud-sub);
       }
       .unit-dock-info { flex: 1; min-width: 0; }
-      .unit-dock-name { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .unit-dock-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .unit-dock-name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .unit-dock-sub { font-family: var(--sans); font-size: 12px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .trait-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
       .trait {
-        font-family: var(--mono); font-size: 8.5px; font-weight: 700; padding: 1px 5px;
+        font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 1px 5px;
         border-radius: 4px; background: var(--hud-sub); border: 1px solid var(--border); color: var(--muted);
       }
       .trait.good { color: var(--emerald); border-color: rgba(16, 185, 129, 0.4); }
@@ -251,150 +93,52 @@
       }
       .order-group { display: none; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
       .order-group.active { display: flex; }
-      .order-hint { font-family: var(--mono); font-size: 10px; color: var(--muted); }
-
-      .cmd-btn {
-        appearance: none; border: 1px solid var(--border-strong); background: var(--input-bg);
-        color: var(--text); font-family: var(--mono); font-size: 11px; font-weight: 700;
-        padding: 7px 13px; border-radius: 8px; cursor: pointer; transition: all 0.14s ease;
-        display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-      }
-      .cmd-btn:hover:not(:disabled) { border-color: var(--brass); }
-      .cmd-btn:disabled { opacity: 0.36; cursor: not-allowed; }
-      .cmd-btn.hold {
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(16, 185, 129, 0.10));
-        border-color: var(--emerald); color: var(--emerald);
-      }
-      .cmd-btn.primary {
-        background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(56, 189, 248, 0.10));
-        border-color: var(--blue); color: var(--blue);
-      }
-      .speed-group {
-        display: inline-flex; background: var(--hud-sub); border: 1px solid var(--border);
-        border-radius: 7px; padding: 2px; gap: 2px;
-      }
-      .spd-btn {
-        appearance: none; border: none; background: transparent; color: var(--muted);
-        font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 5px 7px;
-        border-radius: 5px; cursor: pointer;
-      }
-      .spd-btn.active { background: var(--brass-dim); color: var(--text); }
-
-      /* Right Map Overlay Toggles */
-      #map-controls { display: flex; flex-direction: column; gap: 4px; min-width: 196px; }
-      .dock-row { display: flex; align-items: center; gap: 4px; }
-      .seg-pill {
-        flex: 1; appearance: none; border: 1px solid var(--border); background: var(--hud-sub);
-        color: var(--muted); font-family: var(--mono); font-size: 9.5px; font-weight: 600;
-        padding: 4px 6px; border-radius: 6px; cursor: pointer; text-align: center; white-space: nowrap;
-      }
-      .seg-pill:hover { border-color: var(--border-strong); color: var(--text); }
-      .seg-pill.active { background: rgba(16, 185, 129, 0.16); border-color: var(--emerald); color: var(--emerald); }
-
-      /* RIGHT DOCKED COMMAND & RL RESEARCH LAB PANEL (OPEN BY DEFAULT) */
+      #map-controls { display: flex; flex-direction: column; gap: 4px; }
       #lab-panel {
-        display: flex; flex-direction: column; min-height: 0; overflow: hidden;
-        background: var(--hud-bg); border-left: 1px solid var(--border-strong);
+        display: flex; flex-direction: column; min-height: 0; overflow-y: auto;
+        width: clamp(354px, 31vw, 440px); background: var(--hud-bg); border-left: 1px solid var(--border-strong);
       }
-      .lab-top {
-        padding: 10px 12px 9px; border-bottom: 1px solid var(--border);
-        display: flex; flex-direction: column; gap: 8px;
-      }
-      .lab-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-      .lab-title {
-        font-family: var(--serif); font-size: 12.5px; font-weight: 800; letter-spacing: 0.05em;
-        color: var(--brass);
-      }
-      .phi-pill {
-        font-family: var(--mono); font-size: 10px; font-weight: 700;
-        padding: 2px 8px; border-radius: 999px; background: var(--hud-sub);
-        border: 1px solid var(--border-strong); color: var(--muted);
-      }
-      .lab-intro { font-size: 11px; color: var(--muted); line-height: 1.35; }
-
-      /* 1-Click Mode Switcher Strip */
-      .mode-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-      .mode-btn {
-        appearance: none; border: 1px solid var(--border-strong); background: var(--hud-sub);
-        color: var(--text); border-radius: 8px; padding: 6px 6px; cursor: pointer; text-align: left;
-        transition: all 0.14s ease; min-width: 0; overflow: hidden;
-      }
-      .mode-btn:hover { border-color: var(--brass); }
-      .mode-btn.active {
-        border-color: var(--brass);
-        background: linear-gradient(135deg, rgba(212, 166, 87, 0.24), rgba(16, 185, 129, 0.12));
-      }
-      .mode-btn-t { font-weight: 700; font-size: 10.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .mode-btn-s { font-family: var(--mono); font-size: 8.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-      /* Compact Side-by-Side Blue vs Red Scoreboard */
-      #scoreboard {
-        display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
-        padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--hud-sub);
-      }
-      .score-card {
-        background: var(--hud-bg); border: 1px solid var(--border); border-radius: 8px;
-        padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; min-width: 0;
-      }
-      .score-card.blue { border-top: 2.5px solid var(--blue); }
-      .score-card.red { border-top: 2.5px solid var(--red); }
-      .force-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-      .force-name { font-weight: 700; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .force-mags { font-family: var(--mono); font-size: 9px; color: var(--amber); white-space: nowrap; flex-shrink: 0; }
-      .meter-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-      .meter { display: flex; flex-direction: column; gap: 2px; }
-      .meter-lbl { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9px; color: var(--muted); }
-      .meter-track { height: 4.5px; border-radius: 999px; background: var(--border); overflow: hidden; }
-      .meter-fill { height: 100%; border-radius: 999px; transition: width 0.22s ease; }
-      .meter-fill.hp-b { background: linear-gradient(90deg, #0284c7, #38bdf8); }
-      .meter-fill.hp-r { background: linear-gradient(90deg, #be123c, #fb7185); }
-      .meter-fill.mor { background: linear-gradient(90deg, #d97706, #fbbf24); }
-
-      /* 4-Tab Lab Navigation */
-      .lab-tabs {
-        display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
-        padding: 8px 12px 6px; border-bottom: 1px solid var(--border);
-      }
-      .lab-tab {
-        appearance: none; border: 1px solid var(--border); background: var(--hud-sub); color: var(--muted);
-        font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 6px 4px; border-radius: 7px;
-        cursor: pointer; white-space: nowrap; text-align: center;
-      }
-      .lab-tab:hover { color: var(--text); border-color: var(--border-strong); }
-      .lab-tab.active { background: var(--brass-dim); border-color: var(--brass); color: var(--text); }
-
-      .lab-body {
-        flex: 1; overflow-y: auto; padding: 10px 12px 14px;
-        display: flex; flex-direction: column; gap: 9px; user-select: text;
-      }
-      .lab-card {
-        background: var(--hud-sub); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px;
-      }
+      #app-shell.lab-hidden #lab-panel { display: none; }
+      .lab-top { padding: 16px; }
+      .lab-header { display: flex; align-items: center; justify-content: space-between; }
+      .lab-title { font: bold 21px var(--serif); }
+      .phi-pill { font: 600 12px var(--mono); }
+      .lab-intro { color: var(--muted); font-size: 12px; line-height: 1.55; margin: 4px 0 12px; }
+      .mode-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .mode-btn, .preset-tile { padding: 10px 4px; text-align: center; font-weight: 600; font-size: 12px; }
+      .mode-btn.active { border-color: var(--brass); background: var(--brass-dim); color: var(--brass); }
+      .mode-btn small, .preset-tile small { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 400; }
+      #scoreboard { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 16px 12px; }
+      .score-card { min-width: 0; padding-top: 9px; }
+      .score-card.blue { border-top: 2px solid var(--blue); }
+      .score-card.red { border-top: 2px solid var(--red); }
+      .force-head { margin-bottom: 8px; }
+      .lab-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--border-strong); }
+      .lab-tab { padding: 12px 0; background: transparent; border: 0; border-radius: 0; font-weight: 600; color: var(--muted); }
+      .lab-tab:hover { color: var(--text); }
+      .lab-tab.active { color: var(--brass); box-shadow: inset 0 -3px var(--brass); }
+      .lab-body { flex: 1; overflow-y: auto; min-height: 165px; }
+      .lab-card { padding: 16px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
       .lab-card-h {
-        font-family: var(--mono); font-size: 9.5px; font-weight: 700; text-transform: uppercase;
-        letter-spacing: 0.06em; color: var(--brass); margin-bottom: 6px;
+        font: bold 16px var(--serif); margin-bottom: 9px;
         display: flex; justify-content: space-between; align-items: center; gap: 6px;
       }
-      .lab-explain {
-        font-size: 11px; color: var(--muted); line-height: 1.42; margin-bottom: 7px;
-      }
+      .lab-card-h span + span { color: var(--brass); font: 600 11px var(--mono); text-align: right; }
+      .lab-explain { font-size: 12px; color: var(--muted); line-height: 1.55; margin-bottom: 8px; }
       .lab-cta-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
       .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-      .kpi-box {
-        background: var(--hud-bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px;
-        font-family: var(--mono);
-      }
-      .kpi-lbl { font-size: 8.5px; color: var(--dim); text-transform: uppercase; }
-      .kpi-val { font-size: 11.5px; font-weight: 700; color: var(--text); margin-top: 1px; }
-      .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; font-family: var(--mono); font-size: 10px; }
+      .kpi-box { background: var(--hud-sub); border-radius: 5px; padding: 9px 10px; }
+      .kpi-lbl { font-size: 11px; color: var(--muted); }
+      .kpi-val { font: 600 13px var(--mono); margin-top: 4px; }
+      .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 12px; }
       .param-row { display: flex; justify-content: space-between; color: var(--muted); padding: 1.5px 0; border-bottom: 1px dashed var(--border); }
       .param-row strong { color: var(--text); }
-      .bench-tbl { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 9.5px; }
+      .bench-tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
       .bench-tbl th { text-align: left; color: var(--dim); font-weight: 700; padding: 3px 4px; border-bottom: 1px solid var(--border); }
       .bench-tbl td { padding: 4px 4px; border-bottom: 1px solid var(--border); color: var(--text); }
       .bench-bar-track { height: 5px; width: 100%; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 2px; }
       .bench-bar-fill { height: 100%; border-radius: 99px; background: var(--emerald); }
-      .prob-row { display: grid; grid-template-columns: 94px 1fr 38px; align-items: center; gap: 6px; font-family: var(--mono); font-size: 9.5px; margin-bottom: 4px; }
+      .prob-row { display: grid; grid-template-columns: 94px 1fr 38px; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; margin-bottom: 4px; }
       .prob-track { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
       .prob-fill { height: 100%; background: var(--blue); border-radius: 99px; }
 
@@ -458,7 +202,6 @@
         position: fixed; inset: 0; background: rgba(5, 8, 16, 0.72);
         display: none; align-items: center; justify-content: center; z-index: 40;
       }
-      #setup-modal.open, #victory-modal.open { display: flex; }
       .modal-card {
         width: min(760px, 94vw); max-height: 90vh; overflow-y: auto;
         border-radius: 16px; padding: 20px 24px;
@@ -466,29 +209,22 @@
       .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
       .modal-title { font-family: var(--serif); font-size: 18px; font-weight: 700; letter-spacing: 0.04em; color: var(--brass); }
       .sec-h { font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin: 12px 0 6px; }
-      .preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-      .preset-tile {
-        appearance: none; border: 1px solid var(--border-strong); background: var(--hud-sub);
-        color: var(--text); border-radius: 9px; padding: 9px 10px; cursor: pointer; text-align: left;
-        transition: all 0.14s ease;
-      }
-      .preset-tile:hover { border-color: var(--brass); }
-      .pt-name { font-weight: 700; font-size: 11.5px; margin-bottom: 2px; }
-      .pt-sub { font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
-      .site-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+      .preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+      .preset-tile.active { color: var(--brass); border-color: var(--brass); background: var(--brass-dim); }
+      .site-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
       .site-chip {
         appearance: none; border: 1px solid var(--border); background: var(--hud-sub);
         color: var(--text); border-radius: 8px; padding: 7px 8px; cursor: pointer; text-align: left;
       }
       .site-chip.active { border-color: var(--brass); background: var(--brass-dim); }
       .site-chip .sc-n { font-weight: 700; font-size: 11px; }
-      .site-chip .sc-t { font-family: var(--mono); font-size: 9px; color: var(--muted); margin-top: 1px; }
+      .site-chip .sc-t { font-family: var(--sans); font-size: 11px; color: var(--muted); margin-top: 1px; }
       .setup-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
       .field { display: flex; flex-direction: column; gap: 4px; }
-      .field label { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+      .field label { font-size: 12px; color: var(--muted); }
       select, input[type='number'] {
         background: var(--input-bg); border: 1px solid var(--border-strong); color: var(--text);
-        font-family: var(--sans); font-size: 12px; padding: 7px 9px; border-radius: 7px; outline: none;
+        font-family: var(--sans); font-size: 12px; padding: 7px 9px; border-radius: 7px;
       }
       .modal-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
 
@@ -505,54 +241,87 @@
         padding: 8px 16px; border-radius: 8px; font-family: var(--mono); font-size: 11.5px; z-index: 60;
       }
 
-      @media (max-width: 1240px) {
-        .cp-doc { display: none; }
-        .leg-hint { display: none; }
-        .order-hint { display: none; }
+      .camera { display: flex; gap: 3px; }
+      .camera button { padding: 0 8px; font-size: 16px; height: 28px; }
+      #btn-reset-cam { font: 11px var(--mono); }
+      #setup-modal, #victory-modal { margin: auto; width: 100vw; height: 100dvh; max-width: none; max-height: none; border: none; }
+      #setup-modal[open], #victory-modal[open] { display: flex; }
+      .field { min-width: 0; }
+      .vic-card { max-width: 95vw; max-height: 94dvh; overflow: auto; }
+      .vic-card > div, .modal-actions { flex-wrap: wrap; gap: 8px; }
+      @media (max-width: 1140px) {
+        .prompt { flex-direction: column; align-items: flex-start; gap: 3px; }
+        .turn-tag { padding: 3px 6px; }
+        #bottom-bar { grid-template-columns: minmax(0, 1fr) auto; }
+        #map-controls { flex-direction: row; grid-column: 1 / -1; justify-content: center; }
       }
-      @media (max-width: 1080px) {
-        .tb-brand { display: none; }
-        .nav-pill { padding: 4px 7px; font-size: 10px; }
-        .icon-btn { padding: 4px 7px; font-size: 10px; }
-        .campaign-pill { padding: 3px 9px; gap: 7px; }
-        .cp-turn { padding-right: 6px; font-size: 10px; }
-        .cp-site { font-size: 11px; }
-        #bottom-bar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 7px 10px; }
-        #map-controls { display: none; }
+      @media (max-width: 930px) {
+        #lab-panel { position: absolute; right: 0; inset-block: 0; z-index: 20; width: min(420px, 100vw); box-shadow: var(--shadow); }
       }
-      @media (max-width: 720px) {
-        #workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 44%; }
-        #lab-panel { border-left: none; border-top: 1px solid var(--border-strong); }
+      @media (max-width: 700px) {
+        .site-grid { grid-template-columns: repeat(3, 1fr); }
+        .preset-grid { grid-template-columns: 1fr 1fr; }
+        .modal-card { padding: 14px; max-height: 94dvh; }
+        .modal-title { font-size: 17px; }
+        #turn-banner, #bottom-bar, #map-legend { padding: 8px; gap: 8px; }
+        .site { padding-right: 8px; }
+        #med-site { font-size: 16px; }
+        .prompt { font-size: 12px; }
+        #turn-num, .turn-tag { font-size: 10px; }
+        #map-controls { gap: 3px; }
+        .seg-pill { padding: 8px 5px; }
+        .legend-items { gap: 6px; font-size: 10px; flex-wrap: wrap; }
+        #unit-dock { gap: 5px; }
+        .unit-emblem { width: 38px; height: 42px; }
+        .unit-dock-name, .unit-dock-sub { white-space: normal; }
+        #bottom-bar:has(#ai-orders.active, #done-orders.active) { grid-template-columns: 1fr; }
+        #hover-banner, #hq-alert { max-width: 96%; white-space: normal; }
+      }
+      @media (max-width: 480px) {
+        .setup-cols { grid-template-columns: 1fr; }
+        .site-grid { grid-template-columns: 1fr 1fr; }
+        .field select, .field input { font-size: 16px; }
+        .modal-actions { justify-content: center; }
+        .seg-pill { padding: 9px 4px; font-size: 10px; }
+        .camera button { height: 32px; }
+        .leg-item:first-child { display: none; }
+        .lab-top, #scoreboard, .lab-card { padding-inline: 12px; }
+        .meter-pair { gap: 5px; }
+        .meter-lbl { font-size: 9px; }
+      }
+      @media (max-width: 410px) {
+        .brand::before { display: none; }
+        .tools button { font-size: 11px; }
+      }
+      @media (max-width: 355px) {
+        .brand { font-size: 11px; }
+        .brand small { display: none; }
+        .tools { gap: 3px; }
+        .tools button { padding-inline: 4px; }
+        .unit-emblem { display: none; }
+        #turn-banner { font-size: 11px; }
+      }
+      @media (hover: none) {
+        #ui-tooltip, #hex-tooltip, #hover-banner { display: none !important; }
       }
     </style>
   </head>
   <body>
     <div id="app-shell">
-      <!-- CLEAN 3-ZONE TOP BAR -->
-      <header id="topbar">
-        <div class="tb-left">
-          <div class="tb-brand">⚔ CLAUSEWITZ-RL</div>
-          <nav class="nav-pills">
-            <span class="nav-pill active">⚔ Live Arena</span>
-            <a class="nav-pill" href="./index.html" data-tip="Browse recorded Kriegsspiel battle replays">▶ Replays</a>
-            <a class="nav-pill" href="./benchmarks.html" data-tip="Open full RL, Continual Learning, GRPO &amp; Elo benchmark results">📊 Benchmarks</a>
-          </nav>
-        </div>
-
-        <div class="tb-center">
-          <div class="campaign-pill" data-tip="Active battle turn, Napoleonic map geometry (10 sites), and Clausewitzian campaign doctrine">
-            <span id="turn-num" class="cp-turn">TURN 1/30</span>
-            <span id="med-site" class="cp-site">ASPERN-ESSLING</span>
-            <span id="med-sub" class="cp-doc">Schwerpunkt · 1805 Open Maneuver</span>
-          </div>
-        </div>
-
-        <div class="tb-right">
-          <button id="btn-open-setup" class="icon-btn accent" data-tip="Pick any of 10 historical battle sites, 4 Clausewitzian doctrines, and 11+ AI or Human commanders">⚔ Custom Battle</button>
-          <button id="btn-toggle-lab" class="icon-btn active" data-tip="Show or hide the docked Command &amp; RL Research Lab [R]">◧ Hide Lab</button>
-          <button id="btn-theme" class="icon-btn" data-tip="Switch between 1824 Prussian Parchment Map and Dark Tactical Slate">Dark</button>
-          <button id="btn-sfx" class="icon-btn" data-tip="Toggle procedural Kriegsspiel sound effects">🔊</button>
-          <button id="btn-reset-cam" class="icon-btn" data-tip="Reset camera zoom &amp; pan (Scroll to zoom, drag to pan)">↺</button>
+      <header class="masthead">
+        <div class="brand">Clausewitz<small>-RL</small></div>
+        <nav aria-label="Main">
+            <a href="./arena.html" aria-current="page">Live arena</a>
+            <a href="./index.html">Replays</a>
+            <a href="./benchmarks.html">Benchmarks</a>
+        </nav>
+        <div class="tools">
+            <button id="btn-open-setup" class="accent">New battle</button>
+            <button id="btn-toggle-lab" aria-controls="lab-panel" aria-expanded="true" title="Toggle command lab (R)">Hide lab</button>
+            <button id="btn-sfx" class="square" title="Sound effects" aria-label="Sound effects" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="sound-on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg>
+            </button>
+            <button id="btn-theme" class="square" aria-label="Switch theme"></button>
         </div>
       </header>
 
@@ -561,16 +330,19 @@
         <main id="stage-col">
           <!-- Plain-English Action Prompt Strip -->
           <div id="turn-banner">
-            <div class="tb-prompt-left">
+            <div class="site">
+              <h1 id="med-site">Kriegsspiel</h1>
+              <div id="turn-num"></div>
+            </div>
+            <div class="prompt" role="status">
               <span id="status-pill" class="turn-tag blue">DEPLOYING</span>
               <span id="turn-prompt-text">Initializing battlefield…</span>
             </div>
-            <button id="btn-banner-cta" class="banner-cta" style="display: none" data-tip="Switch immediately to watching a live neural RL vs TacticalBot duel">🤖 Watch AI Duel →</button>
           </div>
 
           <!-- Dedicated Hex Battlefield Canvas (Zero Overlapping HUD Boxes) -->
           <div id="viewport">
-            <canvas id="hex-canvas"></canvas>
+            <canvas id="hex-canvas" aria-label="Battlefield map"></canvas>
             <div id="hq-alert">⚠ COMMAND HQ CONTESTED — EXPEL ENEMY BEFORE NEXT TURN!</div>
             <div id="hover-banner"></div>
           </div>
@@ -579,12 +351,17 @@
           <div id="map-legend">
             <div class="legend-items">
               <span class="leg-item"><span class="leg-swatch" style="background:#f1e8d4"></span>Plains</span>
-              <span class="leg-item">🌲 Woods (+Def, hides)</span>
-              <span class="leg-item">▲ Ridge (+Vis, +Art)</span>
-              <span class="leg-item">⛺ Magazine (Supply)</span>
-              <span class="leg-item">★ HQ (Hold 1t to win)</span>
+              <span class="leg-item" data-tip="Cover and concealment"><span class="leg-swatch" style="background:#82a47a"></span>Woods</span>
+              <span class="leg-item" data-tip="Increased visibility">▲ Ridge</span>
+              <span class="leg-item" data-tip="Magazine supplies nearby units">△ Supply</span>
+              <span class="leg-item" data-tip="Hold the enemy HQ for one turn to win">★ HQ</span>
             </div>
-            <span class="leg-hint">Hover tile for odds · Scroll zoom</span>
+            <button id="btn-guide" aria-haspopup="dialog">How to play</button>
+            <div class="camera">
+              <button id="zoom-out" aria-label="Zoom out">−</button>
+              <button id="btn-reset-cam" title="Reset zoom and pan" aria-label="Reset zoom and pan">100%</button>
+              <button id="zoom-in" aria-label="Zoom in">+</button>
+            </div>
           </div>
 
           <!-- Context-Aware Bottom Command Bar -->
@@ -600,13 +377,12 @@
 
             <div id="order-zone">
               <div id="human-orders" class="order-group">
-                <button id="btn-hold" class="cmd-btn hold" data-tip="Hold position to rally morale &amp; entrench. Line Infantry forms Infantry Square (Le Carré: 0.45× vs Cavalry, 1.45× vs Artillery). Shortcut: Space or H">🛡 FORM SQUARE / HOLD [H]</button>
-                <span class="order-hint">Click a highlighted hex to march or attack · [Space] to Hold</span>
+                <button id="btn-hold" class="cmd-btn hold" data-tip="Hold position to rally morale &amp; entrench. Line Infantry forms Infantry Square (Le Carré: 0.45× vs Cavalry, 1.45× vs Artillery). Shortcut: Space or H">Hold</button>
               </div>
 
               <div id="ai-orders" class="order-group">
-                <button id="btn-ai-toggle" class="cmd-btn primary" data-tip="Pause or resume AI commander auto-stepping">⏸ Pause</button>
-                <button id="btn-ai-step" class="cmd-btn" data-tip="Advance exactly 1 AI decision step to inspect V(s) &amp; action probabilities">Step 1 →</button>
+                <button id="btn-ai-toggle" class="cmd-btn primary" data-tip="Pause or resume AI commander auto-stepping">Pause</button>
+                <button id="btn-ai-step" class="cmd-btn" data-tip="Advance exactly 1 AI decision step to inspect V(s) &amp; action probabilities">Step →</button>
                 <div class="speed-group" id="speed-pills" data-tip="AI auto-step speed">
                   <button class="spd-btn" data-ms="650">1×</button>
                   <button class="spd-btn active" data-ms="280">2×</button>
@@ -615,8 +391,8 @@
               </div>
 
               <div id="done-orders" class="order-group">
-                <button id="btn-footer-rematch" class="cmd-btn hold">▶ Rematch</button>
-                <button id="btn-footer-setup" class="cmd-btn primary">⚔ Custom Battle</button>
+                <button id="btn-footer-rematch" class="cmd-btn hold">Rematch</button>
+                <button id="btn-footer-setup" class="cmd-btn primary">New battle</button>
               </div>
             </div>
 
@@ -638,26 +414,11 @@
         <aside id="lab-panel">
           <div class="lab-top">
             <div class="lab-header">
-              <span class="lab-title">🔬 COMMAND &amp; RL LAB</span>
+              <span class="lab-title">Command &amp; RL lab</span>
               <span id="phi-mini" class="phi-pill" data-tip="Operational Potential Φ(Blue): >0 favors Blue, <0 favors Red">Φ +0.00</span>
             </div>
-            <div class="lab-intro">
-              Compare human tactics, trained Continual RL policies, and 4B LLM/VLM General Staff live — pick a mode below:
-            </div>
-            <div class="mode-strip" id="quick-modes">
-              <button class="mode-btn active" data-preset="human-ppo" data-tip="Command Blue Corps yourself against trained Doctrine-FiLM PPO">
-                <div class="mode-btn-t">👤 Play vs 🎛 PPO</div>
-                <div class="mode-btn-s">You vs Neural RL</div>
-              </button>
-              <button class="mode-btn" data-preset="ppo-bot" data-tip="Watch trained Doctrine-FiLM PPO battle TacticalBot with live V(s), H(π) &amp; Top-3 action bars">
-                <div class="mode-btn-t">🤖 🎛 PPO vs 🧭 Bot</div>
-                <div class="mode-btn-s">Live RL Telemetry</div>
-              </button>
-              <button class="mode-btn" data-preset="ai-duel" data-tip="Watch Qwen3-4B GRPO battle Qwen3.5-4B Vision VLM on Aspern-Essling bridges">
-                <div class="mode-btn-t">🧠 Qwen3 vs 👁 VLM</div>
-                <div class="mode-btn-s">Live 4B Staff Duel</div>
-              </button>
-            </div>
+            <div class="lab-intro"></div>
+            <div class="mode-strip" id="quick-modes" aria-label="Start a new match"></div>
           </div>
 
           <!-- Compact Blue vs Red Scoreboard -->
@@ -698,10 +459,10 @@
 
           <!-- 4-Tab Lab Navigation -->
           <div class="lab-tabs" id="lab-tabs">
-            <button class="lab-tab active" data-tab="live">🔬 Live RL</button>
-            <button class="lab-tab" data-tab="staff">🧠 Staff</button>
-            <button class="lab-tab" data-tab="bench">📊 Results</button>
-            <button class="lab-tab" data-tab="log">📜 Log</button>
+            <button class="lab-tab active" data-tab="live">Overview</button>
+            <button class="lab-tab" data-tab="staff">Staff</button>
+            <button class="lab-tab" data-tab="bench">Results</button>
+            <button class="lab-tab" data-tab="log">Log</button>
           </div>
           <div id="lab-body" class="lab-body"></div>
         </aside>
@@ -712,76 +473,70 @@
     <div id="hex-tooltip" class="hud-panel"></div>
     <div id="ui-tooltip"></div>
 
+    <dialog id="guide" class="hud-panel" aria-labelledby="guide-title">
+      <form method="dialog" class="modal-head">
+        <h2 id="guide-title" class="modal-title">How to play</h2>
+        <button class="icon-btn">Close</button>
+      </form>
+      <p><strong>Win the battle.</strong> Hold the opposing HQ (★) through the other side’s turn or eliminate their units. At the turn limit, the operational scores decide the result.</p>
+      <p><strong>Give an order.</strong> The gold ring marks the active unit. Select a blue hex to move or an amber target to attack. Press H or Space to hold. Infantry forms a square when it holds.</p>
+      <p><strong>Read the map.</strong> The bars under each unit show strength and morale. Triangles mark supply magazines. Blue and Red views show each side’s fog of war. Umpire reveals both sides.</p>
+      <p><strong>Inspect the battle.</strong> Drag to pan, scroll or use + and − to zoom, and select the percentage to reset. Press R for the lab or L for the dispatch log.</p>
+    </dialog>
+
     <!-- CAMPAIGN DEPLOYMENT / BATTLE SETUP MODAL -->
-    <div id="setup-modal">
+    <dialog id="setup-modal" aria-label="New battle">
       <div class="hud-panel modal-card">
         <div class="modal-head">
-          <span class="modal-title">CAMPAIGN DEPLOYMENT · KRIEGSSPIEL</span>
+          <span class="modal-title">New battle</span>
           <button id="btn-close-setup" class="icon-btn">✕ Close</button>
         </div>
 
-        <div class="sec-h">Quick Featured Matchups</div>
-        <div class="preset-grid">
-          <button class="preset-tile" data-preset="human-ppo">
-            <div class="pt-name">👤 Play vs 🎛 PPO</div>
-            <div class="pt-sub">You vs Doctrine-FiLM RL</div>
-          </button>
-          <button class="preset-tile" data-preset="ppo-bot">
-            <div class="pt-name">🤖 🎛 PPO vs 🧭 Bot</div>
-            <div class="pt-sub">Fast Live RL Telemetry</div>
-          </button>
-          <button class="preset-tile" data-preset="human-qwen">
-            <div class="pt-name">👤 Play vs 🧠 Qwen3</div>
-            <div class="pt-sub">MLX Base-KL GRPO Staff</div>
-          </button>
-          <button class="preset-tile" data-preset="ai-duel">
-            <div class="pt-name">🧠 Qwen3 vs 👁 VLM</div>
-            <div class="pt-sub">Aspern-Essling Bridges</div>
-          </button>
-        </div>
+        <div class="sec-h">Matchup</div>
+        <div class="preset-grid"></div>
 
-        <div class="sec-h">Historical Battle Site (10 Geometries)</div>
+        <div class="sec-h">Battle site</div>
         <div id="site-grid" class="site-grid"></div>
 
         <div class="setup-cols">
           <div class="field">
-            <label for="sel-theater">Campaign Doctrine (<em>On War</em>)</label>
+            <label for="sel-theater">Campaign doctrine</label>
             <select id="sel-theater"></select>
           </div>
           <div class="field">
-            <label for="inp-seed">Battle Seed (blank = random)</label>
+            <label for="inp-seed">Battle seed (optional)</label>
             <input id="inp-seed" type="number" placeholder="e.g. 42" />
           </div>
           <div class="field">
-            <label for="sel-p0" style="color: var(--blue)">BLUE Commander (South · P0)</label>
+            <label for="sel-p0" style="color: var(--blue)">Blue commander · South</label>
             <select id="sel-p0"></select>
           </div>
           <div class="field">
-            <label for="sel-p1" style="color: var(--red)">RED Commander (North · P1)</label>
+            <label for="sel-p1" style="color: var(--red)">Red commander · North</label>
             <select id="sel-p1"></select>
           </div>
         </div>
 
         <div class="modal-actions">
-          <button id="btn-swap" class="icon-btn">⇅ Swap Blue &amp; Red</button>
-          <button id="btn-start" class="cmd-btn hold" style="padding: 9px 20px">▶ Deploy Forces &amp; Begin Battle</button>
+          <button id="btn-swap" class="icon-btn">Swap sides</button>
+          <button id="btn-start" class="cmd-btn hold" style="padding: 9px 20px">Begin battle</button>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <!-- VICTORY MODAL -->
-    <div id="victory-modal">
+    <dialog id="victory-modal" aria-labelledby="vic-title">
       <div class="hud-panel vic-card">
         <div id="vic-title" class="vic-title">BLUE VICTORY</div>
         <div id="vic-sub" class="vic-sub">hq_captured · Turn 6</div>
         <div id="vic-grid" class="vic-grid"></div>
         <div style="display: flex; gap: 8px; justify-content: center">
-          <button id="btn-rematch" class="cmd-btn hold">▶ Rematch</button>
-          <button id="btn-vic-new" class="cmd-btn primary">⚔ New Setup</button>
+          <button id="btn-rematch" class="cmd-btn hold">Rematch</button>
+          <button id="btn-vic-new" class="cmd-btn primary">New battle</button>
           <button id="btn-dismiss-vic" class="cmd-btn">Inspect Map</button>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <script src="./standalone_engine.js"></script>
     <script>
@@ -806,7 +561,7 @@
           woodShadow: 'rgba(0, 0, 0, 0.35)', woodDot: 'rgba(52, 211, 153, 0.30)', woodHi: 'rgba(110, 231, 183, 0.24)',
           roof: '#b45309', wall: '#d6c7a9',
           ridgeLine: 'rgba(196, 181, 253, 0.32)', ridgeTop: 'rgba(221, 214, 254, 0.10)',
-          fogFill: 'rgba(3, 6, 13, 0.72)',
+          fogFill: 'rgba(3, 6, 13, 0.60)',
           blueBase: '#041f35', blueFill: '#0b3c61', blueStroke: '#38bdf8',
           redBase: '#360416', redFill: '#630c2b', redStroke: '#fb7185',
           textOnUnit: '#f8fafc', label: 'rgba(212, 166, 87, 0.72)', coord: 'rgba(148, 163, 184, 0.42)',
@@ -822,7 +577,7 @@
           woodShadow: 'rgba(42, 56, 32, 0.24)', woodDot: 'rgba(44, 114, 62, 0.42)', woodHi: 'rgba(104, 168, 98, 0.38)',
           roof: '#a63a2b', wall: '#f8f2e4',
           ridgeLine: 'rgba(118, 84, 46, 0.42)', ridgeTop: 'rgba(255, 250, 238, 0.28)',
-          fogFill: 'rgba(48, 38, 26, 0.50)',
+          fogFill: 'rgba(47, 43, 36, 0.43)',
           blueBase: '#072f49', blueFill: '#0e4f78', blueStroke: '#0284c7',
           redBase: '#570921', redFill: '#96173d', redStroke: '#e11d48',
           textOnUnit: '#fffdf7', label: 'rgba(92, 70, 42, 0.80)', coord: 'rgba(92, 70, 42, 0.48)',
@@ -898,7 +653,7 @@
       };
 
       // App state
-      let metaCache = null;
+      const compact = matchMedia('(max-width: 930px)');
       let researchCache = null;
       let state = null;
       let gameId = null;
@@ -906,7 +661,7 @@
       let fogMode = 'omni';
       let showSupply = true;
       let showCoords = false;
-      let theme = 'parchment';
+      let theme = document.documentElement.dataset.theme;
       let aiPlaying = true;
       let aiSpeedMs = 280;
       let aiTimer = null;
@@ -916,7 +671,7 @@
       let lastEventSeq = 0;
       let victoryDismissed = false;
       let activeLabTab = 'live';
-      let activePreset = 'human-ppo';
+      let hasPolicy = false;
       let standaloneMode = false;
 
       // Camera (zoom & pan) + micro screen-shake
@@ -945,11 +700,11 @@
       const uiTooltip = document.getElementById('ui-tooltip');
       const errorBanner = document.getElementById('error-banner');
       const hqAlert = document.getElementById('hq-alert');
+      const guide = document.getElementById('guide');
       const setupModal = document.getElementById('setup-modal');
       const victoryModal = document.getElementById('victory-modal');
       const labBody = document.getElementById('lab-body');
       const turnPromptText = document.getElementById('turn-prompt-text');
-      const bannerCta = document.getElementById('btn-banner-cta');
       const humanOrders = document.getElementById('human-orders');
       const aiOrders = document.getElementById('ai-orders');
       const doneOrders = document.getElementById('done-orders');
@@ -1192,7 +947,7 @@
           ctx.closePath();
           ctx.fill();
           ctx.fillStyle = col;
-          ctx.font = `800 ${Math.max(7, Math.round(size * 0.25))}px "JetBrains Mono", monospace`;
+          ctx.font = `800 ${Math.max(7, Math.round(size * 0.25))}px "JetBrains Mono", Menlo, monospace`;
           ctx.textAlign = 'center';
           ctx.fillText(isHq0 ? 'HQ-B' : 'HQ-R', x, y + size * 0.56);
         } else {
@@ -1210,7 +965,7 @@
             ctx.stroke();
           }
           ctx.fillStyle = col;
-          ctx.font = `800 ${Math.max(7, Math.round(size * 0.24))}px "JetBrains Mono", monospace`;
+          ctx.font = `800 ${Math.max(7, Math.round(size * 0.24))}px "JetBrains Mono", Menlo, monospace`;
           ctx.textAlign = 'center';
           ctx.fillText('MAG', x, y + size * 0.48);
         }
@@ -1322,9 +1077,16 @@
         const primary = isBlue ? pal.blueStroke : pal.redStroke;
         const fill = isBlue ? pal.blueFill : pal.redFill;
         const baseCol = isBlue ? pal.blueBase : pal.redBase;
+        ctx.save();
+        // Scale the fixed-width strokes, text and status bars with small counters.
+        if (size < 24) {
+          ctx.translate(x, y);
+          ctx.scale(size / 24, size / 24);
+          x = y = 0;
+          size = 24;
+        }
         const w = size * 1.24, h = size * 0.96;
 
-        ctx.save();
         // Golden command halo on active unit
         if (isActive) {
           ctx.beginPath();
@@ -1406,7 +1168,7 @@
 
         const lblY = unit.type === 'HUS' ? y + h * 0.22 : y + h * 0.29;
         ctx.fillStyle = pal.textOnUnit;
-        ctx.font = `800 ${Math.max(7.5, Math.round(size * 0.25))}px "JetBrains Mono", monospace`;
+        ctx.font = `800 ${Math.max(7.5, Math.round(size * 0.25))}px "JetBrains Mono", Menlo, monospace`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(unit.type, x, lblY);
@@ -1454,12 +1216,12 @@
         // Sector headers
         tCtx.save();
         tCtx.fillStyle = pal.label;
-        tCtx.font = `700 10px "JetBrains Mono", monospace`;
+        tCtx.font = `700 10px "JetBrains Mono", Menlo, monospace`;
         tCtx.textAlign = 'center';
         const hdrY = oy - size * 1.25;
-        tCtx.fillText('WEST FLANK', ox + gridW * 0.16, hdrY);
-        tCtx.fillText('CENTER · SCHWERPUNKT', ox + gridW * 0.50, hdrY);
-        tCtx.fillText('EAST FLANK', ox + gridW * 0.84, hdrY);
+        tCtx.fillText(size < 13 ? 'WEST' : 'WEST FLANK', ox + gridW * 0.16, hdrY);
+        tCtx.fillText(size < 20 ? 'CENTER' : 'CENTER · SCHWERPUNKT', ox + gridW * 0.50, hdrY);
+        tCtx.fillText(size < 13 ? 'EAST' : 'EAST FLANK', ox + gridW * 0.84, hdrY);
         tCtx.restore();
 
         // PASS 1: Fast layered 3D Extruded Tabletop Ledge (ZERO shadowBlur)
@@ -1551,7 +1313,7 @@
 
           if (showCoords) {
             tCtx.fillStyle = pal.coord;
-            tCtx.font = `600 8px "JetBrains Mono", monospace`;
+            tCtx.font = `600 8px "JetBrains Mono", Menlo, monospace`;
             tCtx.textAlign = 'center';
             tCtx.fillText(`${Math.floor(i / COLS)},${i % COLS}`, x, y - size * 0.56);
           }
@@ -1570,14 +1332,7 @@
         if (!state) return;
 
         const pal = PALETTES[theme] || PALETTES.parchment;
-        const safeTop = 28, safeBottom = 26, safeSide = 22;
-        const availW = Math.max(220, W - safeSide * 2);
-        const availH = Math.max(220, H - safeTop - safeBottom);
-        const size = Math.min(availW / ((COLS + 0.5) * Math.sqrt(3)), availH / (ROWS * 1.5 + 0.5));
-        const gridW = (COLS - 0.5) * size * Math.sqrt(3);
-        const gridH = (ROWS - 1) * size * 1.5;
-        const ox = (W - gridW) / 2;
-        const oy = safeTop + (availH - gridH) / 2 + size * 0.35;
+        const {size, ox, oy, gridW} = fitBoard(W, H, ROWS, COLS);
         geom = { size, ox, oy };
 
         const cacheKey = `${gameId}|${state.event_seq}|${theme}|${W}x${H}|${dpr}|${fogMode}|${showSupply}|${showCoords}`;
@@ -1734,7 +1489,7 @@
             const [x, y] = hexCenter(fx.hex, size, ox, oy);
             const lift = y - size * 0.65 - p * 30;
             ctx.globalAlpha = Math.min(1, alpha * 1.4);
-            ctx.font = `800 12px "JetBrains Mono", monospace`;
+            ctx.font = `800 12px "JetBrains Mono", Menlo, monospace`;
             ctx.textAlign = 'center';
             ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
             ctx.fillText(fx.text, x + 1.2, lift + 1.2);
@@ -1969,7 +1724,7 @@
       // SCIENTIFIC RESEARCH LAB RENDERER
       function renderTrajectorySVG(series) {
         if (!series || series.length < 2) {
-          return '<div style="font-family:var(--mono);font-size:10px;color:var(--dim);padding:14px 0;text-align:center">Play 1+ turn to plot operational score &amp; potential trajectory.</div>';
+          return '<div class="lab-explain">The score chart starts on turn two. A positive Φ favors Blue.</div>';
         }
         const W = 340, H = 96, pad = 16;
         const maxT = Math.max(2, series[series.length - 1].turn);
@@ -1985,15 +1740,16 @@
           <path d="${pPot}" fill="none" stroke="var(--brass)" stroke-width="1.4" stroke-dasharray="4,2" />
           <path d="${pRed}" fill="none" stroke="var(--red)" stroke-width="2" />
           <path d="${pBlue}" fill="none" stroke="var(--blue)" stroke-width="2" />
-          <text x="${pad}" y="11" fill="var(--blue)" font-family="JetBrains Mono" font-size="8.5">Blue Score</text>
-          <text x="${pad + 64}" y="11" fill="var(--red)" font-family="JetBrains Mono" font-size="8.5">Red Score</text>
-          <text x="${pad + 122}" y="11" fill="var(--brass)" font-family="JetBrains Mono" font-size="8.5">-- Φ(Blue)</text>
-          <text x="${W - pad}" y="${H - 3}" text-anchor="end" fill="var(--dim)" font-family="JetBrains Mono" font-size="8">T${minT}→T${maxT}</text>
+          <text x="${pad}" y="11" fill="var(--blue)" font-family="sans-serif" font-size="10">Blue Score</text>
+          <text x="${pad + 64}" y="11" fill="var(--red)" font-family="sans-serif" font-size="10">Red Score</text>
+          <text x="${pad + 122}" y="11" fill="var(--brass)" font-family="sans-serif" font-size="10">-- Φ(Blue)</text>
+          <text x="${W - pad}" y="${H - 3}" text-anchor="end" fill="var(--dim)" font-family="sans-serif" font-size="10">T${minT}→T${maxT}</text>
         </svg>`;
       }
 
       function switchLabTab(tabKey) {
         activeLabTab = tabKey;
+        labBody.scrollTop = 0;
         document.querySelectorAll('#lab-tabs .lab-tab').forEach((t) =>
           t.classList.toggle('active', t.dataset.tab === tabKey)
         );
@@ -2005,7 +1761,8 @@
         const btn = document.getElementById('btn-toggle-lab');
         if (btn) {
           btn.classList.toggle('active', open);
-          btn.textContent = open ? '◧ Hide Lab' : '🔬 Show Lab';
+          btn.setAttribute('aria-expanded', String(open));
+          btn.textContent = open ? 'Hide lab' : 'Show lab';
         }
         terrainCacheKey = '';
         if (open) updateResearchLab();
@@ -2026,9 +1783,7 @@
         if (activeLabTab === 'live') {
           const dp = state.doctrine_params || {};
           const pTel = (res.policy_telemetry || []).filter(Boolean);
-          let policyHtml =
-            `<div class="lab-explain">When a trained neural RL commander acts, this inspector streams its live <strong>Critic Value V(s)</strong> (expected win advantage), <strong>Entropy H(π)</strong> (decision uncertainty), and <strong>Top-3 action probabilities</strong>.</div>` +
-            `<div class="lab-cta-row"><button class="cmd-btn primary" style="padding:5px 10px;font-size:10px" onclick="applyPreset('ppo-bot')">▶ Watch 🎛 PPO vs 🧭 Bot Live</button></div>`;
+          let policyHtml = '<div class="lab-explain">Value, entropy and action probabilities appear after the first neural policy decision.</div>';
           if (pTel.length > 0) {
             policyHtml = pTel.map((pt) => {
               const sideCol = pt.player === 0 ? 'var(--blue)' : 'var(--red)';
@@ -2047,22 +1802,22 @@
 
           const docDesc = THEATER_DESC[state.theater] || '';
           labBody.innerHTML =
-            `<div class="lab-card">
-              <div class="lab-card-h"><span>Live Neural Policy Inspector</span><span>HexPolicyNet</span></div>
+            `${!hasPolicy ? '' : `<div class="lab-card">
+              <div class="lab-card-h"><span>Neural policy</span><span>HexPolicyNet</span></div>
               ${policyHtml}
-            </div>
+            </div>`}
             <div class="lab-card">
-              <div class="lab-card-h"><span>Operational Trajectory</span><span>Φ = ${pot >= 0 ? '+' : ''}${pot.toFixed(3)}</span></div>
+              <div class="lab-card-h"><span>Operational score</span><span>Φ = ${pot >= 0 ? '+' : ''}${pot.toFixed(3)}</span></div>
               ${renderTrajectorySVG(res.series)}
               <div class="kpi-grid" style="margin-top:6px">
                 <div class="kpi-box"><div class="kpi-lbl">Score (Blue vs Red)</div><div class="kpi-val"><span style="color:var(--blue)">${(res.score0 ?? 0).toFixed(3)}</span> vs <span style="color:var(--red)">${(res.score1 ?? 0).toFixed(3)}</span></div></div>
-                <div class="kpi-box"><div class="kpi-lbl">Decisions / Friction</div><div class="kpi-val">${res.n_decisions ?? 0} steps · ${res.friction_events ?? 0} stalls</div></div>
-                <div class="kpi-box"><div class="kpi-lbl">Fog Visibility %</div><div class="kpi-val"><span style="color:var(--blue)">${Math.round((res.vis_pct0 ?? 0) * 100)}%</span> · <span style="color:var(--red)">${Math.round((res.vis_pct1 ?? 0) * 100)}%</span></div></div>
-                <div class="kpi-box"><div class="kpi-lbl">Battle Site</div><div class="kpi-val">${state.board_shape} (${state.obstacle_kind})</div></div>
+                <div class="kpi-box"><div class="kpi-lbl">Decisions / friction</div><div class="kpi-val">${res.n_decisions ?? 0} / ${res.friction_events ?? 0}</div></div>
+                <div class="kpi-box"><div class="kpi-lbl">Visibility</div><div class="kpi-val"><span style="color:var(--blue)">${Math.round((res.vis_pct0 ?? 0) * 100)}%</span> · <span style="color:var(--red)">${Math.round((res.vis_pct1 ?? 0) * 100)}%</span></div></div>
+                <div class="kpi-box"><div class="kpi-lbl">Battle site</div><div class="kpi-val">${state.board_shape_name.split(' (')[0]}</div></div>
               </div>
             </div>
             <div class="lab-card">
-              <div class="lab-card-h"><span>Active Campaign Doctrine</span><span>${state.theater}</span></div>
+              <div class="lab-card-h"><span>Campaign doctrine</span><span>${state.name.split(' (')[0]}</span></div>
               ${docDesc ? `<div class="lab-explain">${docDesc}</div>` : ''}
               <div class="param-grid">
                 <div class="param-row"><span>Cover Def</span><strong>×${dp.cover_defense ?? '—'}</strong></div>
@@ -2097,11 +1852,7 @@
                 </div>`;
               }).join('')
             : `<div class="lab-card">
-                <div class="lab-explain">No LLM or Vision-Language General Staff directives in this match yet. Launch an open-weight 4B staff duel to watch live reasoning bias the PPO tactical corps!</div>
-                <div class="lab-cta-row">
-                  <button class="cmd-btn primary" style="padding:5px 10px;font-size:10px" onclick="applyPreset('ai-duel')">▶ Launch 🧠 Qwen3 vs 👁 VLM</button>
-                  <button class="cmd-btn" style="padding:5px 10px;font-size:10px" onclick="applyPreset('human-qwen')">👤 Play vs 🧠 Qwen3</button>
-                </div>
+                <div class="lab-explain">Choose a staff commander in New battle to see orders here as each turn begins.</div>
               </div>`;
           labBody.innerHTML =
             `<div class="lab-card">
@@ -2131,7 +1882,7 @@
           }
           labBody.innerHTML =
             `<div class="lab-card">
-              <div class="lab-card-h"><span>Umpire Dispatch Log</span><span>${(state.events || []).length} events</span></div>
+              <div class="lab-card-h"><span>Dispatch log</span><span>${(state.events || []).length} events</span></div>
               <div class="log-list">${items.join('') || '<div class="log-item">Forces deployed across the field.</div>'}</div>
             </div>`;
         } else {
@@ -2147,27 +1898,10 @@
           });
           return;
         }
-        function commanderIcon(idOrLabel) {
-          const s = String(idOrLabel || '').toLowerCase();
-          if (s.includes('champion')) return '🏆 ';
-          if (s.includes('vlm') || s.includes('vision')) return '👁 ';
-          if (s.includes('qwen') || s.includes('llm')) return '🧠 ';
-          if (s.includes('league')) return '🏟 ';
-          if (s.includes('10-sites') || s.includes('10sites')) return '🗺 ';
-          if (s.includes('doctrine') || s.includes('film')) return '🎛 ';
-          if (s.includes('replay')) return '🔁 ';
-          if (s.includes('ewc')) return '⚓ ';
-          if (s.includes('cbp')) return '🧬 ';
-          if (s.includes('naive')) return '🌱 ';
-          if (s.includes('tactical')) return '🧭 ';
-          if (s.includes('random')) return '🎲 ';
-          return '';
-        }
-
         const blocks = [
           `<div class="lab-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <span style="font-size:11px;color:var(--muted)">All 12-commander Elo, 3-seed Continual RL &amp; 4B GRPO results:</span>
-            <a class="icon-btn accent" href="./benchmarks.html" style="font-size:10px">Full Page →</a>
+            <span style="font-size:11px;color:var(--muted)">Historical results · See benchmarks for evaluation limitations.</span>
+            <a class="icon-btn accent" href="./benchmarks.html" style="font-size:10px">Benchmarks →</a>
           </div>`,
         ];
         if (researchCache.elo_leaderboard && (researchCache.elo_leaderboard.leaderboard || []).length) {
@@ -2178,19 +1912,19 @@
             const pct = Math.max(8, Math.round(((e.elo - minElo) / Math.max(1, maxElo - minElo)) * 100));
             const col = e.kind === 'vlm' ? 'var(--violet)' : e.kind === 'llm' ? 'var(--amber)' : e.kind === 'checkpoint' ? 'var(--emerald)' : 'var(--muted)';
             return `<tr>
-              <td><strong>#${idx + 1} ${commanderIcon(e.label)}${e.label}</strong><div class="bench-bar-track"><div class="bench-bar-fill" style="width:${pct}%;background:${col}"></div></div></td>
+              <td><strong>#${idx + 1} ${e.label}</strong><div class="bench-bar-track"><div class="bench-bar-fill" style="width:${pct}%;background:${col}"></div></div></td>
               <td><strong>${Math.round(e.elo)}</strong></td>
               <td>${(e.win_rate * 100).toFixed(1)}%</td>
               <td>${e.wins}-${e.draws}-${e.losses}</td>
             </tr>`;
           }).join('');
-          blocks.push(`<div class="lab-card"><div class="lab-card-h"><span>★ Round-Robin Elo Leaderboard (${lb.total_games}g)</span><span>Tactical=1000</span></div>
+          blocks.push(`<div class="lab-card"><div class="lab-card-h"><span>Elo rankings · ${lb.total_games} games</span><span>TacticalBot = 1000</span></div>
             <table class="bench-tbl"><thead><tr><th>Commander</th><th>Elo</th><th>WR</th><th>W-D-L</th></tr></thead><tbody>${rows}</tbody></table></div>`);
         }
         if (researchCache.neural_cl && researchCache.neural_cl.methods.length) {
           const nSeeds = researchCache.neural_cl.methods[0]?.n_seeds || 1;
           const rows = researchCache.neural_cl.methods.map((m) => `<tr>
-            <td><strong>${commanderIcon(m.label)}${m.label}</strong><div class="bench-bar-track"><div class="bench-bar-fill" style="width:${Math.round(m.final_wr * 100)}%"></div></div></td>
+            <td><strong>${m.label}</strong><div class="bench-bar-track"><div class="bench-bar-fill" style="width:${Math.round(m.final_wr * 100)}%"></div></div></td>
             <td><strong>${(m.final_wr * 100).toFixed(1)}%</strong>${m.final_wr_std ? `<span style="color:var(--dim)">±${(m.final_wr_std * 100).toFixed(1)}</span>` : ''}</td>
             <td>${(m.forgetting * 100).toFixed(1)}%</td>
             <td>${m.bwt >= 0 ? '+' : ''}${(m.bwt * 100).toFixed(1)}%</td>
@@ -2250,7 +1984,7 @@
         if (!state) return;
 
         // Docked Blue vs Red Scoreboard
-        const shortCmd = (s) => String(s || '').replace(/\s*\(seed\d+\)/i, '').replace(/\s*\(Heuristic\)/i, '');
+        const shortCmd = (s) => cleanLabel(s).replace(/\s*\(seed\d+\)/i, '').replace(/\s*\(Heuristic\)/i, '').replace('Human Commander', 'Human');
         const p0El = document.getElementById('p0-name');
         const p1El = document.getElementById('p1-name');
         p0El.textContent = shortCmd(state.p0_label);
@@ -2272,9 +2006,9 @@
         document.getElementById('m-bar-r').style.width = `${mR}%`;
 
         // Top Bar Campaign Pill
-        const siteShort = (state.board_shape_name || '').split('(')[0].trim().toUpperCase();
+        const siteShort = (state.board_shape_name || '').split('(')[0].trim();
         document.getElementById('med-site').textContent = siteShort || 'KRIEGSSPIEL';
-        document.getElementById('med-sub').textContent = state.name;
+        document.getElementById('med-site').title = state.name;
         document.getElementById('turn-num').textContent = `TURN ${state.turn}/${state.max_turns}`;
 
         // Active Unit Lookup
@@ -2290,36 +2024,33 @@
           const wLbl = state.winner === 0 ? 'BLUE VICTORY' : state.winner === 1 ? 'RED VICTORY' : 'DRAW';
           statusPill.className = 'turn-tag done';
           statusPill.textContent = wLbl;
-          turnPromptText.innerHTML = `<strong>${state.winner === 0 ? state.p0_label : state.winner === 1 ? state.p1_label : 'Stalemate'}</strong> won via <code>${state.end_reason}</code> on Turn ${state.turn}.`;
-          bannerCta.style.display = 'none';
+          const result = state.winner === 0 ? shortCmd(state.p0_label) : state.winner === 1 ? shortCmd(state.p1_label) : 'Draw';
+          const reason = state.end_reason === 'hq_captured' ? 'HQ captured' : state.end_reason.replaceAll('_', ' ');
+          turnPromptText.textContent = `${result} · ${reason} · Turn ${state.turn}`;
           if (!victoryDismissed) {
             const vt = document.getElementById('vic-title');
             vt.textContent = wLbl;
             vt.style.color = state.winner === 0 ? 'var(--blue)' : state.winner === 1 ? 'var(--red)' : 'var(--amber)';
-            document.getElementById('vic-sub').textContent = `${state.winner === 0 ? state.p0_label : state.winner === 1 ? state.p1_label : 'Stalemate'} · ${state.end_reason} · Turn ${state.turn}`;
+            document.getElementById('vic-sub').textContent = turnPromptText.textContent;
             document.getElementById('vic-grid').innerHTML =
               `<div class="vic-box" style="border-top:3px solid var(--blue)"><strong style="color:var(--blue)">BLUE</strong><br/>${state.p0_label}<br/>HP ${hpB}% · Mor ${mB}%<br/>Magazines ${Math.round(state.nodes0 * 100)}%</div>` +
               `<div class="vic-box" style="border-top:3px solid var(--red)"><strong style="color:var(--red)">RED</strong><br/>${state.p1_label}<br/>HP ${hpR}% · Mor ${mR}%<br/>Magazines ${Math.round(state.nodes1 * 100)}%</div>`;
-            victoryModal.classList.add('open');
+            victoryModal.showModal();
           }
         } else {
-          victoryModal.classList.remove('open');
+          victoryModal.close();
           if (state.awaiting_human) {
             const isBlueTurn = state.current_player === 0;
             statusPill.className = `turn-tag ${isBlueTurn ? 'blue' : 'red'}`;
             statusPill.textContent = `YOUR TURN · ${isBlueTurn ? 'BLUE' : 'RED'}`;
             const nAtk = (state.legal_attacks || []).length;
-            const uLabel = activeInfo ? `${activeInfo.title} (${active.type})` : 'Selected unit';
-            const atkTxt = nAtk > 0 ? `, an <strong style="color:var(--amber)">amber hex</strong> to attack (${nAtk} in range),` : '';
-            turnPromptText.innerHTML = `<strong>${uLabel}</strong> (gold ring) — click a <strong style="color:var(--blue)">blue hex</strong> to march${atkTxt} or click Hold below.`;
-            bannerCta.style.display = 'inline-flex';
-            bannerCta.textContent = '🤖 Watch PPO vs Bot →';
+            const attack = nAtk ? ', <strong style="color:var(--amber)">amber</strong> to attack,' : '';
+            turnPromptText.innerHTML = `Select a <strong style="color:var(--blue)">blue hex</strong> to move${attack} or ${active?.type === 'INF' ? 'form square' : 'hold position'}.`;
           } else {
             statusPill.className = 'turn-tag ai';
             statusPill.textContent = aiPlaying ? 'LIVE AI MATCH' : 'AI PAUSED';
             const actingLbl = state.current_player === 0 ? state.p0_label : state.p1_label;
-            turnPromptText.innerHTML = `<strong>${actingLbl}</strong> deciding next order — inspect live Value <code>V(s)</code>, Entropy <code>H(π)</code> &amp; Top-3 actions in the RL Lab →`;
-            bannerCta.style.display = 'none';
+            turnPromptText.textContent = `${shortCmd(actingLbl)} · ${aiPlaying ? 'Choosing an order…' : 'Step through decisions or resume play.'}`;
           }
         }
 
@@ -2346,7 +2077,7 @@
             active.shaken ? '<span class="trait bad">SHAKEN</span>' : '',
           ].filter(Boolean);
           uTraits.innerHTML = traits.join('');
-          holdBtn.textContent = active.type === 'INF' ? '🛡 FORM SQUARE [H]' : '⚑ RALLY / HOLD [H]';
+          holdBtn.textContent = active.type === 'INF' ? 'Form square' : 'Rally / hold';
         } else {
           emblem.textContent = '★';
           uName.textContent = state.done ? 'Campaign Concluded' : 'Awaiting Deployment';
@@ -2364,11 +2095,6 @@
         document.getElementById('btn-ai-toggle').disabled = state.done || state.awaiting_human;
         document.getElementById('btn-ai-step').disabled = state.done || state.awaiting_human || busy;
 
-        // Highlight active quick-mode button
-        document.querySelectorAll('#quick-modes .mode-btn').forEach((b) =>
-          b.classList.toggle('active', b.dataset.preset === activePreset)
-        );
-
         updateResearchLab();
         updateHoverHUD();
         requestRender();
@@ -2376,12 +2102,12 @@
 
       function scheduleAI() {
         clearTimeout(aiTimer);
-        if (!state || state.done || state.awaiting_human || !aiPlaying) return;
+        if (busy || guide.open || setupModal.open || !state || state.done || state.awaiting_human || !aiPlaying) return;
         aiTimer = setTimeout(() => stepAI(1), aiSpeedMs);
       }
 
       async function stepAI(steps = 1) {
-        if (!gameId || busy || !state || state.done || state.awaiting_human) return;
+        if (guide.open || setupModal.open || !gameId || busy || !state || state.done || state.awaiting_human) return;
         busy = true;
         try {
           let data;
@@ -2443,8 +2169,8 @@
         smokeParticles.length = 0;
         lastEventSeq = 0;
         victoryDismissed = false;
-        setupModal.classList.remove('open');
-        victoryModal.classList.remove('open');
+        setupModal.close();
+        victoryModal.close();
 
         const theater = document.getElementById('sel-theater').value;
         const p0_agent = document.getElementById('sel-p0').value;
@@ -2467,11 +2193,19 @@
             data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Failed to start match');
           }
+          if (compact.matches) setLabOpen(false);
+          resetCamera();
+          hasPolicy = [p0_agent, p1_agent].some(id => /^(ckpt|vlm|llm):/.test(id));
+          document.querySelectorAll('#quick-modes .mode-btn').forEach(button => {
+            const selected = button.dataset.blue === p0_agent && button.dataset.red === p1_agent;
+            button.classList.toggle('active', selected);
+            button.setAttribute('aria-pressed', String(selected));
+          });
           gameId = data.game_id;
           state = data.state;
           lastEventSeq = state.event_seq || 0;
           aiPlaying = true;
-          document.getElementById('btn-ai-toggle').textContent = '⏸ Pause';
+          document.getElementById('btn-ai-toggle').textContent = 'Pause';
 
           if (p0_agent === 'human' && p1_agent !== 'human') setFogMode('blue');
           else if (p1_agent === 'human' && p0_agent !== 'human') setFogMode('red');
@@ -2492,37 +2226,82 @@
         );
       }
 
-      function applyPreset(preset) {
-        if (!metaCache) return;
-        activePreset = preset;
-        const agents = metaCache.agents;
-        const find = (pred) => (agents.find(pred) || agents.find((a) => a.id === 'tactical')).id;
-        const ppoId = (agents.find((a) => a.id.includes('champion_ppo_seed42'))
-          || agents.find((a) => a.id.includes('doctrine_conditioned_ppo_seed42'))
-          || agents.find((a) => a.id === 'tactical')).id;
-        const qwenId = find((a) => a.id.startsWith('llm:'));
-        const vlmId = find((a) => a.id.startsWith('vlm:'));
-        const selP0 = document.getElementById('sel-p0');
-        const selP1 = document.getElementById('sel-p1');
-
-        if (preset === 'human-ppo') { selP0.value = 'human'; selP1.value = ppoId; }
-        else if (preset === 'ppo-bot') { selP0.value = ppoId; selP1.value = 'tactical'; switchLabTab('live'); }
-        else if (preset === 'human-qwen') { selP0.value = 'human'; selP1.value = qwenId; switchLabTab('staff'); }
-        else if (preset === 'human-vlm') { selP0.value = 'human'; selP1.value = vlmId; selectSiteChip('aspern_essling'); switchLabTab('staff'); }
-        else if (preset === 'ai-duel') { selP0.value = qwenId; selP1.value = vlmId; selectSiteChip('aspern_essling'); switchLabTab('staff'); }
-        startMatch();
+      function cleanLabel(label) {
+        return String(label || '').replace(/^[^a-zA-Z0-9]+/, '').replace(' (Browser JS)', '');
       }
-      window.applyPreset = applyPreset;
+
+      // The browser demo and each local server expose different sets of commanders.
+      function buildPresets(agents) {
+        const ppo = agents.find(a => a.id.includes('champion_ppo_seed42'))
+          || agents.find(a => a.id.includes('doctrine_conditioned_ppo_seed42'))
+          || agents.find(a => a.kind === 'checkpoint');
+        const llm = agents.find(a => a.id.startsWith('llm:'));
+        const vlm = agents.find(a => a.id.startsWith('vlm:'));
+        const opponent = ppo?.id || 'tactical';
+        const choices = [
+          { title: 'Play', detail: ppo ? 'You vs PPO' : 'You vs Bot', blue: 'human', red: opponent },
+          { title: 'Watch', detail: ppo ? 'PPO vs Bot' : 'Bot vs Bot', blue: opponent, red: 'tactical' },
+        ];
+        if (llm && vlm) choices.push({ title: 'Staff duel', detail: 'LLM vs VLM', blue: llm.id, red: vlm.id, staff: true });
+        if (llm) choices.push({ title: 'Play staff', detail: 'You vs LLM', blue: 'human', red: llm.id, staff: true });
+        if (vlm) choices.push({ title: 'Play vision', detail: 'You vs VLM', blue: 'human', red: vlm.id, staff: true });
+        if (choices.length === 2) choices.push({ title: 'Compare', detail: 'Bot vs Random', blue: 'tactical', red: 'random' });
+
+        const quick = document.getElementById('quick-modes');
+        const setup = document.querySelector('.preset-grid');
+        for (const [i, choice] of choices.entries()) {
+          const button = document.createElement('button');
+          button.className = 'preset-tile';
+          button.innerHTML = `${choice.title}<small>${choice.detail}</small>`;
+          button.addEventListener('click', () => {
+            document.getElementById('sel-p0').value = choice.blue;
+            document.getElementById('sel-p1').value = choice.red;
+            if (choice.red === vlm?.id) selectSiteChip('aspern_essling');
+            setup.querySelectorAll('button').forEach(el => el.classList.toggle('active', el === button));
+          });
+          setup.append(button);
+          if (i >= 3) continue;
+          const mode = button.cloneNode(true);
+          mode.className = 'mode-btn';
+          mode.dataset.blue = choice.blue;
+          mode.dataset.red = choice.red;
+          mode.addEventListener('click', () => {
+            if (busy) return;
+            button.click();
+            switchLabTab(choice.staff ? 'staff' : 'live');
+            startMatch();
+          });
+          quick.append(mode);
+        }
+        document.querySelector('.lab-intro').textContent = standaloneMode
+          ? 'Browser demo · TacticalBot and RandomBot'
+          : `Local server · ${agents.length} commanders available`;
+        document.querySelector('[data-tab="staff"]').hidden = !llm && !vlm;
+        setup.firstElementChild.click();
+      }
 
       // Mouse Wheel Zoom & Drag Pan + Hex Click + Cursor-Tracking Tooltips
-      canvas.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.1 : 0.91;
+      function resetCamera() {
+        camZoom = 1;
+        camPanX = camPanY = 0;
+        zoomBy(1);
+      }
+
+      function zoomBy(factor) {
         camZoom = Math.max(0.75, Math.min(2.2, camZoom * factor));
+        document.getElementById('btn-reset-cam').textContent = `${Math.round(camZoom * 100)}%`;
         requestRender();
+      }
+      document.getElementById('zoom-in').addEventListener('click', () => zoomBy(1.2));
+      document.getElementById('zoom-out').addEventListener('click', () => zoomBy(1 / 1.2));
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1);
       }, { passive: false });
 
-      canvas.addEventListener('mousedown', (e) => {
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!e.isPrimary) return;
+        canvas.setPointerCapture(e.pointerId);
         if (e.button !== 0 && e.button !== 1) return;
         dragging = true;
         dragMoved = false;
@@ -2531,7 +2310,8 @@
         hexTooltip.style.display = 'none';
       });
 
-      window.addEventListener('mousemove', (e) => {
+      window.addEventListener('pointermove', (e) => {
+        if (!e.isPrimary) return;
         lastMouseX = e.clientX; lastMouseY = e.clientY;
         if (dragging) {
           const dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
@@ -2562,7 +2342,7 @@
         }
       });
 
-      window.addEventListener('mouseup', () => { dragging = false; });
+      canvas.addEventListener('lostpointercapture', () => { dragging = false; });
       window.addEventListener('resize', () => { terrainCacheKey = ''; requestRender(); });
       if (typeof ResizeObserver !== 'undefined') {
         new ResizeObserver(() => { terrainCacheKey = ''; requestRender(); }).observe(viewport);
@@ -2594,15 +2374,13 @@
       document.getElementById('btn-hold').addEventListener('click', () => {
         if (state && state.awaiting_human) submitHumanAction(state.hold_action);
       });
-      document.getElementById('btn-banner-cta').addEventListener('click', () => applyPreset('ppo-bot'));
       document.getElementById('btn-footer-rematch').addEventListener('click', startMatch);
-      document.getElementById('btn-footer-setup').addEventListener('click', () => setupModal.classList.add('open'));
+      document.getElementById('btn-footer-setup').addEventListener('click', () => setupModal.showModal());
 
       document.addEventListener('keydown', (e) => {
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-        if (e.key === 'Escape') {
-          setupModal.classList.remove('open');
-        }
+        if (guide.open || setupModal.open || victoryModal.open || e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
+        if (e.code === 'Space' && e.target.closest('button, a, select, input')) return;
+        if (e.key === 'Escape' && compact.matches) setLabOpen(false);
         if (e.key === 'r' || e.key === 'R') {
           setLabOpen(appShell.classList.contains('lab-hidden'));
         }
@@ -2618,13 +2396,13 @@
 
       document.getElementById('btn-ai-toggle').addEventListener('click', (e) => {
         aiPlaying = !aiPlaying;
-        e.target.textContent = aiPlaying ? '⏸ Pause' : '▶ Resume';
+        e.target.textContent = aiPlaying ? 'Pause' : 'Resume';
         updateHUD();
         scheduleAI();
       });
       document.getElementById('btn-ai-step').addEventListener('click', () => {
         aiPlaying = false;
-        document.getElementById('btn-ai-toggle').textContent = '▶ Resume';
+        document.getElementById('btn-ai-toggle').textContent = 'Resume';
         clearTimeout(aiTimer);
         stepAI(1);
       });
@@ -2635,53 +2413,48 @@
         })
       );
 
-      document.getElementById('btn-theme').addEventListener('click', (e) => {
-        theme = theme === 'parchment' ? 'dark' : 'parchment';
-        document.documentElement.setAttribute('data-theme', theme);
-        e.target.textContent = theme === 'parchment' ? 'Dark' : '1824 Map';
-        requestRender();
-      });
+      bindTheme(next => { theme = next; requestRender(); });
+      compact.addEventListener('change', () => setLabOpen(!compact.matches));
+      setLabOpen(!compact.matches);
+      document.getElementById('btn-guide').addEventListener('click', () => guide.showModal());
+      guide.addEventListener('close', scheduleAI);
+      setupModal.addEventListener('close', scheduleAI);
+      victoryModal.addEventListener('cancel', () => { victoryDismissed = true; });
       document.getElementById('btn-sfx').addEventListener('click', (e) => {
         sfxEnabled = !sfxEnabled;
-        e.target.textContent = sfxEnabled ? '🔊' : '🔇';
+        e.currentTarget.setAttribute('aria-pressed', String(sfxEnabled));
       });
-      document.getElementById('btn-reset-cam').addEventListener('click', () => {
-        camZoom = 1.0; camPanX = 0; camPanY = 0;
-        requestRender();
-      });
-      document.getElementById('btn-open-setup').addEventListener('click', () => setupModal.classList.add('open'));
-      document.getElementById('btn-close-setup').addEventListener('click', () => setupModal.classList.remove('open'));
-      setupModal.addEventListener('click', (e) => { if (e.target === setupModal) setupModal.classList.remove('open'); });
+      document.getElementById('btn-reset-cam').addEventListener('click', resetCamera);
+      document.getElementById('btn-open-setup').addEventListener('click', () => setupModal.showModal());
+      document.getElementById('btn-close-setup').addEventListener('click', () => setupModal.close());
+      setupModal.addEventListener('click', (e) => { if (e.target === setupModal) setupModal.close(); });
       document.getElementById('btn-toggle-lab').addEventListener('click', () => {
         setLabOpen(appShell.classList.contains('lab-hidden'));
       });
       document.querySelectorAll('#lab-tabs .lab-tab').forEach((tab) =>
         tab.addEventListener('click', () => switchLabTab(tab.dataset.tab))
       );
-      document.querySelectorAll('#quick-modes .mode-btn').forEach((b) =>
-        b.addEventListener('click', () => applyPreset(b.dataset.preset))
-      );
-
       document.getElementById('btn-start').addEventListener('click', () => {
-        activePreset = 'custom';
         startMatch();
       });
       document.getElementById('btn-rematch').addEventListener('click', startMatch);
       document.getElementById('btn-vic-new').addEventListener('click', () => {
-        victoryModal.classList.remove('open');
-        setupModal.classList.add('open');
+        victoryModal.close();
+        setupModal.showModal();
       });
       document.getElementById('btn-dismiss-vic').addEventListener('click', () => {
         victoryDismissed = true;
-        victoryModal.classList.remove('open');
+        victoryModal.close();
       });
       document.getElementById('btn-swap').addEventListener('click', () => {
         const s0 = document.getElementById('sel-p0'), s1 = document.getElementById('sel-p1');
         const tmp = s0.value; s0.value = s1.value; s1.value = tmp;
+        setupModal.querySelector('.preset-tile.active')?.classList.remove('active');
       });
-      document.querySelectorAll('.preset-tile').forEach((b) =>
-        b.addEventListener('click', () => applyPreset(b.dataset.preset))
-      );
+      setupModal.addEventListener('change', e => {
+        if (!['sel-p0', 'sel-p1'].includes(e.target.id)) return;
+        setupModal.querySelector('.preset-tile.active')?.classList.remove('active');
+      });
       document.querySelectorAll('#fog-toggles .seg-pill').forEach((b) =>
         b.addEventListener('click', () => setFogMode(b.dataset.fog))
       );
@@ -2697,32 +2470,8 @@
       });
 
       function initFromMeta(meta) {
-        metaCache = meta;
-        if (meta.standalone) {
-          standaloneMode = true;
-          if (!researchCache && window.StandaloneArena) researchCache = window.StandaloneArena.getResearch();
-          const intro = document.querySelector('.lab-intro');
-          if (intro) {
-            intro.innerHTML = '<strong>🌐 Browser Demo Mode</strong> (zero-install JS engine). Run <code>clausewitz-arena</code> locally for 🏆 Champion PPO, 🧠 Qwen3-4B &amp; 👁 Vision VLM.';
-          }
-          const qm = document.getElementById('quick-modes');
-          if (qm) {
-            qm.innerHTML =
-              `<button class="mode-btn active" data-preset="human-ppo"><div class="mode-btn-t">👤 Play vs 🧭 Bot</div><div class="mode-btn-s">You vs TacticalBot</div></button>` +
-              `<button class="mode-btn" data-preset="ppo-bot"><div class="mode-btn-t">🤖 🧭 Bot vs Bot</div><div class="mode-btn-s">Watch AI Battle</div></button>` +
-              `<button class="mode-btn" data-preset="ai-duel"><div class="mode-btn-t">🎲 Bot vs Random</div><div class="mode-btn-s">Baseline Duel</div></button>`;
-            qm.querySelectorAll('.mode-btn').forEach((b) =>
-              b.addEventListener('click', () => {
-                activePreset = b.dataset.preset;
-                const s0 = document.getElementById('sel-p0'), s1 = document.getElementById('sel-p1');
-                if (activePreset === 'human-ppo') { s0.value = 'human'; s1.value = 'tactical'; }
-                else if (activePreset === 'ppo-bot') { s0.value = 'tactical'; s1.value = 'tactical'; }
-                else { s0.value = 'tactical'; s1.value = 'random'; }
-                startMatch();
-              })
-            );
-          }
-        }
+        standaloneMode = Boolean(meta.standalone);
+        if (standaloneMode) researchCache = window.StandaloneArena.getResearch();
         document.getElementById('sel-theater').innerHTML = meta.theaters
           .map((t) => `<option value="${t.key}">${t.name}</option>`)
           .join('');
@@ -2732,25 +2481,20 @@
         siteGrid.innerHTML = allSites.map((s) => {
           const parts = s.name.split('(');
           const main = parts[0].trim();
-          const sub = parts[1] ? parts[1].replace(')', '').trim() : 'Domain Random';
+          const sub = parts[1] ? parts[1].replace(')', '').trim() : 'Random selection';
           return `<button class="site-chip ${s.key === selectedSite ? 'active' : ''}" data-site="${s.key}"><div class="sc-n">${main}</div><div class="sc-t">${sub}</div></button>`;
         }).join('');
         siteGrid.querySelectorAll('.site-chip').forEach((c) =>
           c.addEventListener('click', () => selectSiteChip(c.dataset.site))
         );
 
-        const opts = meta.agents.map((a) => `<option value="${a.id}">${a.label}</option>`).join('');
+        const opts = meta.agents.map((a) => `<option value="${a.id}">${cleanLabel(a.label)}</option>`).join('');
         const selP0 = document.getElementById('sel-p0');
         const selP1 = document.getElementById('sel-p1');
         selP0.innerHTML = opts;
         selP1.innerHTML = opts;
         selP0.value = 'human';
-        const preferred = meta.agents.find((a) => a.id.includes('champion_ppo_seed42'))
-          || meta.agents.find((a) => a.id.includes('doctrine_conditioned_ppo_seed42'))
-          || meta.agents.find((a) => a.kind === 'checkpoint')
-          || meta.agents.find((a) => a.id === 'tactical');
-        if (preferred) selP1.value = preferred.id;
-
+        buildPresets(meta.agents);
         startMatch();
       }
 

@@ -139,3 +139,29 @@ def test_historical_timing_control_preserves_both_streams():
     assert sorted(late) == sorted(interleaved)
     assert late[-4:] == [k for k in interleaved if k in keys["old"]]
     assert late[:12] == [k for k in interleaved if k in keys["new"]]
+
+
+def test_boundary_guides_have_same_area_and_preserve_disc_and_ring():
+    from clausewitz.game import WargameEnv
+    from research.selective.boundary import STYLES, guided
+
+    env = WargameEnv(seed=41)
+    uid = env.active_unit().uid
+    plain, vertical, horizontal = [np.array(guided(env, uid, style)) for style in STYLES]
+    for board, axis in [(vertical, 1), (horizontal, 0)]:
+        changed = np.any(plain != board, axis=-1)
+        assert changed.sum() == 2*288
+        assert set(np.nonzero(changed)[axis]) == {143, 144}
+        assert np.all(board[changed] == 255)
+
+
+def test_boundary_uses_seven_and_eight_as_right_half_and_keeps_pairs():
+    from research.selective.boundary import STYLES, summarize
+
+    x = {s: np.ones((16, 3)) for s in STYLES}
+    x["plain"][:, 1] = 0.
+    x["vertical"][:, 0] = 0.
+    stats = summarize(x, x)
+    assert stats["eight_minus_seven"] == [1., 1., 1.]
+    assert stats["vertical_vs_plain"] == [[-1.]*3, [1.]*3, [0.]*3]
+    assert stats["vertical_vs_horizontal"][1] == [0.]*3

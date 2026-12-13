@@ -157,6 +157,35 @@ def check(actual, expected):
         check_numeric(actual, expected)
 
 
+def ring_discovery(root, lock):
+    """Identify baseline errors that persist across every fitted checkpoint."""
+    from research.intervention.games import restore_world
+    from research.selective.panel import case
+
+    cols = {}
+    for i, logs in enumerate(read(root / "worlds.json")["slots"]):
+        c, j = divmod(i, 10)
+        if j < 6:
+            continue
+        t = case(c, j, len(logs)-1)
+        env = restore_world(t, logs[-1]["history"])
+        for m in (0, 1):
+            unit = min((u for u in env.alive_units(t.side) if u.pos % 12 // 6 == m),
+                       key=lambda u: u.uid)
+            cols[t.seed, m] = 1 + unit.pos % 12
+
+    def errors(name):
+        return {(r["seed"], r["member"]) for r in read(root / name / "ring.json")["rows"]
+                if r["choice"] != r["member"]}
+
+    start = errors("projector")
+    mistakes = [errors(p) for p in lock]
+    common = start.intersection(*mistakes)
+    return dict(baseline=len(start), persistent=len(common), total_distinct=len(set.union(*mistakes)),
+                cols=sorted(cols[k] for k in common), col7=sum(v == 7 for v in cols.values()),
+                corrections=[len(start - e) for e in mistakes])
+
+
 def report(root):
     lock = read(root / "lock.json")
     if lock != checkpoints(root):
@@ -180,6 +209,7 @@ def report(root):
                                         for x in METHODS if y != x})
     results["joint_minus_projector"] = {m: contrast(all_scores["joint"][m], all_scores["projector"][m])
                                         for m in METHODS}
+    results["discovery"] = ring_discovery(root, lock)
     results["recommend"] = passes(results["projector"]["contrasts"]["interference_vs_random"])
     return results
 

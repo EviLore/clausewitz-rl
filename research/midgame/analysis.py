@@ -37,6 +37,24 @@ def per_map(a):
     return a.reshape(-1, 2).mean(axis=1)
 
 
+def flips(picks, order):
+    """Fraction of seeds that changed action since acquisition for that campaign."""
+    groups = picks.reshape(len(picks), 4, 4, -1)
+    return np.stack([(groups[:, -1, c] != groups[:, j, c]).mean(axis=0)
+                     for j, c in enumerate(order[:-1])])
+
+
+def drift_samples(w, legal, order, changes):
+    """Weight campaigns equally and recompute each eligible denominator per draw."""
+    tasks = list(order[:-1])
+    mask = legal.reshape(4, -1)[tasks]
+    counts = w.reshape(len(w), 4, -1)[:, tasks]
+    total = np.einsum("bti,ti->bt", counts, mask.reshape(3, -1, 2).sum(axis=2))
+    numerator = (np.stack(changes)*mask).reshape(len(changes), 3, -1, 2).sum(axis=3)
+    totals = np.einsum("bti,mti->btm", counts, numerator)
+    return (totals/total[:, :, None]).mean(axis=1)
+
+
 def measure(picks, q, legal, order):
     """Average five separately deployed policies. Never threshold their mean."""
     returns = q[:, 0]+picks*(q[:, 1]-q[:, 0])
@@ -65,16 +83,19 @@ def swap_gain(w, legal, prob, advantage, width):
     return np.where(n > 1, gain, 0).sum(axis=(1, 2))/len(legal)
 
 
-def estimate(values, legal, prob, advantage, repeats):
+def estimate(values, legal, prob, advantage, repeats, order, changes):
     width = SIZES["test"]
     table = np.column_stack(list(values.values()))
+
     def calculate(w):
         means = w @ table / len(table)
-        return np.column_stack([means, swap_gain(w, legal, prob, advantage, width)])
+        return np.column_stack([means, swap_gain(w, legal, prob, advantage, width),
+                                drift_samples(w, legal, order, list(changes.values()))])
+
     points = calculate(np.ones((1, len(table))))[0]
     samples = np.concatenate([calculate(w) for w in resamples(repeats, n=width)])
     return {k: interval(points[j], samples[:, j])
-            for j, k in enumerate([*values, "anchor_minus_swap"])}
+            for j, k in enumerate([*values, "anchor_minus_swap", *changes])}
 
 
 def report(root, repeats=REPEATS):
@@ -88,11 +109,12 @@ def report(root, repeats=REPEATS):
     q = scores.mean(axis=1)
     results = {}
     for way, order in ORDERS.items():
-        stages, values = {}, {}
+        stages, values, changes = {}, {}, {}
         for method in METHODS:
             picks = decisions(models, way, method, x, legal)
             metrics, final, change = measure(picks, q, legal, order)
             stages[method] = metrics
+            changes[method+"_drift"] = flips(picks, order)
             values[method] = final
             values[method+"_retention"] = change
             if method == "anchor":
@@ -101,9 +123,12 @@ def report(root, repeats=REPEATS):
         values["greedy"] = per_map(q[:, 1])
         for name in ("sequential", "replay", "blind", "joint"):
             values["retention_vs_"+name] = values["anchor_retention"]-values[name+"_retention"]
+            changes["drift_vs_"+name] = changes["anchor_drift"]-changes[name+"_drift"]
         for name in ("sequential", "replay", "blind", "joint", "center", "greedy"):
             values["anchor_minus_"+name] = values["anchor"]-values[name]
-        estimates = estimate(values, legal, prob, q[:, 1]-q[:, 0], repeats)
+        estimates = estimate(values, legal, prob, q[:, 1]-q[:, 0], repeats, order, changes)
+        for method in METHODS:
+            np.testing.assert_allclose(estimates[method+"_drift"][0], stages[method]["drift"])
         results[way] = dict(methods=stages, estimates=estimates)
     return dict(orders=results, repeats=repeats, train=reliability(r, seen),
                 test=reliability(scores, legal))

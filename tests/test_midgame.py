@@ -143,3 +143,35 @@ def test_retention_includes_early_games_and_averages_policies():
     assert change.mean() == pytest.approx(.4/4)
     r = reliability(np.repeat(q[:, None], 4, axis=1), legal)
     assert r["eligible"] == 15 and r["independent"] == r["apparent"] == 1
+
+
+@pytest.mark.parametrize("order", ORDERS.values())
+def test_drift_resamples_eligible_denominators_within_each_campaign(order):
+    from research.midgame.analysis import drift_samples, flips
+
+    rng = np.random.default_rng(42)
+    picks = rng.random((5, 4, 24)) > .6
+    legal = np.arange(24) % 3 != 0
+    data = flips(picks, order)
+    weights = np.array([[1]*12, [0, 2, 1]*4])
+    expected = []
+    for w in weights:
+        ids = np.repeat(np.arange(12), w)
+        idx = (2*ids[:, None]+np.arange(2)).ravel()
+        expected.append(measure(picks[:, :, idx], np.zeros((24, 2)), legal[idx], order)[0]["drift"])
+    actual = drift_samples(weights, legal, order, [data, data-data])
+    np.testing.assert_allclose(actual[:, 0], expected)
+    np.testing.assert_allclose(actual[:, 1], 0.)
+
+
+def test_only_memory_distinguishes_replay_runs_after_first_campaign():
+    rng = np.random.default_rng(7)
+    x = rng.normal(size=(480, 14)).astype(np.float32)
+    rewards = rng.normal(size=len(x))
+    legal = np.ones(len(x), dtype=bool)
+    models = [list(train_stream(x, rewards, legal, ORDERS["forward"], m, 43, steps=5))
+              for m in ("anchor", "replay", "sequential", "joint")]
+    for other in models[1:]:
+        for k in models[0][0]:
+            np.testing.assert_array_equal(models[0][0][k], other[0][k])
+        assert any(not np.array_equal(models[0][-1][k], other[-1][k]) for k in other[-1])

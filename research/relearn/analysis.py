@@ -98,6 +98,10 @@ def comparisons(scores, crossing, runs):
                        tied=int((delta == 0).sum()),
                        by_column=delta.mean(axis=1).reshape(-1, 4).mean(axis=0).tolist())
         if k in scores or k == "exact":
+            corrected = (picks[k] == truth) & (picks["start"] != truth)
+            introduced = (picks[k] != truth) & (picks["start"] == truth)
+            play[k]["points_from_corrections"] = float(delta[corrected].sum())
+            play[k]["points_from_regressions"] = float(delta[introduced].sum())
             opposite = values[np.arange(n), :, 1-picks[k]]
             play[k]["opposite"] = float(opposite.mean())
     turns = [[a["moves"] != b["moves"] for a, b, _ in game] for game in runs]
@@ -129,6 +133,7 @@ def report(root):
         sha = PROJECTOR if name == "start" else chosen["models"][name]["hash"]
         saved = read(root / "replica/test" / f"{name}.json")
         repeated[name] = verify_rows(saved, name, sha, extra)
+    repeated["readout"] = verify_readout(root, extra, replica=True)
     replica = comparisons(repeated, retention, repeat_runs)
     return dict(dev=dev, replica=replica, **results)
 

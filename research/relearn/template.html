@@ -1,0 +1,121 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Does learning the boundary help Qwen play?</title>
+<style>
+:root{--ink:#142d3c;--bg:#f9f8f2;--sea:#00675a;--red:#a42b45;--gray:#526773;--line:#c6d1cd;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,footer{background:var(--ink);color:white}a{color:inherit;text-underline-offset:4px}header a,footer a{color:#ffdf9b}
+.wrap,main{max-width:1110px;margin:auto;padding-inline:35px}
+nav,footer,.line{display:flex;gap:14px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+footer .wrap{width:100%}nav,footer{padding-block:20px;font:600 13px/1.5 var(--mono)}
+nav{border-bottom:1px solid #ffffff38}h1,h2,h3,p{margin:0}h1,h2{font:normal clamp(46px,5.5vw,74px)/1.03 Georgia,serif;letter-spacing:-.04em;margin:10px 0 20px}
+h2{font-size:clamp(32px,4vw,46px)}h3{font-size:20px}p{max-width:830px}p+p{margin-top:15px}
+.tag{font:700 12px/1.4 var(--mono);letter-spacing:1.35px;text-transform:uppercase;color:var(--red)}
+header .tag{color:#ffcf84}.hero,.panel{display:grid;grid-template-columns:1.2fr 1fr;gap:7%;align-items:center;padding-block:50px}
+.hero p{color:#d9e9eb}.score{padding:15px 0;border-top:1px solid #ffffff40}.score b{display:block;color:#99e6d1;font:normal 42px Georgia,serif;margin-top:5px}
+section{padding-block:44px;border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;margin:24px 0;text-align:right;font-size:15px}th{font-size:13px;color:var(--gray);vertical-align:bottom}
+td,th{border-bottom:1px solid var(--line);padding:11px 7px}td:first-child,th:first-child{text-align:left}
+.focus{background:#d7eee7;font-weight:650}.note{font-size:14px;color:var(--gray);margin-block:12px}.mono{font:600 14px var(--mono)}
+.panel{grid-template-columns:minmax(250px,330px) 1fr;gap:5%;padding-block:16px;align-items:start}
+figure{margin:0}img{width:100%;display:block;image-rendering:pixelated}figcaption{font-size:14px;margin-top:9px}
+.controls{display:flex;gap:12px 18px;align-items:center;margin:24px 0 8px;flex-wrap:wrap}
+select,button{font:600 14px system-ui;min-height:44px;border:1px solid #8a9a9d;border-radius:5px;color:var(--ink);background:white;padding:8px;max-width:100%;cursor:pointer}label{font-size:14px;font-weight:600}
+button{background:var(--ink);color:white;padding-inline:14px}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #bd7417;outline-offset:2px}
+.outcomes{display:grid;grid-template-columns:80px repeat(16,1fr) 56px;gap:3px;align-items:center;margin-top:10px;font-size:13px}
+.outcomes span{padding:5px 0;text-align:center;background:#dde3df;border-radius:3px;font-weight:bold}
+.outcomes span[data-r="1"]{background:var(--sea);color:white}.outcomes span[data-r="0"]{background:#f3d8d8;color:#8e233a}
+.outcomes b{text-align:right}.choice{margin-block:13px;background:#e6ebe6;padding:14px 16px;border-left:4px solid var(--ink)}
+.choice strong{color:var(--sea)}.choice strong.bad{color:var(--red)}
+.caption{background:var(--ink);color:white;padding:18px 22px;margin:18px 0;border-radius:5px}
+@media(max-width:850px){.hero,.panel{grid-template-columns:1fr;gap:22px}.hero{padding-block:30px}.wrap,main{padding-inline:20px}section{padding-block:30px}figure{max-width:320px;margin:auto}.score b{font-size:35px}body{font-size:16px}th,td{font-size:13px;padding:8px 4px}}
+@media(max-width:540px){.wrap,main{padding-inline:14px}nav,footer{font-size:11px}td,th{font-size:12px;padding:8px 2px}table{table-layout:fixed}th:first-child{width:30%}#scores th:nth-child(3){width:31%}
+.controls label{display:flex;justify-content:space-between;align-items:center;width:100%}select{max-width:74%}.outcomes{grid-template-columns:57px repeat(16,1fr) 38px;gap:1px;font-size:10px}.controls button{flex:1}h1{font-size:43px}.outcomes span{padding-block:7px}.caption{padding:14px}}
+@media(max-width:360px){td,th{font-size:11px}.wrap,main{padding-inline:10px}}
+</style></head><body>
+<header><div class="wrap"><nav><span>CLAUSEWITZ / RL</span><a href="alignment.html">Why column seven?</a><a href="#viewer">Inspect a game ↓</a></nav>
+<div class="hero"><div><div class="tag">Continual learning · Qwen3.5-4B</div>
+<h1>Does learning the boundary help Qwen play?</h1>
+<p>We trained Qwen to locate a ring on the original board, then let its answer steer the rest of a game. Every position was played out under three orders with the same 16 random seeds.</p></div>
+<div><div class="tag" style="margin-bottom:12px">Starting projector → cross-entropy</div>
+<div class="score">Column seven · correct out of 32<b id="col"></b></div>
+<div class="score">Terminal score · all 128 positions<b id="game"></b></div>
+<p>Against TacticalBot, with one point for a win and half for a draw.</p></div></div></div></header>
+<main>
+<section><div class="tag">01 / Perception</div><h2>Can the model learn both sides?</h2>
+<p>Each training pair shows the same board twice. Only the marked piece changes, from column six to seven. We updated the six tensors connecting vision to language. After every four pairs, we replayed a crossing example to protect the old skill.</p>
+<table><thead><tr><th>Correct answers</th><th>Col 5</th><th>Col 6</th><th>Col 7</th><th>Col 8</th><th>All<br>/ 128</th><th>Old skill<br>/ 64</th></tr></thead><tbody id="vision"></tbody></table>
+<p>Cross-entropy fixed 20 answers and lost two. It fell one short of matching the starting score in column six. Expected reward got every column-seven question right but called 122 of 128 positions right. The visual readout corrected 30 answers without losing any.</p>
+<p class="note">Each column has 32 fresh games. The cutoff moves only the starting model’s decision threshold. The blend scales back an early weight update. The visual readout learns from more ring placements and receives row labels during training. The cutoff, readout and center gap leave the crossing model unchanged.</p></section>
+<section id="viewer"><div class="tag">02 / Paired games</div><h2>Follow one decision to the end.</h2>
+<p>The yellow ring marks the active blue piece at the start of turn four. Left selects the west order, right selects east. Champion then plays to the end with that order. Unguided Champion gets no order bias.</p>
+<div class="controls"><label>Model <select id="model"></select></label><label>Position <select id="board"></select></label>
+<button id="next">Next changed order</button></div>
+<div class="panel"><figure><img id="image" width="288" alt=""><figcaption id="desc"></figcaption></figure>
+<div aria-live="polite"><div class="tag" id="truth"></div><div id="choices"></div>
+<div class="line"><h3>16 paired continuations</h3></div>
+<div id="runs"></div>
+<p class="note">Read down a column to compare the same random seed. W = win, L = loss, D = draw. The last number is the mean score.</p></div></div>
+<div class="caption" id="effect"></div>
+<p class="note">The viewer starts with the first change in test order. It always shows the original position. The center-gap control sees the two halves moved apart. These are recorded decisions and game outcomes.</p></section>
+<section><div class="tag">03 / Transfer</div><h2>Was the change worth points?</h2>
+<p>Cross-entropy changed 22 orders. Across all paired continuations the model lost 20 game points. The entire net loss came from positions where the model had corrected its answer. The two newly incorrect answers broke even.</p>
+<table id="scores"><thead><tr><th>Policy</th><th>Score</th><th>Change in points<br>95% interval</th><th>Orders changed<br>/ 128</th></tr></thead><tbody id="play"></tbody></table>
+<p class="note">Changes compare each policy to the starting projector. Scores average the same 2,048 continuations per policy. Intervals resample complete groups of four positions within each campaign, keeping paired draws together. Only the cross-entropy comparison was primary.</p>
+<h2>How much control did Qwen have?</h2>
+<p id="influence"></p><p>Even telling the player the true half lowered the score by 1.34 points on this panel. Supporting the active piece’s side is a choice we made. Knowing where the piece is cannot tell us which order wins.</p>
+<h2>Did the result repeat?</h2>
+<p>On 128 more positions with new random seeds, cross-entropy again gained 13 correct answers on column seven, from 9 to 22. The visual readout got 127 of 128 positions right. Game scores for cross-entropy fell from 59.84% to 59.42% (change −0.42 points, 95% interval −0.98 to +0.22). Giving the true half changed the score by −0.68 points (−1.42 to +0.05). Neither result established a reliable game penalty on this second panel.</p>
+<p class="note">We sampled one position per campaign, site, starting side and active column from eligible turn-four games. This deliberately concentrates on the four central columns. One learned decision steers an existing player. The results concern this decision rule and this opponent.</p>
+</section></main>
+<footer><div class="wrap line"><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/relearn/results.md">Technical report ↗</a><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/relearn/protocol.md">Protocol ↗</a></div></footer>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id),p=data.play,v=data.perception;
+const names={start:'Starting projector',ce:'Cross-entropy',reward:'Expected reward',blend:'Weight blend',cutoff:'Fitted cutoff',readout:'Visual readout',gap:'Center gap',exact:'True half',west:'Always west',east:'Always east',unguided:'Unguided'};
+const pct=x=>(100*x).toFixed(2)+'%',pp=x=>(x<0?'−':x>0?'+':'')+(Math.abs(x)*100).toFixed(2);
+el('col').textContent=v.start.counts[2]+' → '+v.ce.counts[2];
+el('game').textContent=pct(p.start.score)+' → '+pct(p.ce.score);
+function row(k,values){return '<tr class="'+(k==='ce'?'focus':'')+'"><td>'+names[k]+'</td>'+values.map(x=>'<td>'+x+'</td>').join('')+'</tr>'}
+for(const k of Object.keys(names)){
+ if(v[k]){
+  el('vision').innerHTML+=row(k,[...v[k].counts,v[k].counts.reduce((a,b)=>a+b),v[k].crossing]);
+  if(k!=='start')el('model').add(new Option(names[k],k));
+ }
+ const d=p[k].vs_start;
+ el('play').innerHTML+=row(k,[pct(p[k].score),k==='start'?'Reference':pp(d[0])+'<br><small>'+pp(d[1])+' to '+pp(d[2])+'</small>',p[k].changes]);
+}
+const q=data.influence;
+el('influence').textContent='Switching between west and east changed the first move on '+q.first+' of '+q.draws+' paired draws. It changed the sequence of friendly moves in turn four on '+q.turn+' draws and the final score on '+q.terminal+'.';
+const all=data.boards;
+for(const b of all)el('board').add(new Option('#'+b.id+' · column '+b.column,b.id));
+const changed=(b,k)=>b.picks.start!==b.picks[k];
+function jump(start){
+ const k=el('model').value;
+ for(let i=0;i<all.length;i++){
+  const j=(start+i)%all.length;
+  if(changed(all[j],k)){el('board').selectedIndex=j;break}
+ }
+ display();
+}
+function display(){
+ const b=all[el('board').selectedIndex],k=el('model').value,truth=Number(b.column>=7);
+ el('image').src=b.image;el('image').alt='Board '+b.id+', active blue piece in column '+b.column;
+ el('truth').textContent='Column '+b.column+' · '+(truth?'right':'left')+' half';
+ el('desc').textContent=[b.site,b.campaign,b.seat?'top':'bottom'].join(' · ').replaceAll('_',' ');
+ el('choices').innerHTML=['start',k].map(m=>{
+  const a=b.picks[m];
+  return '<div class="choice">'+names[m]+' <strong class="'+(a===truth?'':'bad')+'">'+(a?'Right → east':'Left → west')+(a===truth?' ✓':' ✕')+'</strong></div>'
+ }).join('');
+ el('runs').innerHTML=['West','East','Unguided'].map((name,i)=>{
+  const results=b.results.map(r=>r[i]);
+  return '<div class="outcomes">'+name+results.map(s=>'<span data-r="'+s+'">'+['L','D','W'][s*2]+'</span>').join('')+'<b>'+(100*results.reduce((a,b)=>a+b)/16).toFixed(1)+'%</b></div>'
+ }).join('');
+ el('next').disabled=!p[k].changes;
+ const [d,l,h]=p[k].vs_start;
+ el('effect').textContent='Across all 128 positions, '+names[k].toLowerCase()+' changed '+p[k].changes+' orders. Final scores rose on '+p[k].better+' paired draws and fell on '+p[k].worse+'. Mean change '+pp(d)+' percentage points (95% interval '+pp(l)+' to '+pp(h)+').';
+}
+el('next').onclick=()=>jump(el('board').selectedIndex+1);
+el('model').onchange=()=>jump(0);el('board').onchange=display;jump(0);
+</script></body></html>

@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import tempfile
 import zipfile
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +22,7 @@ from research.selective.learn import model
 PENALTIES = (.001, .01, .1, 1.)
 
 
+@lru_cache(maxsize=1)
 def observations():
     parts = []
     with zipfile.ZipFile(BANK) as bank, tempfile.TemporaryDirectory() as tmp:
@@ -105,21 +107,29 @@ def run(root):
     cfg = dict(model=VLM.name, projector=PROJECTOR, hash=digest(path), penalty=best[1],
                validation=metrics, images=[fingerprint(im) for _, im in train+dev])
     write(root / "readout-lock.json", cfg)
+    score_images(policy, root, (render(restore_game(root, i)[0]) for i in range(128)))
+
+
+def score_images(policy, root, images, replica=False):
+    path = root / "readout.npz"
+    cfg = read(root / "readout-lock.json")
+    if digest(path) != cfg["hash"]:
+        raise ValueError("Wrong head")
+    folder = root / "replica" if replica else root
     rows = []
     with np.load(path) as saved:
-        for i in range(128):
-            env, _ = restore_game(root, i)
-            image = render(env)
+        for i, image in enumerate(images):
             scores = predict(encode(policy, image), saved["coef"], saved["intercept"])
             rows.append(dict(index=i, image=fingerprint(image), scores=scores.tolist()))
             if (i+1) % 32 == 0:
                 print(i+1, flush=True)
-    write(root / "readout.json", dict(hash=cfg["hash"], rows=rows))
+    write(folder / "readout.json", dict(hash=cfg["hash"], rows=rows))
 
 
-def verify(root, images):
+def verify(root, images, replica=False):
     cfg = read(root / "readout-lock.json")
-    data = read(root / "readout.json")
+    folder = root / "replica" if replica else root
+    data = read(folder / "readout.json")
     train, dev = observations()
     ids = [fingerprint(im) for _, im in train+dev]
     if (cfg["model"] != VLM.name or cfg["projector"] != PROJECTOR or cfg["hash"] != data["hash"]

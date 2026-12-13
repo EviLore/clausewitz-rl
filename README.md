@@ -49,6 +49,12 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 
 ## Current evaluation protocol
 
+**[Does learning the boundary help Qwen play?](https://www.tylermalka.com/clausewitz-rl/relearn.html)** · [Technical report](research/relearn/results.md) · [Protocol](research/relearn/protocol.md) · [Data for offline verification](research/data/relearn.zip)
+
+Training on adjacent columns gave Qwen3.5-4B 13 more correct column-seven answers on each of two independent panels. A small classifier on frozen visual features got 124/128 and 127/128 correct. Across 12,288 game continuations, routing an order to the predicted side showed no game-score gain. Inspect a position and compare the outcomes of all three choices under matched seeds.
+
+[![Qwen column-six and column-seven accuracy alongside the change in game score](research/data/relearn.png)](https://www.tylermalka.com/clausewitz-rl/relearn.html)
+
 **[Why does Qwen miss column seven?](https://www.tylermalka.com/clausewitz-rl/alignment.html)** · [Technical report](research/alignment/results.md) · [Protocol](research/alignment/protocol.md) · [Data for offline verification](research/data/alignment.zip)
 
 On 32 new boards, Qwen3.5-4B located the ring in the first column on the right 7 times. Adding 64 pixels of padding at the edges gave 6 correct. Moving the same pixels to the middle gave **30 correct**. The crossing-trained visual projector amplified a leftward bias. Inspect every board and switch on the vision grid to see what changed.

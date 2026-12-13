@@ -62,6 +62,10 @@ def score(root, replica=False):
     folder = (root / "replica" if replica else root) / "test"
     folder.mkdir(exist_ok=True)
     policy, initial = model("projector")
+    if replica:
+        from research.relearn.readout import score_images
+        policy.model.eval()
+        score_images(policy, root, images, replica=True)
     methods = ("start", "ce") if replica else METHODS
     for name in methods:
         sha = PROJECTOR

@@ -58,6 +58,8 @@ def test_correct_identification_can_hurt_game_score():
     assert r["play"]["ce"]["vs_unguided"] == [0.]*3
     assert r["play"]["ce"]["worse"] == 96
     assert r["play"]["ce"]["changes"] == 32
+    assert r["play"]["ce"]["points_from_corrections"] == -96
+    assert r["play"]["ce"]["points_from_regressions"] == 0
     assert r["influence"] == dict(first=0, turn=384, terminal=384, draws=384)
     assert not comparisons(scores, {"start": 64, "ce": 63}, runs)["perception"]["ce"]["clean"]
     scores["ce"][1] = 1.

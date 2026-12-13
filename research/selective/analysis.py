@@ -7,7 +7,7 @@ import numpy as np
 
 from clausewitz.llm.route_report import read
 from clausewitz.llm.route_study import write
-from research.intervention.analysis import check
+from research.intervention.analysis import check as check_numeric
 from research.intervention.retention import validate
 from research.intervention.skills import PROJECTOR
 from research.roadmap.analysis import ci
@@ -19,9 +19,12 @@ from research.selective.score import checkpoints, panels
 GROUPS = ("bottom_left", "bottom_right", "top_left", "top_right")
 
 
-def verify_steps(folder, parent, plan, mode):
+def verify_steps(folder, parent, plan, mode, prefix=None):
     done, steps = [read(folder / f"{name}.json") for name in ("done", "steps")]
-    if (done["config"] != dict(parent=parent, plan=plan)
+    cfg = dict(parent=parent, plan=plan)
+    if prefix is not None:
+        cfg["prefix"] = prefix
+    if (done["config"] != cfg
             or [s["key"] for s in steps] != plan or len(done["hash"]) != 64):
         raise ValueError("Branch does not match the selected plan")
     names = {"vision_tower"} if mode == "projector" else {"vision_tower", "language_model"}
@@ -55,6 +58,8 @@ def diagnose(before, after, plans, risk, members):
     return dict(interference_rho=association(risk, observed),
                 uncertainty_rho=association(-abs(before[which]), observed),
                 observed_drop=observed.tolist(), selected_drop=changes,
+                prediction_mae=float(np.abs(observed - risk).mean()),
+                zero_mae=float(np.abs(observed).mean()),
                 all_drop=float(observed.mean()), lost=int(((before > 0) & (after < 0)).sum()))
 
 
@@ -73,6 +78,9 @@ def audit(root, mode, keys, data):
     members = np.abs(before).argmin(axis=1).tolist()
     if members != record["members"]:
         raise ValueError("Wrong candidates for differentiation")
+    reference = np.asarray(record["training_margins"])
+    if reference.shape != (len(MEMORY),) or not np.isfinite(reference).all():
+        raise ValueError("Invalid differentiable reference")
     diag = {}
     for seed in SEEDS:
         sub = folder / str(seed)
@@ -86,7 +94,8 @@ def audit(root, mode, keys, data):
         post = read(sub / "diagnostic.json")
         validate(post, MEMORY, data)
         diag[str(seed)] = diagnose(before, margins(post), plans, info["scores"], members)
-    return diag
+    error = abs(reference - before[np.arange(len(MEMORY)), members])
+    return diag, dict(mean=float(error.mean()), maximum=float(error.max()))
 
 
 def evaluate(folder, sha, keys, items):
@@ -134,6 +143,20 @@ def passes(primary):
             and sum(x > 0 for x in primary["route"]["per_stream"]) >= 2)
 
 
+def check(actual, expected):
+    """Rank correlations are undefined if every memory has the same score."""
+    if isinstance(actual, dict):
+        if actual.keys() != expected.keys():
+            raise ValueError("Different analysis keys")
+        for k, value in actual.items():
+            check(value, expected[k])
+    elif actual is None or expected is None:
+        if actual is not expected:
+            raise ValueError("Changed undefined statistic")
+    else:
+        check_numeric(actual, expected)
+
+
 def report(root):
     lock = read(root / "lock.json")
     if lock != checkpoints(root):
@@ -142,7 +165,7 @@ def report(root):
     results, all_scores = {}, {}
     for mode in MODES:
         folder = root / mode
-        diag = audit(root, mode, keys, train)
+        diag, discrepancy = audit(root, mode, keys, train)
         start = evaluate(folder, PROJECTOR, held, items)
         scores = {"initial": {k: x[None] for k, x in start.items()}}
         for m in METHODS:
@@ -151,7 +174,7 @@ def report(root):
             scores[m] = {k: np.stack([d[k] for d in rows]) for k in held}
         all_scores[mode] = scores
         results[mode] = dict(metrics={k: summarize(x) for k, x in scores.items()},
-                             diagnostic=diag,
+                             diagnostic=diag, path_discrepancy=discrepancy,
                              contrasts={f"{x}_vs_{y}": contrast(scores[x], scores[y])
                                         for y in ("initial", "none", "random")
                                         for x in METHODS if y != x})

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from clausewitz.llm.policy_gradient import snapshot
 from clausewitz.llm.route_learning import restore
 from clausewitz.llm.route_report import read
 from clausewitz.llm.route_study import write
@@ -34,19 +35,21 @@ def selectors(seed, before, risk):
     return {name: [MEMORY[j] for j in order if j in idx] for name, idx in choices.items()}
 
 
-def rank(policy, initial, folder, items, before):
+def rank(policy, initial, items, before, branches):
     import mlx.core as mx
     import mlx.nn as nn
     from mlx.utils import tree_flatten
 
-    policy.model.eval()
+    # Qwen uses an inference-only Metal kernel without a VJP in evaluation mode.
+    # Record numerical differences from the inference path on the same weights.
+    policy.model.train()
     restore(policy.model, initial)
-    streams = [load_base(folder / str(seed) / "none") for seed in SEEDS]
+    streams = list(branches.values())
     changes = [{k: weights[k].astype(mx.float32)-v.astype(mx.float32)
                 for k, v in initial.items()} for weights, _ in streams]
     for delta in changes:
         mx.eval(delta)
-    values = []
+    values, training_margins = [], []
 
     def correct(net, batch, sign):
         return sign * .5 * (policy.margin(net, batch[0])-policy.margin(net, batch[1]))
@@ -59,8 +62,9 @@ def rank(policy, initial, folder, items, before):
         value, g = fn(policy.model, batch, 1-2*member)
         mx.eval(value, g)
         grad = dict(tree_flatten(g))
-        if set(grad) != set(initial) or not np.isclose(value.item(), before[i, member], atol=1e-5):
-            raise ValueError("Gradient is not at the starting model")
+        if set(grad) != set(initial) or not np.isfinite(value.item()):
+            raise ValueError("Wrong trainable tensors or invalid gradient reference")
+        training_margins.append(float(value.item()))
         dots = [-sum(mx.sum(grad[k].astype(mx.float32)*d[k]) for k in grad) for d in changes]
         mx.eval(*dots)
         scores = [float(x.item()) for x in dots]
@@ -68,11 +72,15 @@ def rank(policy, initial, folder, items, before):
             raise ValueError("Nonfinite sensitivity")
         values.append(scores)
         print("Gradient", key, member, scores, flush=True)
+    if any(not mx.array_equal(v, initial[k]).item() for k, v in snapshot(policy.model).items()):
+        raise ValueError("Gradient computation moved the model")
+    policy.model.eval()
     risks = np.array(values).T
-    return dict(seconds=time.monotonic()-started, members=np.abs(before).argmin(axis=1).tolist(),
+    return dict(seconds=time.monotonic()-started, training_margins=training_margins,
+                members=np.abs(before).argmin(axis=1).tolist(),
                 streams={str(s): dict(parent=streams[i][1], scores=risks[i].tolist(),
                                       plans=selectors(s, before, risks[i]))
-                         for i, s in enumerate(SEEDS)})
+                         for i, s in enumerate(branches)})
 
 
 def rehearse(root, mode):
@@ -85,7 +93,8 @@ def rehearse(root, mode):
     policy, initial = model(mode)
     lock = folder / "retrieval.json"
     if not lock.exists():
-        write(lock, rank(policy, initial, folder, items, before))
+        branches = {s: load_base(folder / str(s) / "none") for s in SEEDS}
+        write(lock, rank(policy, initial, items, before, branches))
     record = read(lock)
     for seed in SEEDS:
         base = folder / str(seed)

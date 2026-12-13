@@ -112,3 +112,30 @@ def test_recommendation_needs_retention_and_new_skill_and_stream_consistency():
     primary["route"]["per_stream"] = [.2]*3
     primary["route"]["accuracy"][1] = 0
     assert not passes(primary)
+
+
+def test_prediction_error_and_constant_rank_roundtrip():
+    from research.selective.analysis import check, diagnose
+
+    before = np.ones((16, 2))
+    plans = selectors(71, before, np.full(16, 100.))
+    d = diagnose(before, before, plans, np.full(16, 100.), [0]*16)
+    check(d, dict(d))
+    assert d["prediction_mae"] == 100 and d["zero_mae"] == 0
+    assert d["interference_rho"] is None
+    with pytest.raises(ValueError):
+        check(d, dict(d, interference_rho=0))
+
+
+def test_historical_timing_control_preserves_both_streams():
+    from research.intervention.skills import schedule
+    from research.selective.stress import history, plans
+
+    keys, parents, _ = history()
+    assert set(parents) == {"exposure", "replay"}
+    late = plans(keys)
+    interleaved = [k for group in schedule("replay", keys) for k in group]
+    assert late != interleaved
+    assert sorted(late) == sorted(interleaved)
+    assert late[-4:] == [k for k in interleaved if k in keys["old"]]
+    assert late[:12] == [k for k in interleaved if k in keys["new"]]

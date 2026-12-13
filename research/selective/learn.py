@@ -51,13 +51,15 @@ def config(mode, keys, items):
                 lora_seed=LORA_SEED, versions=runtime_versions(), hashes=identities(items))
 
 
-def run(policy, base, path, plan, items, rows, parent):
+def run(policy, base, path, plan, items, rows, parent, prefix=None):
     import mlx.core as mx
     import mlx.optimizers as optim
 
     path.mkdir(parents=True, exist_ok=True)
     dest = path / "weights.safetensors"
     meta = dict(parent=parent, plan=plan)
+    if prefix is not None:
+        meta["prefix"] = {"steps": prefix[0], "hash": prefix[2]}
     if (path / "done.json").exists():
         record = read(path / "done.json")
         if record["config"] != meta or digest(dest) != record["hash"]:
@@ -78,6 +80,11 @@ def run(policy, base, path, plan, items, rows, parent):
             batch.append((inputs(policy, item), (a-b)/2, np.eye(2)[m].tolist()))
         stats = update(policy, optimizer, batch, BETA)
         history.append(dict(key=key, **stats))
+        if prefix is not None and len(history) == prefix[0]:
+            current = snapshot(policy.model)
+            if current.keys() != prefix[1].keys() or any(
+                    not mx.array_equal(v, prefix[1][k]).item() for k, v in current.items()):
+                raise ValueError("Rebuilt checkpoint differs before continuing Adam")
         write(path / "steps.json", history)
         print(path, len(history), key, round(stats["expected"], 4), flush=True)
     save(policy.model, dest)

@@ -77,7 +77,7 @@ def objective(margin, base_margin, rewards, beta):
     return beta * kl - score, (score, kl)
 
 
-def update(policy, optimizer, batch, beta):
+def update(policy, optimizer, batch, beta, *, loss_fn=objective):
     """One step on a pair, scoring each query separately to bound peak activation memory."""
     import mlx.core as mx
     import mlx.nn as nn
@@ -88,7 +88,7 @@ def update(policy, optimizer, batch, beta):
         inputs, reference, rewards = batch[i]
         primary, swapped = inputs
         margin = (policy.margin(model, primary) - policy.margin(model, swapped)) * 0.5
-        return objective(margin, reference, rewards, beta)
+        return loss_fn(margin, reference, rewards, beta)
 
     student = policy.model
     student.train()

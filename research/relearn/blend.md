@@ -1,0 +1,3 @@
+# Secondary check after development overshoot
+
+On the first two cross-entropy validation snapshots, seven of eight pieces in column six were assigned to the right. Before generating test predictions or analyzing game outcomes, add a weight interpolation check. Keep 25%, 50% or 75% of the change from the original crossing-trained projector to the first cross-entropy snapshot (step five). Mix each of the six tensors in float32 and cast back to its original dtype. Choose on exactly the same development panel by fewest total errors, fewest crossing errors, lowest mean negative log probability, then smaller percentage. This is an exploratory comparison. Keep the original arms, selection rule and endpoints unchanged.

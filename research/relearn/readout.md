@@ -1,0 +1,5 @@
+# Can a different output layer read the same Qwen features?
+
+Added after looking at the early validation curves and before test inference or game analysis. Freeze the starting crossing projector and extract its 9 × 9 visual tokens, before the language model. Normalize each token, concatenate each horizontal row and train a shared two-output linear ridge regression. Targets are one on the correct half at the token row containing the ring center, zero elsewhere. Give the marked row eight times the regression weight of each other row. Use the largest score for each half across rows to choose left or right. No marker metadata enters prediction.
+
+Use the same 16 training and eight validation boards as the main experiment, with all four placements in columns 5–8. Pick the penalty from 0.001, 0.01, 0.1 and 1.0 by fewest validation errors, then smaller penalty. This exploratory readout gets extra examples and vertical supervision. It measures decodability with a specialized head. It does not show that the language response improved. Crossing questions still use the original model. Score the same 128 held-out activations with the same order mapping.

@@ -40,7 +40,7 @@ def test_course_matches_qwen_game_and_training_log():
 def test_course_has_navigation_checks_and_offline_copy():
     page = (DOCS / "learn.html").read_text()
     lessons = re.findall(r'<section id="([^"]+)" data-name=', page)
-    assert len(set(lessons)) == len(lessons) == 17
+    assert len(set(lessons)) == len(lessons) == 21
     bank = page.split("const questions=[")[1].split("];")[0]
     assert len(re.findall(r"^\['", bank, re.M)) == 2*len(lessons)
     for name in ("arena", "index", "benchmarks", "qwenrl"):
@@ -67,7 +67,7 @@ def test_switch_lessons_use_real_outcomes_and_locked_choices():
                               for p in game["rows"][1]["pairs"]+row["extra"]]
     assert data["fresh"] == [[r["score"] for r in p] for p in row["audit"]]
     assert len(data["trials"]) == 32 and len(data["fresh"]) == 4
-    assert 'id="meter" max="34"' in page
+    assert 'id="meter" max="42"' in page
     tree = data["tree"]
     assert tree["levels"] == [16,208,4816]
     assert [len(path) for path in tree["paths"]] == [39,15]
@@ -84,3 +84,36 @@ def test_switch_lessons_use_real_outcomes_and_locked_choices():
     assert data["coverage"] == dict(positions=303,same=262,legal=[5,15,24,32,53])
     assert sum(data["choices"]["65"][:32]) == 27
     assert sum(data["choices"]["65"][32:]) == 18
+
+
+def test_direct_lessons_replay_published_moves_and_return_estimates():
+    page = (DOCS/"learn.html").read_text()
+    data = json.loads(re.search(r"^const direct=(.*?);$", page, re.M).group(1))
+    assert 'id="meter" max="42"' in page
+    with zipfile.ZipFile(ROOT/"research/data/direct.zip") as source:
+        def record(name):
+            return json.loads(source.read("direct/"+name+".json"))
+        assert data["results"] == record("summary")
+        fit = record("train/000")
+        lesson = data["training"]
+        assert len(lesson["cells"]) == 39
+        for j,trials in enumerate(fit["trials"]):
+            assert lesson["returns"][j] == sum(t["score"] for t in trials[:4])/4
+            assert lesson["fresh"][j] == sum(t["score"] for t in trials[4:])/2
+        for model,logits in lesson["logits"].items():
+            assert logits == record("diagnostic/"+model)["rows"]["0"]["logits"]
+        for name,frames in data["example"].items():
+            rows = ([record("diagnostic/swap")["rows"]["0"]] if name=="swap"
+                    else record(f"answers/{name}/000")["rows"])
+            assert [f["logits"] for f in frames] == [r["logits"] for r in rows]
+        assert len(data["matches"]) == 8
+        for i,game in enumerate(data["matches"]):
+            trial = record(f"exhibition/{i:03}")
+            assert game["score"] == trial["score"]
+            assert game["side"] == trial["side"]
+            for frame,choice in zip(game["frames"],trial["choices"],strict=True):
+                assert frame["logits"] == choice["logits"]
+                assert len(set(frame["cells"])) == len(choice["actions"])
+                assert frame["cells"][:-1] == [143-h if trial["side"] else h
+                                               for h in choice["actions"][:-1]]
+                assert Image.open(io.BytesIO(base64.b64decode(frame["image"]))).size == (384,384)

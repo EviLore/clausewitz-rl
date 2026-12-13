@@ -29,11 +29,26 @@ def cells(env):
     return indices
 
 
+PALE = (230, 227, 220)
+GREEN = (183, 207, 181)
+
+
+def swap_colors(board):
+    """Change just the visible open and cover swatches, without changing game state."""
+    rgb = np.asarray(board)
+    out = rgb.copy()
+    out[np.all(rgb == PALE, axis=2)] = GREEN
+    out[np.all(rgb == GREEN, axis=2)] = PALE
+    return Image.fromarray(out)
+
+
 def image(env, masked=False):
     board = render(env).resize((384, 384), Image.Resampling.NEAREST)
     if env.current_player:
         board = board.transpose(Image.Transpose.ROTATE_180)
-    if masked:
+    if masked == "swap":
+        board = swap_colors(board)
+    elif masked:
         board = Image.new("RGB", (384, 384), "#8291a2")
         draw = ImageDraw.Draw(board)
         for h in range(144):

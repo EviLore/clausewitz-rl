@@ -19,7 +19,9 @@
 
 Follow a real board from pixels to reward and a weight update. Two optional primers and eight core lessons cover probability, neural networks, logits, expected value, backpropagation, shared weights, LoRA, the visual projector, continual learning and evaluation. Try the [two-board gradient example](https://www.tylermalka.com/clausewitz-rl/learn.html#shared).
 
-Seven new lessons let you [allocate more games](https://www.tylermalka.com/clausewitz-rl/learn.html#allocation), compare two training objectives, see how precision and calibration affect decisions, and [try all 16 first moves on one board](https://www.tylermalka.com/clausewitz-rl/learn.html#moves). Answer 34 practice questions and review missed concepts. Progress stays in your browser. Open **Learn** in the local Arena or [download the 17-page guide](docs/qwen-learning.pdf).
+The next seven lessons let you [allocate more games](https://www.tylermalka.com/clausewitz-rl/learn.html#allocation), compare two training objectives, see how precision and calibration affect decisions, and [try all 16 first moves on one board](https://www.tylermalka.com/clausewitz-rl/learn.html#moves).
+
+The final four lessons let you [inspect Qwen’s move scores](https://www.tylermalka.com/clausewitz-rl/learn.html#spatial), adjust the probability of one of 39 actions, compare continual learning runs and [step through eight full games](https://www.tylermalka.com/clausewitz-rl/learn.html#autonomy). Try 42 practice questions and review missed concepts. Progress stays in your browser. Open **Learn** in the local Arena or [download the 21-page guide](docs/qwen-learning.pdf).
 
 ## Quick Launch (Try It in 30 Seconds)
 
@@ -54,6 +56,12 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 ---
 
 ## Current evaluation protocol
+
+**[What happens when Qwen chooses the moves?](https://www.tylermalka.com/clausewitz-rl/learn.html#spatial)** · [Technical report](research/direct/results.md) · [Protocol](research/direct/protocol.md) · [Recorded games, training metrics and logits](research/data/direct.zip)
+
+Qwen3.5-4B scored every legal move from pixels. On 40 new maps across both seats, the player scored **51.25%** with one Qwen decision, **38.44%** with three, and **56.56%** with Champion playing throughout. We trained the visual projector, language LoRA and a shared scoring layer with game rewards and rehearsal. Qwen also played all 334 friendly decisions in [eight separate full games](https://www.tylermalka.com/clausewitz-rl/learn.html#autonomy), losing all eight.
+
+[![Scores against Champion and a controlled change to the board colors](research/data/direct.png)](https://www.tylermalka.com/clausewitz-rl/learn.html#spatial)
 
 **[Can better rewards teach Qwen when to switch?](https://www.tylermalka.com/clausewitz-rl/learn.html#evidence)** · [Technical report](research/switch/results.md) · [Protocol](research/switch/protocol.md) · [Game and training records](research/data/switch.zip)
 

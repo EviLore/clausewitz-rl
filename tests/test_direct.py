@@ -112,3 +112,15 @@ def test_direct_exact_multiaction_gradient():
     grad = mx.grad(lambda x: objective(x, q)[0])(z)
     np.testing.assert_allclose(np.asarray(grad), expected, atol=2e-6)
     assert abs(grad.sum().item()) < 1e-6
+
+
+def test_palette_check_is_involutive_and_keeps_the_action_overlay():
+    from research.direct.policy import swap_colors
+
+    env = world(tasks("test")[0])
+    full = image(env)
+    changed = image(env, "swap")
+    assert changed.tobytes() != full.tobytes()
+    assert swap_colors(changed).tobytes() == full.tobytes()
+    for cell in cells(env):
+        assert changed.getpixel((cell % 12 * 32 + 1, cell // 12 * 32 + 1)) == (0, 213, 165)

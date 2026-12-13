@@ -9,6 +9,7 @@ from clausewitz.game import HOLD
 from clausewitz.llm.route_report import read
 from clausewitz.llm.route_study import write
 from research.direct.arena import PLAYERS, file, keys, play
+from research.direct.diagnose import summarize_fit, visual
 from research.direct.games import AUDIT, FIT, OUT, path, rewards, validate
 from research.direct.learn import ARMS, SIZE, check
 from research.direct.play import exhibition, match
@@ -102,11 +103,12 @@ def report(root):
             replayed=sum(k // SIZE < r["stage"] for r in steps for k in r["pair"]),
             changed=lock["stages"][-1]["changed"],
         )
-    outcomes, counts = {}, {}
+    outcomes, counts, peaks = {}, {}, {}
     for name in PLAYERS:
         outcomes[name] = []
         if name in ARMS:
             counts[name] = []
+            peaks[name] = []
         for k in keys(name):
             arm = "replay" if name == "mask" else name.removesuffix("_early")
             if arm in ARMS:
@@ -116,6 +118,9 @@ def report(root):
                     raise ValueError("Wrong model on test board")
                 if name in ARMS:
                     counts[name].extend(len(r["actions"]) for r in ans["rows"])
+                    for row in ans["rows"]:
+                        z = np.array(row["logits"])
+                        peaks[name].append(float(1 / np.exp(z - z.max()).sum()))
             rec = read(file(root, name, k))
             if rec != play(root, name, k, rec):
                 raise ValueError("Recorded game does not replay")
@@ -135,10 +140,23 @@ def report(root):
             )
         )
     counts = {
-        n: dict(decisions=len(v), actions=sum(v), median=float(np.median(v))) for n, v in counts.items()
+        n: dict(
+            decisions=len(v),
+            actions=sum(v),
+            median=float(np.median(v)),
+            median_peak=float(np.median(peaks[n])),
+            above_99=sum(p > 0.99 for p in peaks[n]),
+        )
+        for n, v in counts.items()
     }
     return dict(
-        training=training, audit=audit(root), test=summarize(outcomes), counts=counts, exhibition=full
+        training=training,
+        audit=audit(root),
+        fitted=summarize_fit(root),
+        visual=visual(root),
+        test=summarize(outcomes),
+        counts=counts,
+        exhibition=full,
     )
 
 

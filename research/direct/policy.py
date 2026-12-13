@@ -157,12 +157,12 @@ def objective(scores, returns):
 class Adam:
     """Separate rates and unit-norm clipping per group, with float32 copies."""
 
-    def __init__(self, initial, head_only):
+    def __init__(self, initial, head_only, *, rates=LR):
         import mlx.core as mx
         import mlx.optimizers as optim
 
-        self.groups = ["move_head"] if head_only else list(LR)
-        self.optim = {g: optim.Adam(learning_rate=LR[g]) for g in self.groups}
+        self.groups = ["move_head"] if head_only else list(rates)
+        self.optim = {g: optim.Adam(learning_rate=rates[g]) for g in self.groups}
         self.masters = {
             g: {k: v.astype(mx.float32) for k, v in initial.items() if k.startswith(g + ".")}
             for g in self.groups
@@ -191,7 +191,7 @@ class Adam:
         return norms
 
 
-def update(net, optimizer, batch, *, loss_fn=objective):
+def update(net, optimizer, batch, *, loss_fn=objective, all_outputs=False):
     import mlx.core as mx
     import mlx.nn as nn
     from mlx.utils import tree_flatten
@@ -200,7 +200,7 @@ def update(net, optimizer, batch, *, loss_fn=objective):
 
     def loss(student, x, q):
         logits = student(x) if only else student.move_head(features(student, x))
-        return loss_fn(logits[:, 0], q)
+        return loss_fn(logits if all_outputs else logits[:, 0], q)
 
     student = net.move_head if only else net
     grad_fn = nn.value_and_grad(student, loss)

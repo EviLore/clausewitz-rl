@@ -26,12 +26,12 @@ from research.intervention.vision import render
 
 OUT = Path("results/selector")
 OPTIONS = ("defer", "greedy", "center", "advice", "tactical")
-SIZES = {"train": 12, "test": 16}
+SIZES = {"train": 12, "test": 16, "replica": 24}
 SITES = BOARD_SHAPE_ORDER
 
 
 def cases(split):
-    first = {"train": 30000000, "test": 40000000}[split]
+    first = {"train": 30000000, "test": 40000000, "replica": 60000000}[split]
     return [dict(split=split, campaign=c, site=site, index=i,
                  seed=first + 100000*a + 1000*b + i)
             for a, c in enumerate(THEATER_ORDER)

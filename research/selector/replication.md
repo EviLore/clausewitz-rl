@@ -1,0 +1,7 @@
+# Independent test of the frozen image-only policy
+
+Written after inspecting all results from the 640-map [original test](protocol.md), before collecting any replication games. The original primary scored 51.91% (49.73–54.14%). The image-only control scored 53.09% and greedy Champion scored 53.91%. Selecting those two after seeing scores creates an optimistic bias. Keep the first panel unchanged.
+
+Use 24 new maps per campaign and site (960 maps, 1,920 seat decisions) starting at 60,000,000, with the same stratum offsets, seed streams, player implementations and full five-mode logging. Use the original locked weights without any new training. Do not inspect replication performance until both games and features are complete. Keep this panel separate.
+
+The replication primary is the **image-only** continual ridge policy against 50%. It uses the frozen spatial embeddings, ring scores and intercept with no explicit seat, site or campaign. To claim a useful visual advantage, also require its paired score differences against greedy Champion, the original training-selected center order, the campaign-and-seat learner and a within-site image swap all to have positive lower bounds. Compare greedy mode against stochastic Champion separately. Report the original primary and memory methods as secondary checks along with the acquisition-to-final retention measures. Use the original stratified bootstrap with 24 maps per cell, 20,000 draws and seed 2026. Keep the same 95% interval rule. Do not switch to another winner or extend the run based on these results.

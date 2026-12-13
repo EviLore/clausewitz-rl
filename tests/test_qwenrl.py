@@ -103,3 +103,28 @@ def test_mlx_reward_gradient_and_cache_guard():
     with pytest.raises(ValueError, match="projector"):
         ChoiceModel.margin(None, SimpleNamespace(training=True),
                            dict(input_ids=mx.array([[1]])), image_features=zero)
+
+
+def test_rank_uses_opposing_winners_in_same_seat_and_weights_both_maps():
+    from research.qwenrl.ranking import pairs, rank_scores
+
+    adv = np.array([1, -1, -1, -1, -1, 0, 1, 1, 1, 0, 1, 1])
+    a, b = pairs(adv, 3)
+    assert a.tolist() == [0, 0] and b.tolist() == [2, 4]
+    logits = np.zeros((len(adv), 2))
+    logits[2, 1], logits[4, 1] = -1., 1.
+    scores = rank_scores(np.array([[1, 3, 1, 1, 1, 1]]), a, b, logits)
+    np.testing.assert_allclose(scores, [[.5, .75]])
+
+
+def test_sampling_uses_training_temperature_and_keeps_ties():
+    from research.qwenrl.ranking import measurements
+
+    signs = np.tile([1, 1, -1, -1, 0, 0, -1, 1], 200)
+    logits = np.stack([signs*0., signs*TEMP*np.log(3.)], axis=1)
+    q = np.stack([.5-.5*signs, .5+.5*signs], axis=1)
+    logits[signs == 0, 0] = np.nan
+    stats = measurements(q, np.ones(len(signs), dtype=bool), logits, 12)["estimates"]
+    assert stats["change"][0] == pytest.approx(.75*.25)
+    assert stats["final_auc"] == [1.]*3
+    assert stats["initial_auc"] == [.5]*3

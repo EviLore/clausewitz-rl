@@ -29,10 +29,14 @@ def selections(root, train, dev, plan):
     return chosen
 
 
-def panel(root, excluded):
-    games = [restore_game(root, i) for i in range(128)]
+def panel(root, excluded, replica=False):
+    if replica:
+        previous = read(root / "test/start.json")["rows"]
+        excluded = excluded + [r["inputs"] for r in previous]
+        root = root / "replica"
+    games = [restore_game(root, i, replica) for i in range(128)]
     images = [render(env) for env, _ in games]
-    crossing = routes(True)
+    crossing = {} if replica else routes(True)
     hashes = [signature(item(im, "plain")) for im in images]
     hashes += [signature(sample) for pair in crossing.values() for sample in pair]
     ids = [tuple(pair) for pair in excluded + hashes]
@@ -52,13 +56,14 @@ def reload_model(policy, root, name, chosen):
     policy.model.eval()
 
 
-def score(root):
+def score(root, replica=False):
     chosen = selections(root, *development())
-    images, crossing, _ = panel(root, read(root / "config.json")["ids"])
-    folder = root / "test"
+    images, crossing, _ = panel(root, read(root / "config.json")["ids"], replica)
+    folder = (root / "replica" if replica else root) / "test"
     folder.mkdir(exist_ok=True)
     policy, initial = model("projector")
-    for name in METHODS:
+    methods = ("start", "ce") if replica else METHODS
+    for name in methods:
         sha = PROJECTOR
         if name in FITTED:
             reload_model(policy, root, name, chosen)
@@ -84,7 +89,7 @@ def score(root):
             if len(rows) % 16 == 0:
                 write(path, data)
                 print(name, len(rows), flush=True)
-        if name != "gap" and "crossings" not in data:
+        if crossing and name != "gap" and "crossings" not in data:
             data["crossings"] = evaluate(policy, list(crossing), crossing)
             write(path, data)
         print(name, "done", flush=True)
@@ -93,4 +98,6 @@ def score(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=OUT)
-    score(parser.parse_args().root)
+    parser.add_argument("--replica", action="store_true")
+    args = parser.parse_args()
+    score(args.root, args.replica)

@@ -25,10 +25,10 @@ DRAWS = 16
 ORDERS = [parse_operational_order(order(s)) for s in ("WEST", "EAST", "CENTER")]
 
 
-def case(index, attempt):
+def case(index, attempt, replica=False):
     campaign, k = divmod(index, 32)
     return Case("test", THEATER_ORDER[campaign], SITES[k//8], (k//4) % 2,
-                320000 + 1000*index + attempt)
+                (620000 if replica else 320000) + 1000*index + attempt)
 
 
 def column(env):
@@ -55,25 +55,25 @@ def play(env, agent, option, seed):
     return dict(moves=moves, score=(1+sim.outcome(side))/2)
 
 
-def config(i):
+def config(i, replica=False):
     return dict(index=i, target=5+i%4, champion=CHAMPION, turn=TURN, bias=1.25,
                 sectors=["WEST", "EAST", "unguided"], noise=.10,
-                streams=[7_000_000_000 + 10000*i + 97*k for k in range(DRAWS)])
+                streams=[(8_000_000_000 if replica else 7_000_000_000) + 10000*i + 97*k for k in range(DRAWS)])
 
 
 def simulate(task):
-    i, root, verify = task
+    i, root, verify, replica = task
     path = root / "games" / f"{i:03d}.json"
     if path.exists() and not verify:
-        if read(path)["config"] != config(i):
+        if read(path)["config"] != config(i, replica):
             raise ValueError("Different game protocol")
         return i
     torch.set_num_threads(1)
     agent = HierarchicalStaffAgent(RuleBasedStaffBackend(), CHECKPOINT, bias_strength=1.25)
-    cfg = config(i)
+    cfg = config(i, replica)
     attempts = []
     for j in range(1000):
-        t = case(i, j)
+        t = case(i, j, replica)
         env, history = start(t, agent)
         attempts.append(dict(case=asdict(t), history=history))
         if column(env) == cfg["target"]:
@@ -90,13 +90,13 @@ def simulate(task):
     return i
 
 
-def restore(root, i):
+def restore(root, i, replica=False):
     data = read(root / "games" / f"{i:03d}.json")
     attempts = data["attempts"]
-    if data["config"] != config(i) or not 1 <= len(attempts) <= 1000:
+    if data["config"] != config(i, replica) or not 1 <= len(attempts) <= 1000:
         raise ValueError("Wrong game configuration")
     for j, log in enumerate(attempts):
-        t = case(i, j)
+        t = case(i, j, replica)
         if asdict(t) != log["case"]:
             raise ValueError("Wrong game")
         env = restore_world(t, log["history"])
@@ -118,11 +118,14 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, default=OUT)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--replay", action="store_true")
+    parser.add_argument("--replica", action="store_true")
     args = parser.parse_args()
+    if args.replica:
+        args.root = args.root / "replica"
     if checkpoint_info(CHECKPOINT)["sha256"] != CHAMPION:
         raise ValueError("Wrong executor")
     (args.root / "games").mkdir(exist_ok=True, parents=True)
     with ProcessPoolExecutor(max_workers=args.workers) as workers:
-        for i in workers.map(simulate, [(i, args.root, args.replay) for i in range(128)]):
+        for i in workers.map(simulate, [(i, args.root, args.replay, args.replica) for i in range(128)]):
             if i % 8 == 7:
                 print(i+1, flush=True)

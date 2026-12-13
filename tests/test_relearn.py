@@ -17,7 +17,9 @@ def test_balance_and_random_streams():
     assert len({(t.campaign, t.site, t.side, config(i)["target"])
                 for i, t in enumerate(cases)}) == 128
     assert all(case(i, 999).seed < case(i+1, 0).seed for i in range(127))
-    assert len({k for i in range(128) for k in config(i)["streams"]}) == 128*16
+    assert case(127, 999).seed < case(0, 0, True).seed
+    assert len({k for repeat in (False, True) for i in range(128)
+                for k in config(i, repeat)["streams"]}) == 2*128*16
 
 
 def test_threshold_calibrates_one_dimension_without_changing_ranks():

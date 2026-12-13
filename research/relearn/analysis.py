@@ -123,7 +123,14 @@ def report(root):
     scores["readout"] = verify_readout(root, images)
     retention["readout"] = retention["cutoff"] = retention["gap"] = retention["start"]
     results = comparisons(scores, retention, runs)
-    return dict(dev=dev, **results)
+    extra, _, repeat_runs = panel(root, read(root / "config.json")["ids"], replica=True)
+    repeated = {}
+    for name in ("start", "ce"):
+        sha = PROJECTOR if name == "start" else chosen["models"][name]["hash"]
+        saved = read(root / "replica/test" / f"{name}.json")
+        repeated[name] = verify_rows(saved, name, sha, extra)
+    replica = comparisons(repeated, retention, repeat_runs)
+    return dict(dev=dev, replica=replica, **results)
 
 
 if __name__ == "__main__":

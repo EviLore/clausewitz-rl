@@ -1,0 +1,82 @@
+"""CPU-only tests for the visual alignment experiment."""
+
+from copy import deepcopy
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from clausewitz.llm.spatial import separate_halves
+from research.alignment.analysis import GUTTERS, choose, difference, passes, validate
+from research.alignment.controls import strip_cases
+from research.alignment.probe import BACKGROUND, PROJECTOR, VLM, item, signature, transform
+from research.alignment.worlds import candidate
+
+
+def sample():
+    return Image.fromarray(np.random.default_rng(501).integers(0, 256, (288, 288, 3), dtype=np.uint8))
+
+
+@pytest.mark.parametrize("variant", list(GUTTERS))
+def test_gutter_is_lossless_and_matches_control_cost(variant):
+    board = sample()
+    gap, control = GUTTERS[variant]
+    a = np.asarray(transform(board, variant))
+    b = np.asarray(transform(board, control))
+    assert a.shape == b.shape == (288, 288+gap, 3)
+    assert np.all(a[:, 144:144+gap] == BACKGROUND)
+    assert np.array_equal(np.concatenate((a[:, :144], a[:, 144+gap:]), axis=1), board)
+    assert np.array_equal(b[:, gap//2:-gap//2], board)
+    assert item(board, variant)[1] == item(board, control)[1] == item(board, "plain")[1]
+
+
+def test_invalid_board_or_spacing_rejected():
+    for size, gap in [((11, 12), 32), ((12, 12), 0), ((12, 12), -1)]:
+        with pytest.raises(ValueError):
+            separate_halves(Image.new("RGB", size), gap)
+
+
+def test_fixed_row_and_translations_keep_board_pixels():
+    cases = strip_cases()
+    assert len(cases) == 32
+    for j in range(8):
+        series = cases[4*j:4*j+4]
+        origin = np.asarray(series[0][1])
+        for (key, image) in series[1:]:
+            y, x = np.where(np.any(origin != np.asarray(image), axis=-1))
+            assert set(y//24) == {j+2}
+            assert set(x//24+1) == {5, key[1]}
+            for variant, left in (("east", 28), ("west", 4), ("pad_x", 16)):
+                assert np.array_equal(np.asarray(transform(image, variant))[:, left:left+288], image)
+
+
+def test_seed_windows_and_content_independent_tie_break():
+    assert len({candidate(i, j).seed for i in range(32) for j in range(1000)}) == 32000
+    assert choose(dict(gap=40, gap64=44, gap96=44)) == dict(
+        totals=dict(gap=40, gap64=44, gap96=44), selected="gap64", width=64, control="wide")
+
+
+def test_paired_gate_refuses_a_neighbor_regression_or_a_tie():
+    a = np.ones((32, 4))
+    b = a.copy()
+    b[:, 2] = 0
+    d = difference(a, b)
+    assert passes(d) and d["both"] == [1.]*3
+    assert d["gains"] == [0, 0, 32, 0]
+    assert not passes(difference(b, b))
+    a[0, 1] = 0
+    assert not passes(difference(a, b))
+
+
+def test_mirror_reverses_the_label_and_rejects_changed_tokens():
+    case = [([100, 7], sample())]
+    row = dict(key=[100, 7], grid=[1, 18, 18], size=[288, 288], tokens=81,
+               margins=[2., -2.], choice=0, inputs=signature(item(case[0][1], "mirror")))
+    record = dict(config=dict(model=VLM.name, projector=PROJECTOR, variant="mirror"), rows=[row])
+    correct, _ = validate(record, case, "mirror", 1)
+    assert correct.item() == 1.
+    for field, wrong in [("tokens", 80), ("choice", 1), ("inputs", [])]:
+        bad = deepcopy(record)
+        bad["rows"][0][field] = wrong
+        with pytest.raises(ValueError):
+            validate(bad, case, "mirror", 1)

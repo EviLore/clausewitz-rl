@@ -1,0 +1,162 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Can a vision policy beat Champion? · Clausewitz RL</title>
+<style>
+:root{--ink:#162e3e;--teal:#006559;--red:#a62940;--light:#f9f8f2;--gold:#ffda92;--line:#c7d1ce;--gray:#465f6f;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;font:17px/1.54 -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--light)}
+a{color:inherit;text-underline-offset:4px}header,footer{background:var(--ink);color:white}
+header a,footer a{color:var(--gold)}nav,footer{padding-block:20px;font:600 13px/1.5 var(--mono)}
+.wrap,main{max-width:1120px;margin:auto;padding-inline:38px}.row,nav,.controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+nav{border-bottom:1px solid #ffffff40}h1,h2,p,figure{margin:0}h1,h2{font:normal clamp(48px,5.4vw,73px)/1.02 Georgia,serif;letter-spacing:-.04em;margin:12px 0 18px}
+h2{font-size:clamp(32px,4vw,46px)}#matrix th,#matrix td{overflow-wrap:anywhere}p{max-width:845px}p+p{margin-top:15px}
+.tag{font:700 12px/1.4 var(--mono);text-transform:uppercase;color:var(--red);letter-spacing:1.4px}
+header .tag{color:var(--gold)}.hero,.split{display:grid;grid-template-columns:1.15fr 1fr;gap:6%;align-items:center;padding-block:48px}
+.hero p{color:#dce9ed}.big{font:normal clamp(50px,5.8vw,72px)/1.15 Georgia,serif;color:#94e0d2}
+.result+.result{margin-top:15px;padding-top:14px;border-top:1px solid #ffffff55}.result span{font-size:14px;display:block}.bounds{display:block;font-size:.86em;font-weight:400;color:var(--gray)}.result{line-height:1.5}.mark{color:var(--teal);font-weight:700;background:#d5eee6}.controls label{min-width:0}#branches th:last-child{max-width:105px}
+section{padding-block:42px;border-bottom:1px solid var(--line)}.note,figcaption{font-size:14px;color:var(--gray);margin:12px 0}
+.controls{justify-content:flex-start;margin:20px 0}.controls label{font-size:14px;font-weight:600}
+select,button{min-height:42px;color:var(--ink);border:1px solid #819699;border-radius:5px;padding:7px 9px;background:white;font:600 14px system-ui;cursor:pointer;max-width:100%}
+button{background:var(--ink);color:white;border:0}button:hover{background:var(--teal)}:focus-visible{outline:3px solid #de9234;outline-offset:2px}
+.split{padding:0;grid-template-columns:300px 1fr;gap:5%;align-items:start}
+img{display:block;width:100%;image-rendering:pixelated}table{border-collapse:collapse;width:100%;margin:20px 0;text-align:right;font-size:15px}
+td,th{padding:10px 6px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--gray);vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}.focus{font-weight:700;background:#d5eee6}
+.banner{background:var(--ink);color:white;padding:16px 20px;margin:14px 0;border-radius:5px}
+.good{color:var(--teal);font-weight:700}.bad{color:var(--red);font-weight:700}
+#matrix td:not(:first-child){border:2px solid var(--light);text-align:center}#matrix th:not(:first-child){text-align:center}
+@media(max-width:820px){.hero,.split{grid-template-columns:1fr;gap:22px}.hero{padding-block:32px}.wrap,main{padding-inline:20px}.big{font-size:52px}figure{max-width:320px;margin:auto}section{padding-block:30px}body{font-size:16px}td,th{padding:8px 4px;font-size:13px}}
+@media(max-width:540px){.wrap,main{padding-inline:14px}nav,footer{font-size:11px}.controls label{display:flex;width:100%;justify-content:space-between;align-items:center}.controls{gap:9px}.controls button{flex:1}td,th{padding:8px 3px;font-size:12px}select{max-width:72%}h1{font-size:45px}.banner{padding:13px}#matrix{table-layout:fixed}#matrix th:first-child{width:30%}}
+@media(max-width:360px){.wrap,main{padding-inline:10px}td,th{font-size:11px}h1{font-size:41px}}
+</style></head>
+<body><header><div class="wrap">
+<nav><span>CLAUSEWITZ / RL</span><a href="relearn.html">The earlier experiment</a><a href="#games">Inspect a match ↓</a></nav>
+<div class="hero"><div><div class="tag">Vision · Reinforcement learning · Retention</div>
+<h1>Can a vision policy beat Champion?</h1>
+<p>We trained a policy on Qwen’s frozen visual features to make one choice at the opening of a game. It could leave Champion alone, change how it plays or hand control to another player. The only reward was the final result.</p></div>
+<div id="headline"></div></div>
+</div></header>
+<main>
+<section><div class="tag">01 / The benchmark</div>
+<h2>What did the selector add?</h2>
+<p><strong>Neither visual player reliably beat Champion.</strong> The first test gave the image-only player a promising 53.09%. We chose that player for a larger independent test and kept its weights unchanged. It scored 49.77% on the new maps.</p>
+<table><thead><tr><th>Opening policy</th><th>First test<br>640 maps</th><th>Replication<br>960 maps</th></tr></thead><tbody id="results"></tbody></table>
+<p class="note">Green marks the policy chosen in advance for each test. We played both seats on every map across four campaigns and ten sites. A win earns a point and a draw half. 95% intervals resample complete maps within each campaign and site. Center guidance was the highest-scoring fixed strategy on training games. “Shuffled” comparisons below average the decisions made on all other matching boards.</p>
+<p>Center guidance was the strongest fixed option during training. In the replication, it beat the image-only policy by <strong>2.58 percentage points</strong> on the same maps (95% interval 0.60 to 4.56). Greedy Champion’s early lead also shrank.</p>
+</section>
+<section id="games"><div class="tag">02 / Every held-out opening</div>
+<h2>How did the five choices play out?</h2>
+<p>Both policies see the image. The first also gets campaign and seat. Blue pieces are friendly. The yellow ring marks the active piece. When playing second, the selector sees the board after Champion’s opening turn. Switch stages to see earlier decisions in the forward campaign order.</p>
+<div class="controls">
+<label>Test <select id="sample"><option>First test</option><option>Replication</option></select></label>
+<label>Policy <select id="model"><option value="visual">Image + campaign + seat</option><option value="image">Image only</option></select></label>
+<label>Campaign <select id="campaign"></select></label>
+<label>Site <select id="site"></select></label>
+<label>Map <select id="map"></select></label>
+<label>Seat <select id="seat"><option>First</option><option>Second</option></select></label>
+<label>After stage <select id="stage"></select></label>
+<button id="next">Next change across stages</button><button id="disagree">Next policy disagreement</button></div>
+<div class="split" aria-live="polite"><figure><img id="image" alt=""><figcaption id="caption"></figcaption></figure>
+<div><div class="tag" id="decision"></div>
+<table><thead><tr><th>Mode</th><th>Result</th><th>Moves</th><th>Chosen at stage 4</th></tr></thead><tbody id="branches"></tbody></table>
+<div class="banner" id="explain"></div></div></div>
+<p id="differences"></p>
+<p class="note">Each result comes from a complete game with the same opening and initial random streams. The five outcomes are visible here for comparison. The policy chose without seeing them. Highlighting a different checkpoint reuses the branch corresponding to its recorded choice.</p>
+</section>
+<section><div class="tag">03 / Continual learning</div>
+<h2>What did the policy retain?</h2>
+<p>Continual ridge updates two running sums from each campaign’s visual features and terminal rewards. They let it reconstruct the joint ridge fit without storing old boards. The replay learners instead retain 24 maps from each past campaign.</p>
+<div class="controls"><label>Test <select id="group"><option>First test</option><option>Replication</option></select></label><label>Method <select id="method"></select></label>
+<label>Campaign order <select id="order"><option value="forward">Forward</option><option value="reverse">Reverse</option></select></label></div>
+<table id="matrix"><thead><tr><th>Just learned</th><th>Schwer&shy;punkt</th><th>Klein&shy;krieg</th><th>Nebel</th><th>Kulmi&shy;nation</th></tr></thead><tbody id="cells"></tbody></table>
+<div class="banner" id="retention"></div>
+<p class="note">Each column tests one campaign on the same fresh maps at every stage. Cells above 50% are teal. Earlier rows also show performance on campaigns the learner has yet to see. Replay and policy-gradient variants use the image, campaign and seat. Their scores average five memory seeds.</p>
+<p>The full policy matched the joint fit in either order. Its estimated retention advantage over learning just the latest campaign was +0.94 points on the first test and −1.08 on the replication in forward order. Both intervals include zero.</p>
+</section>
+<section><div class="tag">04 / Visual evidence</div>
+<h2>Does the image change the score?</h2>
+<p>We changed the information available to the learner and also gave the trained model other boards from the same campaign and seat. Positive differences favor the primary policy for each test. The table shows percentage points with paired 95% intervals. The “true half” control adds the active piece’s exact side of the board to campaign, seat and site.</p>
+<table><thead><tr><th>Comparison</th><th>First test<br>Full policy</th><th>Replication<br>Image only</th></tr></thead><tbody id="controls"></tbody></table>
+<p>Matching the image to its actual board made little measurable difference. Against swaps within the same site, the full policy gained 0.28 points in the first test. The image-only policy lost 0.49 points in the replication. Neither difference was conclusive. <strong>This tests one opening choice.</strong> A policy that can reconsider after seeing play unfold may behave differently.</p>
+</section></main>
+<footer><div class="wrap row"><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/selector/results.md">Technical report ↗</a><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/selector/protocol.md">First protocol ↗</a><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/selector/replication.md">Replication ↗</a><a href="https://github.com/EviLore/clausewitz-rl/tree/main/research/selector">Code ↗</a></div></footer>
+<script>
+const data=__DATA__;
+const el=k=>document.getElementById(k), panels=data.panels;
+let panel=panels[0];
+const modes=['Champion','Greedy Champion','Center guidance','Tactical advice','TacticalBot'];
+const descriptions=['Use Champion’s usual action sampling.','Take Champion’s most probable legal move every time.','Give Champion the game’s default center order.','Increase the logit of TacticalBot’s suggestion by three before sampling from Champion.','Let TacticalBot play the full game.'];
+const campaigns=['Schwerpunkt','Kleinkrieg','Nebel Vedettes','Kulminationspunkt'];
+const methods={visual:'Image + campaign + seat',image:'Image only',replay:'Bounded replay',pg:'Policy gradient + replay',latest:'Latest campaign only'};
+const pct=x=>(100*x).toFixed(2)+'%',pp=x=>(x<0?'−':x>0?'+':'')+Math.abs(100*x).toFixed(2);
+const range=(s,f)=>f(s[1])+' to '+f(s[2]);
+const row=(values,focus)=>'<tr class="'+(focus?'focus':'')+'">'+values.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+for(const [index,p] of panels.entries()){
+ const result=p.summary.levels[p.primary],d=p.summary.details;
+ el('headline').innerHTML+='<div class="result"><div class="tag">'+(index?'Replication · Image only':'First test · Image + campaign + seat')+'</div><div class="big">'+pct(result[0])+'</div><span>95% interval '+range(result,pct)+'</span><span>'+d.wins+' wins · '+d.losses+' losses · '+d.draws+' draws</span></div>';
+}
+function estimates(table,labels,field,format){
+ for(const [k,name] of Object.entries(labels)){
+  const values=panels.map(p=>{
+   const s=p.summary[field][k];
+   return '<td class="'+(k===p.primary?'mark':'')+'">'+format(s[0])+'<span class="bounds">'+range(s,format)+'</span></td>';
+  });
+  el(table).innerHTML+='<tr><td>'+name+'</td>'+values.join('')+'</tr>';
+ }
+}
+estimates('results',{...methods,center:'Fixed · Center guidance',greedy:'Greedy Champion',advice:'Tactical advice',tactical:'TacticalBot',defer:'Champion self-play'},'levels',pct);
+estimates('controls',{fixed:'Best fixed in training',greedy:'Greedy Champion',blind:'Campaign and seat',context:'Campaign, seat and site',exact:'Site + context + true half',ring:'Ring + campaign + seat',swap:'Shuffled boards',local:'Shuffled within site'},'effects',pp);
+function options(id,labels){labels.forEach((s,i)=>el(id).add(new Option(s,i)))}
+options('campaign',campaigns);options('site',data.sites.map(s=>s.replaceAll('_',' ')));
+options('stage',campaigns.map((c,i)=>(i+1)+' · '+c));
+el('stage').selectedIndex=3;
+for(const [k,v] of Object.entries(methods))el('method').add(new Option(v,k));
+const idx=k=>el(k).selectedIndex;
+const model=()=>el('model').value;
+el('sample').onchange=()=>{
+ panel=panels[idx('sample')];
+ el('model').value=panel.primary;el('map').length=0;
+ options('map',Array.from({length:panel.n},(_,i)=>i+1));
+ const different=panel.examples.filter(b=>b.choices.visual[3]!==b.choices.image[3]);
+ const changed=different.filter(b=>b.results[b.choices.visual[3]]!==b.results[b.choices.image[3]]);
+ el('differences').textContent='At the final stage the two policies disagreed on '+different.length+' of '+panel.examples.length.toLocaleString('en-US')+' openings in this test. The game result changed on '+changed.length+' of them.';
+ display();
+};
+const current=()=>((idx('campaign')*data.sites.length+idx('site'))*panel.n+idx('map'))*2+idx('seat');
+function display(){
+ const b=panel.examples[current()],pick=b.choices[model()][idx('stage')];
+ el('image').src=b.image;el('image').alt='Opening on map '+b.id+', seat '+(idx('seat')+1);
+ el('caption').textContent='Map seed '+b.id+' · '+(idx('seat')?'second':'first')+' player';
+ el('decision').textContent='Selected · '+modes[pick];
+ el('branches').innerHTML=modes.map((name,i)=>{
+  const text=['Loss','Draw','Win'][2*b.results[i]];
+  const label='<span class="'+(text==='Win'?'good':text==='Loss'?'bad':'')+'">'+text+'</span>';
+  return row([name,label,b.lengths[i],panel.counts[model()][i]+' / '+panel.examples.length.toLocaleString('en-US')],i===pick);
+ }).join('');
+ const other=b.choices[model()==='image'?'visual':'image'][idx('stage')];
+ el('explain').textContent=descriptions[pick]+(other===pick?' Both policies agree.':' The other policy chose '+modes[other]+'.');
+}
+function change(disagree){
+ for(let i=1;i<=panel.examples.length;i++){
+  const j=(current()+i)%panel.examples.length,b=panel.examples[j];
+  if(disagree ? b.choices.image[idx('stage')]===b.choices.visual[idx('stage')] : new Set(b.choices[model()]).size===1)continue;
+  el('campaign').selectedIndex=Math.floor(j/(2*panel.n*data.sites.length));
+  el('site').selectedIndex=Math.floor(j/(2*panel.n))%data.sites.length;
+  el('map').selectedIndex=Math.floor(j/2)%panel.n;el('seat').selectedIndex=j%2;
+  break;
+ }
+ display();
+}
+for(const id of ['campaign','site','map','seat','stage','model'])el(id).onchange=display;
+el('next').onclick=()=>change(false);el('disagree').onclick=()=>change(true);el('sample').onchange();
+function matrix(){
+ const way=el('order').value, a=panels[idx('group')].summary.continual[way][el('method').value];
+ el('cells').innerHTML=a.scores.map((s,i)=>'<tr><td>'+['Schwerpunkt','Kleinkrieg','Nebel','Kulmination'][way==='forward'?i:3-i]+'</td>'+s.map(v=>{
+ const rgb=v>=.5?'0,130,107':'190,69,77';
+ return '<td style="background:rgba('+rgb+','+Math.min(.32,Math.abs(v-.5)*2.3)+')">'+(100*v).toFixed(1)+'%</td>';
+ }).join('')+'</tr>').join('');
+ const score=a.final.reduce((s,x)=>s+x)/a.final.length;
+ const stats=panels[idx('group')].retention[way][el('method').value];
+ el('retention').textContent='Final score '+pct(score)+'. The average change on the first three campaigns from initial learning to the end was '+pp(a.change)+' percentage points (95% interval '+range(stats.change,pp)+').'+(stats.vs_latest?' Compared with training on the latest campaign alone, the change was '+pp(stats.vs_latest[0])+' points ('+range(stats.vs_latest,pp)+').':'');
+}
+el('group').onchange=matrix;el('order').onchange=matrix;el('method').onchange=matrix;matrix();
+</script></body></html>

@@ -49,6 +49,12 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 
 ## Current evaluation protocol
 
+**[Can a vision policy beat Champion?](https://www.tylermalka.com/clausewitz-rl/selector.html)** · [Technical report](research/selector/results.md) · [Protocol](research/selector/protocol.md) · [Replication](research/selector/replication.md) · [Data for offline verification](research/data/selector.zip)
+
+We trained a policy on Qwen3.5-4B visual features and final game rewards across four campaigns. An image-only selector scored 53.09% against Champion, then 49.77% on 960 fresh maps. Fixed center guidance scored 52.34% on those same maps. Inspect all 3,200 held-out openings, compare the five outcomes and trace what each learner retained as the campaigns changed.
+
+[![Two independent tests of visual decision policies against Champion PPO](research/data/selector.png)](https://www.tylermalka.com/clausewitz-rl/selector.html)
+
 **[Does learning the boundary help Qwen play?](https://www.tylermalka.com/clausewitz-rl/relearn.html)** · [Technical report](research/relearn/results.md) · [Protocol](research/relearn/protocol.md) · [Data for offline verification](research/data/relearn.zip)
 
 Training on adjacent columns gave Qwen3.5-4B 13 more correct column-seven answers on each of two independent panels. A small classifier on frozen visual features got 124/128 and 127/128 correct. Across 12,288 game continuations, routing an order to the predicted side showed no game-score gain. Inspect a position and compare the outcomes of all three choices under matched seeds.

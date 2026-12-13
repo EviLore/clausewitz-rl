@@ -49,6 +49,12 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 
 ## Current evaluation protocol
 
+**[Why does Qwen miss column seven?](https://www.tylermalka.com/clausewitz-rl/alignment.html)** · [Technical report](research/alignment/results.md) · [Protocol](research/alignment/protocol.md) · [Data for offline verification](research/data/alignment.zip)
+
+On 32 new boards, Qwen3.5-4B located the ring in the first column on the right 7 times. Adding 64 pixels of padding at the edges gave 6 correct. Moving the same pixels to the middle gave **30 correct**. The crossing-trained visual projector amplified a leftward bias. Inspect every board and switch on the vision grid to see what changed.
+
+[![Qwen ring localization with the original image, outer padding and a center gutter](research/data/alignment.png)](https://www.tylermalka.com/clausewitz-rl/alignment.html)
+
 **[Thirty checkpoints, five stubborn mistakes](https://www.tylermalka.com/clausewitz-rl/selective.html)** · [Technical report](research/selective/results.md) · [Protocol](research/selective/protocol.md) · [Data for offline verification](research/data/selective.zip)
 
 All 30 trained checkpoints retained the previous crossing skill and missed the same five ring placements. On 16 fresh boards, Qwen3.5-4B answered “right” correctly 4 times in column seven and 13 times in column eight. The interactive report lets you change the center guide, inspect all 16 boards and compare four replay strategies.

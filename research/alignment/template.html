@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why Qwen misses column seven · Clausewitz-RL</title>
+<style>
+:root{--ink:#152b3c;--muted:#425c6a;--paper:#faf9f3;--sea:#006a61;--red:#a72d42;--gold:#ffcf84;--line:#c7cfc9;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{font:17px/1.54 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);margin:0;font-variant-numeric:tabular-nums}
+.wrap,main{max-width:1120px;margin:auto;padding-inline:40px}
+header,footer{background:var(--ink);color:var(--paper)}
+a{color:inherit;text-underline-offset:4px}header a,footer a{color:var(--gold)}
+nav,.row,.controls{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap}
+nav,footer{padding:20px 0;font:600 13px/1.5 var(--mono)}nav{border-bottom:1px solid #ffffff40}
+.hero{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:8%;padding:47px 0 55px}
+.tag{color:var(--red);font:700 12px/1.5 var(--mono);letter-spacing:1.5px;text-transform:uppercase}
+header .tag{color:var(--gold)}
+h1,h2,p{margin:0}h1,h2{font:normal clamp(44px,5.5vw,73px)/1.04 Georgia,serif;letter-spacing:-.042em;margin:10px 0 18px}
+h2{font-size:clamp(32px,3.7vw,48px)}p{max-width:850px}p+p{margin-top:14px}
+.hero p{color:#dce4e9;font-size:18px}
+.hero .note{color:#bfced8;font-size:14px}
+.big{font:normal 37px Georgia,serif;color:#f8e4b0}
+.bar{height:10px;background:#ffffff20;margin:6px 0 15px}
+.bar i{display:block;height:100%;background:#f4d098}
+#bars>div:last-child .big{color:#91e1d2}
+#bars>div:last-child i{background:#91e1d2}
+section{border-bottom:1px solid var(--line);padding:42px 0}
+.note{font-size:14px;line-height:1.52;color:var(--muted);margin-top:16px}
+.controls{justify-content:flex-start;gap:14px 25px;margin:24px 0 18px}
+label{font-weight:600;font-size:14px}
+select,button{background:white;color:var(--ink);border:1px solid #83969d;font:inherit;font-size:14px;font-weight:600;padding:10px;border-radius:5px;margin-left:5px;cursor:pointer;min-height:43px}
+input{accent-color:var(--sea);width:17px;height:17px;vertical-align:middle;cursor:pointer}
+:focus-visible{outline:3px solid #db8929;outline-offset:3px}
+#earlier{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin-bottom:16px}
+#earlier div{font-size:14px;line-height:1.6}
+#earlier img{display:block;width:100%;margin:5px 0}
+#earlier span{display:flex;justify-content:space-between;color:var(--sea)}
+.triplet{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+figure{margin:0;background:#efefe7;border-radius:6px;padding:12px 13px 14px}
+figcaption{font-weight:650;margin:0 0 10px}
+.mat{background:#dce3df;display:grid;place-items:center;aspect-ratio:11/9}
+.sheet{position:relative;width:100%}.sheet.narrow{width:81.81818%}
+.sheet img{display:block;width:100%;image-rendering:pixelated}
+.grid .sheet:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,#fff 1px,transparent 1px),linear-gradient(to bottom,#fff 1px,transparent 1px);background-size:9.09091% 11.11111%;border-right:1px solid white;border-bottom:1px solid white}
+.grid .sheet.narrow:after{background-size:11.11111% 11.11111%}
+figcaption small{font-family:var(--mono);font-size:12px;color:var(--muted);font-weight:500}
+.response{color:var(--sea);font-size:21px;font-weight:700;margin-top:10px}.error{color:var(--red)}
+figure .note{font-size:13px;margin:1px 0 0}
+table{border-collapse:collapse;width:100%;margin:20px 0;text-align:right;font-size:15px}
+td,th{padding:10px 6px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--muted)}
+td:first-child,th:first-child{text-align:left}tr.focus{background:#d6ede7;font-weight:650}
+.highlight{background:var(--ink);color:white;padding:20px 25px;border-radius:6px;margin:20px 0}
+.highlight b{color:var(--gold)}
+details{margin-top:20px}summary{cursor:pointer;color:var(--sea);font-weight:650}
+@media(max-width:800px){.wrap,main{padding-inline:20px}.hero{grid-template-columns:1fr;gap:24px;padding:30px 0}.hero p,body{font-size:16px}.big{font-size:30px}.bar{margin-bottom:10px;height:8px}section{padding:30px 0}.triplet{gap:8px}figure{padding:8px}figcaption{font-size:15px}figcaption small{display:block}.response{font-size:17px}nav{font-size:11px}td,th{padding:9px 4px;font-size:13px}.highlight{padding:16px}}
+@media(max-width:570px){.triplet{grid-template-columns:1fr}figure{display:grid;grid-template-columns:48% 1fr;gap:1px 14px;align-items:center;padding:11px}.mat{grid-column:1;grid-row:1/4}figcaption,.response,figure .note{grid-column:2;margin:0}.controls{gap:10px}label{display:flex;justify-content:space-between;align-items:center;width:100%}label:last-child{justify-content:flex-start;gap:5px}h1{font-size:44px}.wrap,main{padding-inline:16px}td,th{font-size:12px;padding:8px 3px}}
+@media(max-width:370px){td,th{font-size:11px}.wrap,main{padding-inline:12px}h1{font-size:39px}.controls label,select{font-size:13px}}
+</style></head>
+<body>
+<header><div class="wrap">
+<nav><span>CLAUSEWITZ / RL</span><a href="selective.html">The original failure</a><a href="#boards">Inspect a board ↓</a></nav>
+<div class="hero"><div>
+<div class="tag">Vision experiment · Qwen3.5-4B</div>
+<h1>Why does Qwen miss column seven?</h1>
+<p>All 30 checkpoints in our last study missed the same five rings. Each was in the first column on the right. This time we kept the weights fixed and changed where the board sat in the image.</p>
+</div><div><div class="tag" style="margin-bottom:16px">Column seven · 32 fresh boards</div><div id="bars"></div>
+<p class="note">Correct answers from the crossing-trained projector. Both wider images contain the same pixels, arranged differently.</p></div>
+</div></div></header>
+<main>
+<section id="boards">
+<div class="tag">01 / Inspect the evidence</div>
+<h2>Put the space in the middle.</h2>
+<p>Which half contains the gold ring? Columns five and six are left. Seven and eight are right. Switch boards or move the ring. Compare the model’s answers to the same question on three views of the same position.</p>
+<div class="controls">
+<label>Board <select id="board"></select></label>
+<label>Column <select id="col"><option>5</option><option>6</option><option selected>7</option><option>8</option></select></label>
+<label>Scoring <select id="order"><option>Both orders</option><option>Left first</option><option>Right first</option></select></label>
+<label><input id="grid" type="checkbox"> Show visual grid</label>
+</div>
+<div class="triplet" id="views" aria-live="polite"></div>
+<p class="note">The viewer can show either prompt separately. All main results combine both orders. The percentage converts the combined log odds into a two-choice score for the correct half. It is uncalibrated. The optional white grid is for readers only. It marks 32-pixel regions merged by Qwen’s vision encoder. Attention can mix information across regions.</p>
+<div class="highlight" id="effect"></div>
+<p>The gap corrected 23 of 25 column-seven errors and nine more in column eight. Every previously correct answer stayed correct. On 29 boards the model got all four placements right, up from seven.</p>
+<table><thead><tr><th>Correct / 32</th><th>Col 5</th><th>Col 6</th><th>Col 7</th><th>Col 8</th><th>Both<br>6 &amp; 7</th></tr></thead><tbody id="held"></tbody></table>
+<p class="note">We took the first eligible turn-four position for each combination of campaign, site and starting side. Each needed a friendly piece in all four middle columns. We resampled boards within campaigns 20,000 times, keeping all four answers together. The starting example is the first corrected column-seven error in test order.</p>
+</section>
+<section>
+<div class="tag">02 / The controls</div><h2>Is it just the grid?</h2>
+<p>The 288-pixel board becomes nine visual regions across. The centers of columns six and seven fall in the same region. Adding 16 pixels on each outer edge puts them in different regions. That alone helped on only one more board.</p>
+<table><thead><tr><th>Earlier boards</th><th>Visual<br>tokens</th><th>Col 6</th><th>Col 7</th><th>Col 8</th></tr></thead><tbody id="dev"></tbody></table>
+<p>The 64-pixel gutter moves each half one full visual region farther from the center than the equally wide border does. The position within each 32-pixel region stays the same. Every original board pixel survives. The token cost rises from 81 to 99 per image.</p>
+<details><summary>What happened when we mirrored the board?</summary>
+<p class="note">The 16 pieces in column six were all classified correctly. After reflection into column seven, only three were. The 16 pieces in column seven went from four correct to fourteen after reflection into column six. We reversed the expected answers along with the image.</p>
+</details>
+<p class="note">We chose the gutter on these 16 earlier boards. Both 64 and 96 pixels got 47 of 48 answers right. We selected the narrower option before evaluating the 32 fresh boards above. Their scores are separate.</p>
+</section>
+<section><div class="tag">03 / Position and training</div><h2>What changes the answer?</h2>
+<p>On eight artificial test rows, we held the ring’s board column fixed and slid the entire board inside a frame. This moves the pixels without changing which half of the board contains the ring.</p>
+<table><thead><tr><th>Correct / 8</th><th>Col 5</th><th>Col 6</th><th>Col 7</th><th>Col 8</th></tr></thead><tbody id="row"></tbody></table>
+<p>Moving the board 24 pixels to the right increased the score for “right” on seven of eight column-seven examples. Only three ended up correct. Moving the halves apart with the gutter got seven of eight right. The model is sensitive to location within the image, but the ring’s horizontal coordinate alone cannot explain every answer.</p>
+<p>We also replaced the trained visual projector with Qwen’s original one. The language weights, board pixels and question stayed the same for each comparison.</p>
+<table><thead><tr><th>Correct / 32</th><th>Col 5</th><th>Col 6</th><th>Col 7</th><th>Col 8</th></tr></thead><tbody id="projectors"></tbody></table>
+<p>On the original board, changing only the projector flipped 29 answers. All 29 moved from right to left. Seven became correct on the left and 22 became wrong on the right. With a gap, both projectors scored 125/128. This is evidence about one crossing checkpoint.</p>
+</section><section>
+<div class="tag">04 / Continual learning</div>
+<h2>What about the original five?</h2>
+<div id="earlier"></div>
+<p class="note">Corrected answers out of 15 checkpoints per group. Each image was missed by all 30 on the original board. LoRA checkpoints also trained the projector.</p>
+<p>We ran all 32 earlier questions again at every fitted checkpoint. The gap fixed 126 of the 150 repeated misses on these five images. Twenty-two checkpoints got all 32 questions right. Every remaining error came from training stream 71, and the projector-only and LoRA runs made the same mistakes for each replay method.</p>
+<h2>Does answer order matter?</h2>
+<p>All three remaining misses on the 32 new boards changed sides when we swapped A and B. Listing left first scored 128/128, a pattern we spotted after scoring. On another 32 independent boards, left first got 127/128, right first 116/128 and combining both 125/128. The paired interval for the two extra correct answers included zero. We retained both orders. Try board 241000, column seven, in the viewer above.</p>
+<p class="note">The gutter is specific to localization. It changes apparent distances, so we keep the normal board for movement and game play. No results here measure game strength.</p>
+</section>
+</main>
+<footer><div class="wrap row"><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/alignment/results.md">Technical report ↗</a><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/alignment/protocol.md">Protocol ↗</a></div></footer>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id), methods=data.methods, scores=data.metrics;
+const titles=['Original','Outer padding','Center gutter'];
+const margins=Object.fromEntries(methods.map(k=>[k,data.raw[k].map(([a,b])=>(b-a)/2)]));
+const pp=x=>(x>0?'+':x<0?'−':'')+Math.abs(100*x).toFixed(2);
+function row(name,cells,highlight){
+ return '<tr class="'+(highlight?'focus':'')+'"><td>'+name+'</td>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+}
+methods.forEach((key,i)=>{
+ const stats=scores.test[key], n=stats.counts[2];
+ el('bars').innerHTML+='<div><div class="row"><span>'+titles[i]+'</span><strong class="big">'+n+' / 32</strong></div><div class="bar"><i style="width:'+100*n/32+'%"></i></div></div>';
+ el('held').innerHTML+=row(titles[i],stats.counts.concat(stats.both),i===2);
+});
+data.boards.forEach((b,i)=>el('board').add(new Option(b.id,i)));
+const idx=data.boards.findIndex((b,i)=>margins.plain[4*i+2]<=0 && margins[methods[2]][4*i+2]>0);
+el('board').selectedIndex=Math.max(idx,0);
+function display(){
+ const j=el('board').selectedIndex,c=el('col').selectedIndex,b=data.boards[j];
+ el('views').classList.toggle('grid',el('grid').checked);
+ el('views').innerHTML=methods.map((key,i)=>{
+ const order=el('order').selectedIndex,[a,z]=data.raw[key][4*j+c];
+ const d=[margins[key][4*j+c],-a,z][order],right=order===2?d>=0:d>0;
+ const ok=right===(c>=2),p=100/(1+Math.exp(c<2?d:-d));
+ return '<figure><figcaption>'+titles[i]+' <small>'+(i?352:288)+' × 288</small></figcaption><div class="mat"><div class="sheet '+(i?'':'narrow')+'"><img src="'+b.images[key][c]+'" alt="'+titles[i]+', board '+b.id+', ring in column '+(5+c)+'"></div></div><div class="response '+(ok?'':'error')+'">'+(right?'Right':'Left')+(ok?' ✓':' ✕')+'</div><div class="note">'+p.toFixed(1)+'% on '+(c<2?'left':'right')+'</div></figure>';
+ }).join('');
+}
+for(const id of ['col','board','grid','order'])el(id).onchange=display;display();
+const [x,l,h]=scores.contrasts.plain.columns[2];
+el('effect').innerHTML='<b>'+pp(x)+' percentage points</b> on column seven versus the original image. Paired 95% interval '+pp(l)+' to '+pp(h)+' points.';
+for(const [key,title,cost] of [['plain','Original',81],['explicit','Explicit column ranges',81],['pad_y','Outer padding, vertical',90],['pad_x','Outer padding, horizontal',90],['gap','32 px gap',90],['wide','64 px outer padding',99],['gap64','64 px gap',99],['border96','96 px outer padding',108],['gap96','96 px gap',108],['scale352','Resize to 352²',121],['scale384','Resize to 384²',144]]){
+ el('dev').innerHTML+=row(title,[cost,...scores.dev[key].counts],key===methods[2]);
+}
+for(const [k,n] of [['west','12 px left'],['pad_x','Centered'],['east','12 px right']])el('row').innerHTML+=row(n,scores.row[k].counts,false);
+for(const k of ['original','trained'])for(const i of [0,2]){
+ el('projectors').innerHTML+=row((k==='original'?'Base':'Trained')+' · '+titles[i],data.base[k][methods[i]].counts,k==='trained'&&i===2);
+}
+for(const board of data.earlier){
+ el('earlier').innerHTML+='<div><b>Board '+board.id+'</b><img alt="Center gap on historical case '+board.id+'" src="'+board.image+'"><span>Projector <b>'+board.counts[0]+'/15</b></span><span>+ LoRA <b>'+board.counts[1]+'/15</b></span></div>';
+}
+</script></body></html>

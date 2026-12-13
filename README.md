@@ -15,6 +15,10 @@
 
 ---
 
+## [Learn how a game teaches Qwen](https://www.tylermalka.com/clausewitz-rl/learn.html)
+
+Follow a real board from pixels to reward and a weight update. Two optional primers and eight core lessons cover probability, neural networks, logits, expected value, backpropagation, shared weights, LoRA, the visual projector, continual learning and evaluation. Try the [two-board gradient example](https://www.tylermalka.com/clausewitz-rl/learn.html#shared), answer 20 practice questions and review missed concepts. Progress stays in your browser. Open **Learn** in the local Arena or [download the ten-page guide](docs/qwen-learning.pdf).
+
 ## Quick Launch (Try It in 30 Seconds)
 
 Clone, install, and start the interactive browser Arena (play as Human vs. AI, or watch AI vs. AI):
@@ -48,6 +52,12 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 ---
 
 ## Current evaluation protocol
+
+**[Can Qwen learn to beat Champion?](https://www.tylermalka.com/clausewitz-rl/qwenrl.html)** · [Technical report](research/qwenrl/results.md) · [Protocol](research/qwenrl/protocol.md) · [Game and training records](research/data/qwenrl.zip)
+
+We trained Qwen3.5-4B’s visual projector and language LoRA directly on game rewards. The median switch probability rose from 24.90% to 33.92% on boards where the choices scored differently. Qwen kept the center strategy on all 1,507 eligible test boards and scored 51.23% against Champion (95% interval 49.45% to 52.97%). The fixed strategy earned the same score.
+
+[![Qwen’s preferences and the gameplay test](research/data/qwenrl.png)](https://www.tylermalka.com/clausewitz-rl/qwenrl.html)
 
 **[Which games should a player remember?](https://www.tylermalka.com/clausewitz-rl/priority.html)** · [Technical report](research/priority/results.md) · [Protocol](research/priority/protocol.md) · [New evaluation data](research/data/priority.zip)
 

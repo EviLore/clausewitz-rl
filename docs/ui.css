@@ -97,6 +97,7 @@ button:disabled { opacity: .48; cursor: default; }
 }
 @media (max-width: 440px) {
   .masthead { padding-inline: 8px; }
+  .masthead nav[aria-label="Main"] { gap: clamp(6px, 2.5vw, 11px); font-size: clamp(11px, 3.3vw, 13px); }
   .brand { gap: 5px; font-size: 13px; }
   .brand small { margin-left: -5px; }
   .brand::before { width: 24px; height: 24px; }

@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How a game teaches Qwen · Clausewitz RL</title>
+<style>
+:root{--navy:#112f40;--teal:#006958;--ink:#172e3a;--rust:#a43c2a;--line:#d2dbd6;--soft:#e5f2eb;--gold:#ffda92;--muted:#445f6b;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:#faf9f3;color:var(--ink);font:17px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--navy);color:white}header a{color:var(--gold)}
+nav,.flex,.controls,.ends{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+nav{max-width:1190px;margin:auto;padding:20px 28px;font-size:14px;gap:18px}nav b{margin-right:auto;letter-spacing:.05em;font:600 14px var(--mono)}
+a{color:var(--teal);text-underline-offset:4px}a:hover{text-decoration-thickness:2px}
+.layout{display:grid;grid-template-columns:248px minmax(0,790px);gap:6%;max-width:1190px;margin:auto;padding:48px 28px}
+aside{align-self:start;position:sticky;top:24px;font-size:14px}aside a,aside button{display:block;padding:10px 9px}
+#chapters a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+#chapters a[aria-current],#chapters a:hover{background:var(--soft);color:var(--teal);font-weight:700}
+#chapters span,.tag{font:700 12px/1.5 var(--mono);color:var(--rust);letter-spacing:.09em;text-transform:uppercase}
+h1,h2,h3,p,figure{margin:0}h1,h2,h3{font:normal clamp(36px,4.3vw,56px)/1.04 Georgia,serif;letter-spacing:-.034em;margin:13px 0 23px}
+h3{font-size:28px;margin:22px 0 10px}p{margin:13px 0}.intro{font:23px/1.42 Georgia,serif;color:var(--teal)}
+.small,.note,figcaption{font-size:14px;color:var(--muted);line-height:1.5}figcaption{margin-top:9px}
+button,select,.go{cursor:pointer;padding:10px 14px;color:var(--navy);background:white;border:1px solid #afbdbd;border-radius:6px;font:600 15px/1.4 system-ui}
+.go{display:inline-block;text-decoration:none}button:hover,.go:hover{border-color:var(--teal);background:var(--soft)}
+button.primary,.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:var(--navy);color:white}
+button:disabled{cursor:default;opacity:.65}:focus-visible{outline:3px solid #c47417;outline-offset:3px}
+progress,input{accent-color:var(--teal);width:100%;margin:8px 0}input[type=range]{cursor:pointer}
+progress{height:12px}#chapters{margin:12px 0}#saved{margin:10px 0}
+figure,.box,.quiz,.lab{border:1px solid var(--line);background:white;padding:20px;border-radius:9px;margin:20px 0}
+.box>:first-child,.lab>:first-child,.quiz>:first-child{margin-top:0}.box>:last-child,.lab>:last-child,.quiz>:last-child{margin-bottom:0}
+.duo,.trio{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}.trio{grid-template-columns:repeat(3,1fr)}
+.board{width:100%;max-width:288px;image-rendering:pixelated;display:block;margin:auto}
+.token,.rule,.eq{background:var(--soft);color:var(--teal);border-radius:6px;padding:14px;font-size:16px;margin:14px 0}
+.rule{background:var(--navy);color:white}.eq,code,.mono{font:600 15px/1.6 var(--mono);overflow-wrap:anywhere}
+.token b,.big{display:block;font:normal 32px Georgia,serif}.rust{color:var(--rust)}.flow{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:18px 0}
+.flow div{padding:14px 9px;border-radius:6px;border:1px solid var(--line);flex:1;text-align:center;line-height:1.45;background:white}
+.flow small{display:block;color:var(--muted)}.flow .train{background:var(--soft);color:var(--teal);border-color:#89b7a5}
+table{border-collapse:collapse;width:100%;text-align:right;font-size:15px;margin:15px 0}td,th{padding:8px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:13px}td:first-child,th:first-child{text-align:left}tr.mark{color:var(--teal);font-weight:bold;background:var(--soft)}
+label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4px solid var(--teal);margin-top:28px}
+.quiz button.option{display:block;width:100%;margin:9px 0;text-align:left;font-weight:500}.quiz button.correct{background:var(--soft);border-color:var(--teal);opacity:1}.quiz button.wrong{background:#fbe6dd;opacity:1;border-color:var(--rust)}
+.ends{justify-content:space-between;margin:26px 0}.meter{display:flex;align-items:center;height:26px;position:relative;background:#dde6e7;overflow:hidden;border-radius:4px;margin:9px 0}
+.meter span{height:100%;background:var(--teal)}.meter i{position:absolute;top:0;bottom:0;left:50%;border-right:2px solid var(--rust)}
+.meter b{font-size:13px}.unit{height:26px;display:block;flex:1;border-radius:3px;background:#147464}.unit.old{background:#d59832}.units{display:flex;gap:3px;margin:10px 0}
+.print{display:none}section:focus{outline:none}summary{cursor:pointer}
+@media(max-width:900px){.layout{display:block;padding:16px 20px 40px;max-width:790px}aside{position:static;border-bottom:1px solid var(--line);margin-bottom:24px;padding-bottom:10px}#chapters{display:grid;grid-template-columns:1fr 1fr;margin-top:0}nav{padding:14px 20px;gap:12px}nav b{width:100%}#chapters a{padding:7px;font-size:13px}aside progress{height:9px;margin:2px 0}aside p{margin:5px 0}aside .flex button{padding:6px 10px;font-size:13px}}
+@media(max-width:570px){body{font-size:16px}.layout{padding-inline:14px}.duo,.trio{grid-template-columns:1fr;gap:6px}.flow{flex-direction:column;gap:4px}.flow div{width:100%}.flow>span{transform:rotate(90deg)}.flow small{display:inline;margin-left:6px}.box,.quiz,.lab,figure{padding:13px}td,th{font-size:13px;padding:7px 3px;overflow-wrap:anywhere}.intro{font-size:21px}.eq{font-size:14px}.controls label{display:block;width:100%}select{max-width:100%}.tag{font-size:11px}.units{gap:2px}nav a{font-size:13px}.unit{height:20px}#chapters a{font-size:12px;padding:7px 2px;gap:4px}}
+@page{size:A4;margin:20mm 17mm 18mm}
+@media print{
+  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body{font-size:12pt;line-height:1.44;background:white;zoom:0.895}
+  header,aside,.quiz,.ends,.screen,.controls,input,button,select{display:none!important}
+  .layout{display:block;padding:0;margin:0}
+  section,section[hidden],.print{display:block!important}
+  section{break-before:page}#memory p{margin:9px 0}#memory .unit{height:16px}#memory .lab{margin:11px 0}#memory .units{margin:6px 0}section:first-child{break-before:auto}
+  h1,h2{font-size:32pt;margin:10px 0 17px}h3{font-size:19pt}#numbers p{margin:9px 0}#numbers .lab{padding:12px;margin:12px 0}#numbers table{margin:8px 0}#numbers td{padding:5px}#numbers svg{width:95%}p{margin:12px 0}.intro{font-size:16pt}
+  .box,.lab,figure{padding:15px;margin:16px 0;break-inside:avoid}
+  .eq,.rule{padding:12px}.duo{grid-template-columns:1fr 1fr}.trio{grid-template-columns:repeat(3,1fr)}
+  .flow{flex-direction:row}.flow>span{transform:none}td,th{padding:7px 5px}.unit{height:23px}
+  .print{margin-top:18px;color:var(--muted);font-size:11pt;border-left:3px solid #ce8730;padding-left:13px}
+}
+</style></head>
+<body><header><nav aria-label="Project"><b>CLAUSEWITZ / LEARN</b><a href="arena.html">Arena</a><a href="index.html">Replays</a><a href="qwenrl.html">Experiment</a><a href="qwen-learning.pdf">PDF guide</a></nav></header>
+<div class="layout">
+<aside>
+<div class="tag">Learning path</div>
+<p id="progress" aria-live="polite"></p><progress id="meter" max="20" value="0" aria-label="Correct knowledge checks"></progress>
+<details open id="menu"><summary>Lessons</summary><div id="chapters"></div></details>
+<div class="flex"><button id="resume">Continue</button><button id="review">Review missed</button></div>
+<div id="saved" class="small"></div>
+<details><summary>Progress settings</summary><p>Two correct answers per lesson earn a check. Review a lesson any time. Review mode repeats missed questions first.</p><button id="clear">Reset progress</button><div id="confirm" hidden><p>Clear all answers in this browser?</p><div class="flex"><button id="yes">Clear answers</button><button id="no">Cancel</button></div></div></details>
+</aside>
+<main>
+<section id="basics" data-name="Chance & reward">
+<div class="tag">Start here · A / Probability</div>
+<h1>How a game teaches Qwen</h1>
+<p class="intro">Start with one question. If you played the same position again, would it be worth making a different choice?</p>
+<p>You can follow this course without coding, calculus or previous machine learning experience. We use addition, multiplication and division. These two optional lessons explain the rest as we go.</p>
+<p class="screen"><a class="go primary" href="#board">Skip to the real board →</a></p>
+<h3>What do we mean by learning?</h3>
+<p>In a game, an <b>agent</b> is the player. The <b>environment</b> holds the game state, applies the rules and responds to moves. An <b>observation</b> is the part of that state the player can see. Two different hidden states can look identical to the player.</p>
+<div class="flow"><div>Observe<small>Visible board</small></div><span>→</span><div>Choose<small>Strategy</small></div><span>→</span><div>Play out<small>Game rules</small></div><span>→</span><div>Learn<small>Final score</small></div></div>
+<p>In supervised learning a teacher might label the right strategy. In this reinforcement learning experiment we play the game to find out what worked. The result can be noisy. A good choice can still lose.</p>
+<h3>Chance, frequency and averages</h3>
+<p>25% means 25 out of 100, or 0.25. A player who switches with probability 0.25 could still keep four times in a row. Each <b>sample</b> is one random choice. The fraction observed over a few tries can differ from the probability.</p>
+<div class="lab">
+<label for="trials">Games played &nbsp; <output id="gamesPlayed"></output></label>
+<input type="range" id="trials" min="1" max="12" value="4" step="1">
+<div class="units" id="gamesBar" aria-hidden="true"></div>
+<p id="average"></p>
+<p class="small">Illustrative sequence. Green is a win worth 1, gold a draw worth ½ and gray a loss worth 0. The mean is total points divided by games. A 50% game score can come from two draws or from one win and one loss.</p>
+</div>
+<div class="rule">A probability tells you how often an event is expected to happen. An average reward tells you how much it is worth. Keep those questions separate throughout the course.</div>
+</section>
+<section id="numbers" data-name="Inside a model">
+<div class="tag">Start here · B / Neural networks</div>
+<h2>What does a neuron calculate?</h2>
+<p class="intro">Start with a short list of numbers. Multiply each by a weight, add the results and optionally apply a curve.</p>
+<p>A <b>vector</b> is an ordered list. For a toy board, imagine two input features, how open a route is and how crowded it is. Set them to 3 and 2. A weight of +2 rewards openness. A weight of −1 penalizes crowding. A <b>bias</b> adds a fixed starting value, here zero.</p>
+<div class="lab">
+<label for="crowd">Weight on crowding &nbsp; <output id="cw"></output></label>
+<input type="range" id="crowd" min="-4" max="2" step=".1" value="-1">
+<table><thead><tr><th>Feature</th><th>Input</th><th>Weight</th><th>Product</th></tr></thead>
+<tbody><tr><td>Open</td><td>3</td><td>+2</td><td>+6</td></tr><tr><td>Crowded</td><td>2</td><td id="cw2"></td><td id="product"></td></tr><tr class="mark"><td colspan="3">Sum of products</td><td id="total"></td></tr></tbody></table>
+<p class="small">A negative weight subtracts from the score here. Increase that weight by 0.1 and the score increases by 0.2 because the input is 2. That ratio, 0.2 ÷ 0.1 = 2, is the slope.</p>
+<button id="crowdReset">Restore example</button>
+</div>
+<p>Several neurons can read the same inputs with different weights. Arrange the lists of weights as rows in a table and you have a <b>matrix</b>. The outputs of one layer become inputs to the next. Curves between layers let the network learn relationships more complex than one weighted sum.</p>
+<p>A <b>sigmoid</b> is an S-shaped curve that turns any score into a number between 0 and 1. It maps 0 to ½. Near the extremes the curve flattens, so changing the score has less effect on the probability.</p>
+<div class="duo">
+<svg viewBox="0 0 312 134" role="img" aria-label="Sigmoid rises steeply at zero from low to high probability and flattens at both ends">
+<path d="M36 8V110H300 M36 59H300 M168 8V110" fill="none" stroke="#9baeb5"/>
+<path id="curve" fill="none" stroke="#006958" stroke-width="3.2"/>
+<circle id="dot" r="5" fill="#a43c2a"/>
+<g fill="#172e3a" font-size="11"><text x="8" y="13">1</text><text x="8" y="63">½</text><text x="8" y="112">0</text><text x="32" y="126">−6</text><text x="164" y="126">0</text><text x="291" y="126">6</text></g></svg>
+<div><label for="z">Score &nbsp; <output id="zv"></output></label><input type="range" id="z" min="-6" max="6" step=".1" value="0"><p class="small" id="sigmoid"></p></div></div>
+<p class="small">Qwen processes tokens, small pieces of text, and visual inputs using learned vectors and many layers. These toy features are examples. We seldom know a name for what each internal value represents.</p>
+</section>
+
+<section id="board" data-name="The decision">
+<div class="tag">01 / Reinforcement learning</div>
+<h2>Who picks the next move?</h2>
+<p class="intro">Imagine stopping a game, trying two strategies and seeing how each turns out. How could those results change millions of numbers inside a model?</p>
+<p class="screen">Follow one real board through the experiment. Each lesson ends with two short checks. You can start anywhere.</p>
+<figure class="duo"><div><img class="board" src="data:image/png;base64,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" alt="Public 12 by 12 board with blue pieces, visible red pieces and the active blue piece circled in yellow near the upper right."><figcaption>Wagram · second seat · turn three<br>First board in training update 1</figcaption></div>
+<div><b>What Qwen sees</b><p>Blue pieces are ours. Red pieces are visible rivals. Yellow identifies the active piece. Slate squares hide terrain. The prompt also gives the campaign, turn and seat.</p>
+<b>What Qwen must decide</b><p>Keep the current strategy or switch for the rest of this game? The model sees neither future results nor the seed used to generate the map.</p></div></figure>
+<p>Champion is a trained game player. It scores legal moves and normally samples one, so it can play the same position differently each time. We start it with extra guidance toward the central columns and the opposing headquarters.</p>
+<div class="duo"><div class="token"><b>Keep</b>Continue sampling moves with that guidance.</div><div class="token"><b>Switch</b>Remove guidance and always take Champion’s highest-ranked move.</div></div>
+<p>Qwen makes this one decision. Champion executes every move. The opponent is a separate, unchanged copy of Champion sampling without guidance.</p>
+<div class="rule">A <b>policy</b> maps what a player observes to probabilities for its actions. A <b>reward</b> measures how the game turned out. Reinforcement learning uses rewards to improve the policy.</div>
+<p class="print">Find the circled blue piece. What can Qwen decide about it? Qwen chooses the strategy for the whole side. Champion chooses the piece’s move.</p>
+</section>
+
+<section id="scores" data-name="Answer scores">
+<div class="tag">02 / The forward pass</div>
+<h2>How likely is a switch?</h2>
+<p class="intro">The model never has to say “24.9%.” We calculate that probability from its scores for two possible next tokens.</p>
+<div class="flow"><div>Pixels<small>Image features</small></div><span>→</span><div>Projector<small>Visual inputs</small></div><span>→</span><div>Language layers<small>Image + text</small></div><span>→</span><div>A or B<small>Two logits</small></div></div>
+<p>A <b>logit</b> is a raw score before conversion to probabilities. We ask the same question twice, swapping the order. This cancels a fixed bias toward one letter. These are the starting model’s actual scores on the first board.</p>
+<table><thead><tr><th>Prompt</th><th>A</th><th>B</th><th>A minus B</th><th>Keep minus switch</th></tr></thead>
+<tbody><tr><td>First</td><td>Keep</td><td>Switch</td><td>+6.125</td><td>+6.125</td></tr>
+<tr><td>Reversed</td><td>Switch</td><td>Keep</td><td>−0.500</td><td>+0.500</td></tr></tbody></table>
+<p>The second reading also favors keeping. Align the signs and average them. The <b>margin</b> for keeping is (6.125 + 0.500) ÷ 2 = <b>3.3125</b>.</p>
+<div class="lab">
+<label for="temp">Temperature &nbsp; <output id="t">3.0</output></label>
+<input type="range" id="temp" min="0.5" max="8" step="0.1" value="3">
+<div class="eq" id="formula"></div>
+<div class="meter"><span id="probbar"></span><i></i></div>
+<div class="flex" style="justify-content:space-between"><strong id="ps" style="color:var(--teal)"></strong><strong id="pk"></strong></div>
+<p class="small">The sigmoid converts a score difference into a probability. Higher temperature pulls the probability toward the red 50% mark. The experiment used 3 for training.</p>
+<button id="treset">Restore training temperature</button>
+</div>
+<p>With sampling, we would switch about 25 times in 100 repeats of this exact input. In the official test we always take the more likely option. Changing temperature alone cannot reverse which option ranks first.</p>
+<div class="rule">This percentage describes <b>which strategy the model would choose</b>. To estimate how often a strategy wins, we need the games.</div>
+</section>
+
+<section id="reward" data-name="Game rewards">
+<div class="tag">03 / Expected value</div>
+<h2>Which strategy paid off?</h2>
+<p class="intro">We can rewind the simulator. That gives us something a player rarely gets in the real world, a look at both choices from the same position.</p>
+<p>We saved the state on turn three. For each trial we copied it twice, starting both continuations with matching random streams. We then played each to the end. Different moves can lead to different later events.</p>
+<table><thead><tr><th>Actual trial</th><th>Keep</th><th>Switch</th></tr></thead><tbody>
+<tr><td>1</td><td>Win</td><td>Win</td></tr><tr><td>2</td><td>Loss</td><td>Loss</td></tr><tr><td>3</td><td>Loss</td><td>Loss</td></tr><tr><td>4</td><td>Loss</td><td>Win</td></tr>
+<tr class="mark"><td>Average score</td><td>1 ÷ 4 = 0.25</td><td>2 ÷ 4 = 0.50</td></tr></tbody></table>
+<p>A win pays 1, a draw ½ and a loss 0. These four trials favor switching, though another set could give a different answer. During testing we used two trials per option.</p>
+<div class="lab">
+<label for="mix">Chance of switching &nbsp; <output id="mixval"></output></label>
+<input type="range" id="mix" min="0" max="100" step=".1" value="24.9">
+<div class="eq" id="value"></div>
+<div class="meter"><span id="keepPart"></span><span style="background:#d59832" id="switchPart"></span></div>
+<div class="small">Expected points from keeping (green) and switching (gold). A full bar is one point.</div>
+<p id="adv"></p><button id="mreset">Restore 24.9%</button>
+</div>
+<p>Increasing switch probability by ten percentage points raises the estimated reward by 0.10 × (0.50 − 0.25) = <b>0.025</b>. This calculation averages over possible choices. It does not require trying 100 more games.</p>
+<div class="rule">This setup is a <b>full-feedback contextual bandit</b>. One observation leads to one strategic choice, and the simulator supplies outcomes for both options. A model choosing every move would face the additional problem of assigning credit across time.</div>
+</section>
+<section id="gradient" data-name="Backpropagation">
+<div class="tag">04 / Backpropagation</div>
+<h2>What can we see inside the black box?</h2>
+<p class="intro">We know how the model computed a number. Explaining what that number represents can be much harder.</p>
+<p>A <b>weight</b> is a stored number. An <b>activation</b> is a value computed for this particular input. The same weights can produce very different activations on two boards. A large activation alone tells us little about how much the final choice depends on it.</p>
+<h3>Follow the numbers forward</h3>
+<p>Imagine one weight <b>w</b> multiplies one activation <b>x</b> to produce a score for switching. For this toy example, staying scores zero. On board A, w is 2 and x is 3.</p>
+<div class="flow"><div>2 × 3<small>Score = 6</small></div><span>→</span><div>Sigmoid of 6 ÷ 3<small>Switch 88.08%</small></div><span>→</span><div>Switch pays 1<small>Stay pays 0</small></div></div>
+<h3>Trace influence backward</h3>
+<p>A <b>derivative</b> says how rapidly an output changes when you nudge one input. The simple multiplication rule is exact. Increasing w by 0.01 changes the score by 0.01 × 3 = 0.03. For curved functions the slope applies locally.</p>
+<table><thead><tr><th>Work backward from expected reward</th><th>Local slope</th></tr></thead><tbody>
+<tr><td>How much does reward change with switch probability?</td><td>1 − 0 = 1</td></tr>
+<tr><td>How quickly does probability p change with score?</td><td>p(1 − p) ÷ 3 ≈ 0.035</td></tr>
+<tr><td>How much does the score change with w?</td><td>x = 3</td></tr>
+<tr class="mark"><td>Multiply along the path</td><td>1 × 0.035 × 3 ≈ 0.105</td></tr></tbody></table>
+<p>That product is the <b>chain rule</b>. A 0.01 increase in w should raise expected reward by about 0.00105. When several paths depend on the same weight, add their contributions.</p>
+<div class="rule"><b>Backpropagation</b> starts with the objective, walks the calculation backward and reuses intermediate results. This efficiently gives a slope for each trainable weight. The collection of slopes is the <b>gradient</b>.</div>
+<p class="small">The game results are fixed inputs to this calculation. We differentiate through the model and its expected score. We never need a derivative of the game simulator.</p>
+</section>
+
+<section id="shared" data-name="Shared weights">
+<div class="tag">05 / A miniature model</div>
+<h2>One weight, two different boards</h2>
+<p class="intro">Board A produces activation +3. Board B produces −2. Raising the same weight now increases the score for switching on A and decreases it on B.</p>
+<div class="lab">
+<label for="w">Shared weight &nbsp; <output id="wv"></output></label>
+<input type="range" id="w" min="-3" max="3" step=".001" value="2">
+<div class="controls"><label>Board A rewards <select id="a"><option>Switching</option><option>Staying</option></select></label><label>Board B rewards <select id="b"><option>Switching</option><option selected>Staying</option></select></label></div>
+<table><thead><tr><th>Forward pass</th><th>Board A</th><th>Board B</th></tr></thead><tbody id="forward"></tbody></table>
+<table><thead><tr><th>Backward pass</th><th>Board A</th><th>Board B</th></tr></thead><tbody id="backward"></tbody></table>
+<div class="rule" id="push" aria-live="polite"></div>
+<div class="controls"><button class="primary" id="take">Take one step</button><button id="conflict">Make the boards disagree</button><button id="again">Reset</button></div>
+<p class="small" id="prediction"></p>
+</div>
+<p>Each board pays 1 for the favored action and 0 for the other. At the starting settings, A rewards switching and B rewards staying. Increasing the weight helps both, even though their better choices differ.</p>
+<p>Now reward switching on both. The activation on B is negative, so B pushes the weight down while A pushes it up. These pressures can partly cancel. This is one way learning on a new board can interfere with earlier learning.</p>
+<div class="print">At w = 2 the average slope is about +0.1075. A step of that size raises the average reward from about 0.836 to about 0.847. In the interactive lesson, change board B’s payoff to reverse its gradient.</div>
+<p class="small">This example uses invented activations and plain gradient ascent with step size one. The actual optimizer also considers previous gradients and constrains large updates.</p>
+</section>
+
+<section id="lora" data-name="Projector & LoRA">
+<div class="tag">06 / Choosing what can learn</div>
+<h2>Where does the reward go?</h2>
+<p class="intro">We choose which weights may move. Backpropagation measures how they affect the objective. The optimizer uses that information to decide how far to move them.</p>
+<div class="box">
+<b>Earlier experiment</b>
+<div class="flow"><div>Frozen Qwen<small>Read board once</small></div><span>→</span><div>Saved features<small>Reusable numbers</small></div><span>→</span><div class="train">Small network<small>Trainable</small></div></div>
+<b>This experiment</b>
+<div class="flow"><div>Vision encoder<small>Frozen</small></div><span>→</span><div class="train">Projector<small>Trainable</small></div><span>→</span><div class="train">Language<small>LoRA only</small></div><span>→</span><div>A and B<small>Read scores</small></div></div>
+<p class="small">Green shows where updates are allowed. Gradients can travel through frozen operations to reach trainable weights earlier in the calculation.</p>
+</div>
+<p>The <b>projector</b> translates image features into 81 inputs for the language model. Unfreezing it lets training directly change its 27,271,680 parameters. We run the image through it again at every update.</p>
+<p><b>LoRA</b> means low-rank adaptation. A frozen layer still computes its usual output. A second path learns a correction. It squeezes the input through four channels, expands it again, multiplies by eight and adds the result to the original output.</p>
+<div class="lab">
+<b>One real layer, simplified</b>
+<div class="eq">2,560 inputs → <span id="rankLabel">4</span> channels → 9,216 outputs</div>
+<label class="screen" for="rank">Try a different rank</label>
+<input type="range" id="rank" min="1" max="32" step="1" value="4">
+<p id="count"></p><button id="rankReset">Restore rank 4</button>
+</div>
+<p>We added these corrections to 15 transformations in the last two language layers. They contribute 497,920 trainable values. The rest of Qwen’s language weights stay fixed.</p>
+<div class="rule"><b>27,769,600 trainable parameters.</b> A tiny update may round away, and later steps can undo earlier ones. “Trainable” describes eligibility. At the end, 8,278,893 projector values and all 497,920 LoRA values differed from their starting values.</div>
+</section>
+
+<section id="memory" data-name="Continual learning">
+<div class="tag">07 / The training loop</div>
+<h2>Learning without starting over</h2>
+<p class="intro">A new campaign can change what pays off. We carry forward the learned weights and some of the experience that shaped them.</p>
+<h3>What happens in one update?</h3>
+<p><b>1 · Score two boards.</b> For each, compute answer scores in both option orders. Combine the switch probability with the observed rewards. Subtract a small penalty for moving away from the starting probabilities.</p>
+<p><b>2 · Backpropagate.</b> Average the boards’ gradients. If their combined length exceeds one, scale the whole gradient down. This is called gradient clipping.</p>
+<p><b>3 · Apply Adam.</b> Adam tracks a running average of each gradient and its square. It uses these to scale the update for each weight. Our learning rate was 0.000003. We minimize the negative of the objective, so the step aims to raise reward after the penalty.</p>
+<div class="lab">
+<b>The four-campaign curriculum</b>
+<div id="schedule"></div>
+<p class="small">Green represents new positions. Gold represents earlier positions. Each block counts two exposures. The diagram shows totals, not the order of individual updates.</p>
+<div class="controls"><label>Inspect update &nbsp; <output id="stepNumber"></output></label><input id="step" type="range" min="1" max="64" step="1" value="18"></div>
+<p id="steplog"></p>
+</div>
+<p><b>Replay</b> brings old boards back into training. Memory holds up to 48 maps, favoring those where two halves of the training games agreed. Over 64 steps, Qwen saw 104 distinct positions and revisited earlier ones 24 times.</p>
+<p><b>KL divergence</b> measures how far the current action probabilities have moved from their starting values on a board. We subtract 0.08 times that distance from expected reward. A large penalty can preserve a poor starting preference as well as a useful one.</p>
+<div class="rule">To check <b>retention</b>, score each campaign just after learning it, then score it again after later campaigns. To isolate what replay caused, we would need a comparable run without it.</div>
+</section>
+
+<section id="test" data-name="Reading the test">
+<div class="tag">08 / Evaluating the evidence</div>
+<h2>Did Qwen get better?</h2>
+<p class="intro">The numbers changed. The official choice stayed the same on every eligible test board.</p>
+<p>We tested on 800 unseen maps with both seats. That gave 1,600 starts. In 93, the game ended before Qwen could decide. We kept those results. Qwen chose the center strategy on all 1,507 remaining boards.</p>
+<figure>
+<b>Median switch probability on the 493 boards where scores differed</b>
+<p>Before training · 24.90%</p><div class="meter"><span style="width:24.896%"></span><i></i></div>
+<p>After training · 33.92%</p><div class="meter"><span style="width:33.924%"></span><i></i></div>
+<p>Closest to switching across all eligible boards · 42.76%</p><div class="meter"><span style="width:42.76%"></span><i></i></div>
+<figcaption>Probabilities at training temperature 3. The red line is the 50% decision boundary. Equal scores count for both strategies regardless of which was chosen.</figcaption>
+</figure>
+<h3>What can we credit to learning?</h3>
+<p>The player scored <b>51.23% against Champion</b>. The 95% interval was 49.45% to 52.97%. To estimate variation across maps, we resampled whole maps 20,000 times within each campaign and site, keeping seats and strategies together.</p>
+<p>The interval includes 50%, so this run leaves a reliable edge over Champion unproven. And a player that always kept the default order obtained exactly the same score. We can’t credit the score to improved visual decisions.</p>
+<p>A model can still learn better preferences below the decision boundary. To test that idea, compare which boards it ranks highest for switching with the boards where switching actually helped. The trained model ranked 52.43% of 803 such pairs correctly, with an interval from 45.21% to 59.58%. The <a href="https://www.tylermalka.com/clausewitz-rl/qwenrl.html#preferences">full analysis</a> leaves that advantage uncertain.</p>
+<div class="rule"><b>Explain it back.</b> The games tell us which strategy paid off. Qwen supplies answer scores. Backpropagation measures how the allowed weights affect the objective. Adam changes them. Only fresh games can tell us whether the new policy plays better.</div>
+<div class="print">Try the interactive lessons and 20 knowledge checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
+</section>
+</main></div>
+<script>
+const steps=[[false,3.19385,0.20556],[false,1.00009,0.17177],[false,0.3069,0.01712],[false,0.92292,0.03615],[false,1.4964,0.18083],[false,1.72455,0.044],[false,1.51427,0.09399],[false,1.91114,0.1323],[false,3.25035,0.46696],[false,3.3918,0.26819],[false,1.45129,0.21091],[false,1.98657,0.07715],[false,3.72736,0.19774],[false,1.59876,0.17749],[false,2.09766,0.15961],[false,2.07896,0.26472],[false,2.88198,0.19927],[true,0.89417,0.05492],[false,0.71575,0.02997],[true,1.73208,0.16696],[false,0.85606,0.1042],[true,2.05417,0.10726],[false,3.96893,0.42247],[true,1.44931,0.14402],[false,4.40391,0.55301],[true,2.21145,0.11622],[false,3.70355,0.25705],[true,1.28925,0.02783],[false,5.58782,0.14517],[true,0.86213,0.069],[false,4.95231,0.15364],[true,2.60715,0.13222],[false,3.92164,0.28986],[true,5.24895,0.20652],[false,0.95412,0.0451],[true,3.71122,0.15291],[false,2.22774,0.17999],[true,2.00102,0.17276],[false,3.41544,0.0953],[true,4.01092,0.17454],[false,2.07391,0.05302],[true,1.31841,0.13417],[false,1.70274,0.05209],[true,2.15537,0.18623],[false,2.18746,0.20106],[true,2.11822,0.11741],[false,2.33368,0.12578],[true,1.37947,0.15049],[false,0.44336,0.02878],[true,2.12248,0.13347],[false,1.17429,0.06297],[true,1.52334,0.14567],[false,1.63857,0.10213],[true,3.08764,0.26593],[false,1.89871,0.17517],[true,0.95908,0.03472],[false,0.99795,0.06723],[true,2.06671,0.08899],[false,1.97158,0.07399],[true,2.39153,0.15951],[false,1.12002,0.09399],[true,0.78358,0.07731],[false,2.40745,0.2043],[true,0.91053,0.08463]];
+const $=id=>document.getElementById(id), put=(id,text)=>$(id).textContent=text;
+const f=(x,n=3)=>x.toFixed(n).replace('-','−'), pct=x=>f(x*100,2)+'%';
+function slider(id,value,fn){
+  $(id).oninput=()=>fn(Number($(id).value));
+  $(id).value=value;$(id).oninput();
+}
+slider('trials',4,n=>{
+  const payouts=[1,0,.5,1,0,0,1,.5,0,1,.5,0].slice(0,n);
+  const sum=payouts.reduce((a,b)=>a+b,0);
+  put('gamesPlayed',n);$('gamesBar').replaceChildren();
+  for(const v of payouts){
+    const tile=document.createElement('span');tile.className='unit';
+    tile.style.cssText='text-align:center;font-size:12px;line-height:21px;background:'+(v===1?'#147464;color:white':v===0?'#dde6e7':'#edbf6d');
+    tile.textContent=v===.5?'½':v;$('gamesBar').append(tile);
+  }
+  put('average',sum+' points ÷ '+n+' = '+f(sum/n)+' per game, or '+pct(sum/n)+'.');
+});
+function weighted(v){
+  put('cw',f(v,1));put('cw2',f(v,1));put('product',f(2*v,1));put('total',f(6+2*v,1));
+}
+slider('crowd',-1,weighted);$('crowdReset').onclick=()=>slider('crowd',-1,weighted);
+const logistic=v=>1/(1+Math.exp(-v));
+$('curve').setAttribute('d',Array.from({length:121},(_,i)=>(i?'L':'M')+(36+i*2.2)+' '+(110-102*logistic(i/10-6))).join(' '));
+slider('z',0,v=>{
+  const p=logistic(v);
+  $('dot').setAttribute('cx',168+22*v);$('dot').setAttribute('cy',110-102*p);
+  put('zv',f(v,1));put('sigmoid','Probability '+pct(p)+'. Local slope '+f(p*(1-p),4)+'. The formula 1 ÷ (1 + exp(−score)) uses the exponential function. You can read the curve without memorizing it.');
+});
+function temperature(t){
+  const p=1/(1+Math.exp(3.3125/t));
+  put('t',f(t,1));put('formula','P(switch) = 1 / (1 + exp(3.3125 / '+f(t,1)+'))');
+  $('probbar').style.width=pct(p);put('ps',pct(p)+' switch');put('pk',pct(1-p)+' keep');
+}
+function rewards(percent){
+  const p=percent/100,a=(1-p)*.25,b=p*.5;
+  put('mixval',f(percent,1)+'%');put('value',f(1-p)+' × 0.25 + '+f(p)+' × 0.50 = '+f(a+b,5));
+  $('keepPart').style.width=pct(a);$('switchPart').style.width=pct(b);
+  put('adv','Compared with always keeping, the expected gain is '+f(a+b-.25,5)+' points per game, before any penalty.');
+}
+function rank(r){
+  put('rankLabel',r);
+  const n=(2560+9216)*r, full=2560*9216;
+  put('count','The two smaller matrices use '+n.toLocaleString('en-US')+' values, '+f(n*100/full,3)+'% of the 23,592,960 values in the original matrix. The original remains frozen.');
+}
+function step(i){
+  const a=steps[i-1];
+  put('stepNumber',i+' / 64');
+  put('steplog','Update '+i+' used '+(a[0]?'one new board and one replayed board':'two new boards')+'. The measured gradient norms before clipping were '+f(a[1])+' for the projector and '+f(a[2])+' for LoRA.');
+}
+['Schwerpunkt','Kleinkrieg','Nebel Vedettes','Kulminationspunkt'].forEach((name,i)=>{
+  const box=document.createElement('div');
+  box.innerHTML='<div class="small">'+name+' · '+(i?'24 new + 8 replayed':'32 new')+'</div><div class="units" aria-hidden="true">'+Array.from({length:16},(_,j)=>'<span class="unit'+(i&&j>=12?' old':'')+'"></span>').join('')+'</div>';
+  $('schedule').appendChild(box);
+});
+for(const [id,value,fn,btn] of [['temp',3,temperature,'treset'],['mix',24.9,rewards,'mreset'],['rank',4,rank,'rankReset'],['step',18,step]]){
+  slider(id,value,fn);
+  if(btn)$(btn).onclick=()=>slider(id,value,fn);
+}
+function row(id,header,nums,fmt,mark=false){
+  const tr=$(id).insertRow();tr.insertCell().textContent=header;
+  for(const v of nums)tr.insertCell().textContent=fmt(v);
+  if(mark)tr.className='mark';
+}
+function toy(){
+  const w=Number($('w').value),x=[3,-2], scores=x.map(a=>a*w);
+  const p=scores.map(a=>1/(1+Math.exp(-a/3)));
+  const r=['a','b'].map(id=>$(id).selectedIndex?-1:1);
+  const values=p.map((v,i)=>r[i]>0?v:1-v);
+  const slopes=p.map(v=>v*(1-v)/3);
+  const grad=x.map((v,i)=>v*slopes[i]*r[i]);
+  const g=(grad[0]+grad[1])/2, mean=(values[0]+values[1])/2;
+  const sign=v=>(v>0?'+':'')+f(v,4);
+  put('wv',f(w));$('forward').replaceChildren();$('backward').replaceChildren();
+  row('forward','Activation',x,String);
+  row('forward','Switch score',scores,f);
+  row('forward','Switch probability',p,pct);
+  row('forward','Expected reward',values,v=>f(v,4),true);
+  row('backward','Reward per unit probability',r,String);
+  row('backward','Probability per unit score',slopes,sign);
+  row('backward','Score per unit weight',x,String);
+  row('backward','Product for this weight',grad,sign,true);
+  put('push','Average reward '+f(mean,4)+'. Average gradient '+sign(g)+'. '+
+    (grad[0]*grad[1]>0?'The boards agree. ':'The boards disagree. ')+
+    (Math.abs(g)<.0005?'The two signals nearly cancel.':(g>0?'Raise':'Lower')+' the weight to improve average reward locally.'));
+  const next=Math.min(3,Math.max(-3,w+g));
+  $('take').disabled=Math.abs(w-next)<.0005;
+  put('prediction',$('take').disabled?'The slider limit or rounding prevents a further step. Change a reward or move the slider.':'');
+  return {w,g,mean,next};
+}
+$('w').oninput=$('a').onchange=$('b').onchange=toy;
+$('take').onclick=()=>{
+  const old=toy();$('w').value=old.next;const cur=toy();
+  put('prediction','Weight '+f(old.w)+' → '+f(cur.w)+'. The gradient predicted '+f(old.mean+old.g*(cur.w-old.w),5)+'. Recomputing the reward gave '+f(cur.mean,5)+'.');
+};
+$('again').onclick=()=>{$('a').selectedIndex=0;$('b').selectedIndex=1;$('w').value=2;toy()};
+$('conflict').onclick=()=>{$('a').selectedIndex=0;$('b').selectedIndex=0;$('w').value=2;toy()};
+toy();
+
+// Each lesson has one concept check and a second question that asks for transfer.
+const questions=[
+['You record one win, one draw and two losses. What is the mean score?','37.5%','25%','50%','The win and draw total 1.5 points across four games. Divide by four.'],
+['A strategy has a 25% chance of being selected. Will it appear exactly once in four trials?','It might, but other counts are possible','Yes, every group of four must include one','It will win one in four games','Sampling is random. This probability governs selection and says nothing about the outcome.'],
+['One input is 3 and its weight is −2. How much does it contribute to the sum?','−6','1','6','A positive number times a negative number gives a negative product.'],
+['Where does a small score change move sigmoid probability the most?','Near score zero','Very far above zero','Everywhere equally','Near zero the curve has its steepest slope. At both ends it levels out.'],
+['Who decides the next individual move after Qwen switches?','Champion, using its highest-ranked legal move','Qwen, by generating a move','The game simulator chooses at random','Qwen chooses once. Champion then executes the selected policy for the rest of the game.'],
+['Keeping wins more often on a map. What caused that?','This comparison alone cannot separate the causes','The center guidance must be responsible','Sampling must be responsible','The options change both guidance and the move selection rule. To isolate either effect, change just one at a time.'],
+['A model always favors the letter A by 2 logits, whichever choice it names. What is its combined keep margin?','0','2','4','The normal and reversed gaps are both 2. Half their difference is zero.'],
+['A policy gives switching a 40% chance at the training temperature. What does the official policy do?','Keep on that board','Switch in 40% of official matches','Win 40% of the games','We take the higher-scoring answer in the official test. A probability of choosing an action is different from a win rate.'],
+['Keep pays 0.2 and switch pays 0.8. What is the expected reward if we switch half the time?','0.5','0.8','0.3','Half of 0.2 plus half of 0.8 equals 0.5. The better action alone pays 0.8.'],
+['What if both strategies score 0.5?','The reward term gives no push toward either choice','Both logits must be zero','The model must switch half the time','The reward slope is the difference between the two returns. A separate KL penalty can still contribute.'],
+['For score = weight × activation, what if the activation is zero?','This path gives zero gradient to that weight','The weight must be zero','This path receives the largest update','The derivative with respect to the weight is the activation. Other paths or examples may still contribute.'],
+['A weight has a positive gradient for expected reward. What have we learned?','A small increase should help locally, holding other weights fixed','We know which human concept the neuron encodes','Every new board will improve','A gradient is a local sensitivity. It does not identify the concept a neuron represents or guarantee generalization.'],
+['A board has activation −2. How does raising the weight by 0.1 affect its switch score?','It falls by 0.2','It rises by 0.2','It stays fixed','Multiply −2 by 0.1. The same increase raises the score on a board with a positive activation.'],
+['Two equally weighted boards give gradients +0.3 and −0.3. What is the average?','0','0.6','0.3','The gradients cancel. Adam could still move this weight because it remembers earlier gradients.'],
+['Which weights receive direct updates in the Qwen experiment?','Projector weights and LoRA matrices','Every original language weight','Only a separate strategy network','The projector is unfrozen. Low-rank corrections in the last two language layers also learn.'],
+['A 100 by 200 matrix gets a rank-4 LoRA correction. How many new weights does that add, excluding biases?','1,200','20,000','80,000','The added matrices have 100 × 4 and 4 × 200 entries. Add those sizes to get 1,200.'],
+['Why include boards from earlier campaigns?','To let old rewards influence current gradients','To increase the number of unseen test maps','To keep all original probabilities exactly unchanged','Replay exposes shared parameters to old and new objectives. It can reduce forgetting but offers no guarantee.'],
+['What would isolate whether replay caused better retention?','Compare with a matched run without replay','Check that the buffer contains 48 maps','Count weight changes','A comparison should hold the update budget, initialization and evaluation conditions fixed.'],
+['A player scores 51.23% and its 95% interval spans 49.45% to 52.97%. What can we claim?','The observed score is above 50%, but a reliable advantage remains uncertain','The player has proved superiority','There is a 51.23% probability the model learned','The interval contains 50%. Its uncertainty comes from resampling maps for this fixed training run.'],
+['The trained player and the fixed policy make identical choices. What is a useful next test?','Check whether preference changes predict which boards benefit from switching','Credit every win to visual learning','Choose a threshold on the test set and report it as the original result','Ranking can reveal information below a cutoff. Any new decision rule needs a separate test panel.']
+];
+const pages=Array.from(document.querySelectorAll('main section')),key='clausewitz.learn.course1';
+let marks=questions.map(()=>0),current=0,storage=true;
+try{
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(Array.isArray(saved)&&saved.length===marks.length&&saved.every(x=>[-1,0,1].includes(x)))marks=saved;
+}catch{storage=false}
+function button(label,handler,kind=''){
+  const b=document.createElement('button');b.textContent=label;b.className=kind;b.onclick=handler;return b;
+}
+function progress(){
+  try{localStorage.setItem(key,JSON.stringify(marks))}catch{storage=false}
+  const score=marks.filter(v=>v===1).length,missed=marks.filter(v=>v===-1).length;
+  put('progress',score===questions.length?'All 20 checks complete':score+' of 20 checks complete');
+  $('meter').value=score;
+  put('saved',storage?'Progress saves in this browser.':'Storage unavailable. Progress lasts until reload.');
+  put('review','Review missed ('+missed+')');$('review').disabled=!missed;
+  put('resume',score===questions.length?'Practice again':'Continue');
+  $('chapters').replaceChildren();
+  pages.forEach((page,i)=>{
+    const a=document.createElement('a'),n=document.createElement('span');
+    a.href='#'+page.id;
+    const done=marks[2*i]===1&&marks[2*i+1]===1;
+    n.textContent=done?'✓':(i<2?['A','B'][i]:String(i-1).padStart(2,'0'));
+    a.append(n,page.dataset.name);
+    if(i===current)a.setAttribute('aria-current','step');
+    $('chapters').appendChild(a);
+  });
+}
+function go(i,quiz=false){
+  const page=pages[i];
+  if(location.hash!=='#'+page.id)history.pushState(null,'','#'+page.id);
+  openPage(i);
+  if(quiz)page.querySelector('.quiz').scrollIntoView({block:'start'});
+}
+function quiz(i,override){
+  const area=pages[i].querySelector('.quiz');
+  area.replaceChildren();
+  const j=override??[2*i,2*i+1].find(k=>marks[k]!==1);
+  const title=document.createElement('div');title.className='tag';
+  title.textContent=j===undefined?'Lesson complete':'Check '+(j%2+1)+' of 2';
+  area.append(title);
+  if(j===undefined){
+    const note=document.createElement('p');
+    note.textContent=marks.every(x=>x===1)?'You completed all 20 checks. Try explaining the first board in your own words, then compare your explanation with the experiment.':'You answered both questions correctly. You can repeat them here whenever you like.';
+    area.append(note,button('Practice this lesson',()=>quiz(i,2*i)));
+    return;
+  }
+  const prompt=document.createElement('p'),feedback=document.createElement('p');
+  prompt.textContent=questions[j][0];feedback.setAttribute('role','status');
+  area.append(prompt);
+  const choices=[1,2,3];
+  for(let n=2;n>0;n--){const r=Math.floor(Math.random()*(n+1));[choices[n],choices[r]]=[choices[r],choices[n]]}
+  const buttons=choices.map(k=>button(questions[j][k],()=>{
+    const ok=k===1;marks[j]=ok?1:-1;progress();
+    buttons.forEach((b,h)=>{b.disabled=true;if(choices[h]===k)b.classList.add(ok?'correct':'wrong')});
+    feedback.textContent=(ok?'Correct. ':'Think it through again. ')+questions[j][4];
+    const next=button(ok?(j%2?'Finish checks':'Next check'):'Try again',()=>{
+      quiz(i,ok?(j%2?undefined:j+1):j);
+      const first=area.querySelector('button');if(first)first.focus({preventScroll:true});
+    },'primary');
+    area.append(next);
+  },'option'));
+  area.append(...buttons,feedback);
+}
+function openPage(i){
+  current=i;
+  pages.forEach((p,h)=>p.hidden=h!==i);
+  if(innerWidth<=900)$('menu').open=false;
+  progress();quiz(i);
+  document.title=pages[i].dataset.name+' · How a game teaches Qwen';
+  pages[i].focus({preventScroll:true});window.scrollTo(0,0);
+}
+pages.forEach((page,i)=>{
+  page.tabIndex=-1;
+  const q=document.createElement('div'),controls=document.createElement('div');
+  q.className='quiz';controls.className='ends';
+  if(i)controls.append(button('← Previous',()=>go(i-1)));
+  if(i<pages.length-1)controls.append(button('Next · '+pages[i+1].dataset.name+' →',()=>go(i+1),'primary'));
+  else{const a=document.createElement('a');a.className='go primary';a.href='qwenrl.html';a.textContent='Explore all 800 maps →';controls.append(a)}
+  page.append(q,controls);
+});
+function route(){openPage(Math.max(0,pages.findIndex(p=>'#'+p.id===location.hash)))}
+addEventListener('hashchange',route);
+$('resume').onclick=()=>{
+  const j=marks.findIndex(v=>v!==1);
+  if(j<0){go(0,true);quiz(0,0)}
+  else go(Math.floor(j/2));
+};
+$('review').onclick=()=>{
+  const j=marks.indexOf(-1);
+  if(j>=0){go(Math.floor(j/2),true);quiz(current,j)}
+};
+$('clear').onclick=()=>$('confirm').hidden=false;
+$('no').onclick=()=>$('confirm').hidden=true;
+$('yes').onclick=()=>{marks.fill(0);$('confirm').hidden=true;go(0)};
+route();
+</script></body></html>

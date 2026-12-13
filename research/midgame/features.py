@@ -14,10 +14,13 @@ from research.midgame.games import OUT, SIZES, cases, file, restore, validate
 from research.selector.features import DIM, config, encoder
 
 
-def extract(root, split, follow=False):
+def extract(root, split, follow=False, panel=None):
+    started = time.perf_counter()
     process = encoder()
+    load_seconds = time.perf_counter()-started
+    encode_seconds = 0.
     images, vectors = [], []
-    for i, t in enumerate(cases(split), 1):
+    for i, t in enumerate(cases(split) if panel is None else panel, 1):
         path = file(root, t)
         deadline = time.monotonic()+600
         while follow and not path.exists() and time.monotonic() < deadline:
@@ -27,21 +30,29 @@ def extract(root, split, follow=False):
         for row in record["rows"]:
             env = restore(t, row)
             images.append(row.get("image"))
-            vectors.append(np.zeros(DIM+2, dtype=np.float32) if env.done else process(render(env)))
+            if env.done:
+                vectors.append(np.zeros(DIM+2, dtype=np.float32))
+            else:
+                board = render(env)
+                started = time.perf_counter()
+                vectors.append(process(board))
+                encode_seconds += time.perf_counter()-started
         if i % 40 == 0:
             print(split, i, flush=True)
     path = root / f"{split}.npy"
     np.save(path, np.stack(vectors))
     write(root / f"{split}.json", dict(config=config(split), digest=digest(path), images=images))
+    print("Load seconds", load_seconds, "encoding seconds", encode_seconds,
+          "eligible boards", sum(h is not None for h in images))
 
 
-def load(root, split):
+def load(root, split, panel=None):
     path = root / f"{split}.npy"
     meta = read(root / f"{split}.json")
     if meta["config"] != config(split) or meta["digest"] != digest(path):
         raise ValueError("Feature provenance changed")
     values = np.load(path, allow_pickle=False)
-    n = 2*len(cases(split))
+    n = 2*len(cases(split) if panel is None else panel)
     if len(meta["images"]) != n or values.shape != (n, DIM+2) or not np.isfinite(values).all():
         raise ValueError("Invalid features")
     return values, meta["images"]

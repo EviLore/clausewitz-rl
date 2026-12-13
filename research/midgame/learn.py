@@ -25,13 +25,13 @@ THRESHOLD = .025
 METHODS = ("anchor", "replay", "sequential", "blind", "joint")
 
 
-def dataset(root, split):
-    values, hashes = load(root, split)
+def dataset(root, split, panel=None):
+    values, hashes = load(root, split, panel)
     n = len(values)
     scores = np.zeros((n, DRAWS[split], 2))
     legal = np.zeros(n, dtype=bool)
     public = []
-    for i, t in enumerate(cases(split)):
+    for i, t in enumerate(cases(split) if panel is None else panel):
         record = read(file(root, t))
         validate(t, record)
         for s, row in enumerate(record["rows"]):
@@ -73,9 +73,11 @@ def seats(ids, legal):
     return idx[legal[idx]]
 
 
-def stream(x, rewards, legal, order, method, seed, steps=STEPS):
+def stream(x, rewards, legal, order, method, seed, steps=STEPS, *, admission=None):
     if method not in METHODS or len(x) % (2*len(order)):
         raise ValueError("Invalid method or map grouping")
+    if admission is not None and method != "anchor":
+        raise ValueError("Custom memory requires anchored replay")
     width = 7 if method == "blind" else x.shape[1]
     features = torch.as_tensor(x[:, :width], dtype=torch.float32)
     targets = torch.as_tensor(rewards, dtype=torch.float32)
@@ -109,10 +111,14 @@ def stream(x, rewards, legal, order, method, seed, steps=STEPS):
             loss.backward()
             opt.step()
         if method in ("anchor", "blind", "replay"):
-            memory = retain(memory, maps, priorities)
+            if admission is None:
+                memory = retain(memory, maps, priorities)
+            else:
+                memory = admission(memory, maps, priorities[maps])
             if method != "replay":
                 kept = seats(memory, legal)
-                fresh = [i for i in kept if i not in teachers]
+                # Score the entire arriving block for matched admission comparisons.
+                fresh = current.tolist() if admission is not None else [i for i in kept if i not in teachers]
                 with torch.no_grad():
                     if fresh:
                         for i, value in zip(fresh, model(features[fresh]), strict=True):

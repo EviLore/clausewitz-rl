@@ -49,6 +49,10 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 
 ## Current evaluation protocol
 
+**[Learning decisions from game outcomes](research/decisions/results.md)** · [Protocol](research/decisions/protocol.md) · [Game and decision logs](research/data/decision-logs.zip)
+
+On 64 fresh test boards the frozen visual projector identified every opening. Choosing among four actions using a table learned from game outcomes scored 61.96% against TacticalBot. The best fixed choice selected on training data scored 62.30%. The paired difference was −0.34 percentage points (95% interval −3.56 to +2.69).
+
 **[Visual grounding roadmap results](research/roadmap/results.md)** · [Follow-up protocol](research/roadmap/protocol.md) · [Reproducible game and training logs](research/data/roadmap-logs.zip)
 
 The locked Qwen3.5 route policy went 15–17 against Qwen3-4B GRPO on 16 natural river boards with both seats played. Training the full projector raised route accuracy from 40/64 to 64/64 and game score against TacticalBot from 60.64% to 63.28% with Champion executing orders. In an exploratory match on the original boards the projector went 13–1–18 against the incumbent. The study found little forgetting across four campaigns that shared the same visual task.

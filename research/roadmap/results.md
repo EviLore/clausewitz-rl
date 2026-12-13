@@ -132,6 +132,8 @@ The [campaign table](../data/roadmap-stages.csv) lists each checkpoint, the camp
 
 ## What to test next
 
+The [four-action follow-up](../decisions/results.md) tests this proposal on fresh boards with the projector frozen.
+
 First check the decision itself. On fresh boards, give the executor several distinct plans, play each plan to the end using paired seeds and ask whether the preferred plan depends on something visible. Validate that dependence on independent seeds before training. In the [first screening experiment](../grounding-results.md), none of the five Champion or seven Doctrine candidates repeated the required reversal. Keep an unscreened evaluation set to measure how often such decisions arise.
 
 Then hold the learned projector fixed and compare choosing the open route with choosing the plan that maximizes expected game score. Train on outcomes, with a separate diagnostic for reading the board. For continual learning, vary which visual fact determines reward across campaigns and revisit identical earlier decisions. This gives replay a specific failure to address if a later rule interferes with an earlier one.

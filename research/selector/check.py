@@ -10,12 +10,13 @@ from research.selector.games import OPTIONS, OUT, SIZES, cases, file
 from research.selector.play import load, match
 
 
-def check_live(root, complete=False):
-    bundle = load(root)
-    picks = read(root / "summary.json")["picks"]
+def check_live(root, complete=False, replica=False):
+    bundle = load(root, image_only=replica)
+    split = "replica" if replica else "test"
+    picks = read(root / ("replication.json" if replica else "summary.json"))["picks"]
     n = 0
-    for i, t in enumerate(cases("test")):
-        if not complete and i % SIZES["test"]:
+    for i, t in enumerate(cases(split)):
+        if not complete and i % SIZES[split]:
             continue
         data = read(file(root, t))
         for side in (0, 1):
@@ -33,6 +34,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=OUT)
     parser.add_argument("--all", action="store_true")
+    parser.add_argument("--replica", action="store_true")
     args = parser.parse_args()
     torch.set_num_threads(1)
-    check_live(args.root, args.all)
+    check_live(args.root, args.all, args.replica)

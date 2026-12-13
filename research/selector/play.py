@@ -21,9 +21,10 @@ from research.selector.learn import context, visual
 class VisualPlayer:
     """A new instance per game. The learned decision sees no branch values or seed."""
 
-    def __init__(self, extract, weights, base, seeds):
+    def __init__(self, extract, weights, base, seeds, image_only=False):
         self.extract = extract
         self.weights = weights
+        self.image_only = image_only
         self.agent = player(base, seeds["learner"])
         self.advisor_seed = seeds["advisor"]
         self.executor = None
@@ -31,27 +32,28 @@ class VisualPlayer:
     def act(self, env):
         if self.executor is None:
             features = self.extract(render(env))
-            vector = np.r_[context(env.doctrine.key, env.current_player), visual(features)]
+            public = [1.] if self.image_only else context(env.doctrine.key, env.current_player)
+            vector = np.r_[public, visual(features)]
             option = OPTIONS[int((vector @ self.weights).argmax())]
             self.executor = Executor(self.agent, option, self.advisor_seed)
         return self.executor.act(env)
 
 
-def load(root, stage=4):
+def load(root, stage=4, image_only=False):
     path = root / "policies.npz"
     locked = read(root / "lock.json")
     if (locked["actions"] != list(OPTIONS) or locked["policies"] != digest(path)
             or checkpoint_info(CHECKPOINT)["sha256"] != CHAMPION):
         raise ValueError("Wrong policy or Champion")
     with np.load(path, allow_pickle=False) as models:
-        weights = models["forward_visual"][stage-1]
-    return encoder(), weights, PolicyAgent(CHECKPOINT, deterministic=False)
+        weights = models["forward_image" if image_only else "forward_visual"][stage-1]
+    return encoder(), weights, PolicyAgent(CHECKPOINT, deterministic=False), image_only
 
 
 def match(bundle, t, side):
-    extract, weights, base = bundle
+    extract, weights, base, image_only = bundle
     seeds = scenario(t, side)
-    ours = VisualPlayer(extract, weights, base, seeds)
+    ours = VisualPlayer(extract, weights, base, seeds, image_only)
     rival = player(base, seeds["opponent"])
     env = world(t)
     moves = []
@@ -70,9 +72,10 @@ if __name__ == "__main__":
     parser.add_argument("--site", choices=SITES, default=SITES[0])
     parser.add_argument("--seed", type=int, default=50000000)
     parser.add_argument("--stage", type=int, choices=range(1, 5), default=4)
+    parser.add_argument("--image-only", action="store_true")
     args = parser.parse_args()
     torch.set_num_threads(1)
-    bundle = load(args.root, args.stage)
+    bundle = load(args.root, args.stage, args.image_only)
     t = dict(campaign=args.campaign, site=args.site, seed=args.seed)
     for side in (0, 1):
         choice, result = match(bundle, t, side)

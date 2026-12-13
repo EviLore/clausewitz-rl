@@ -47,10 +47,9 @@ def other_scores(q, picks, width):
     return (((counts*r).sum(axis=-1)-selected(r, a))/(width-1)).ravel()
 
 
-def resamples(count, seed=2026):
+def resamples(count, seed=2026, n=SIZES["test"]):
     """Resample maps, never seats. Each draw is represented by its multiplicities."""
     rng = np.random.default_rng(seed)
-    n = SIZES["test"]
     strata = 4*len(SITES)
     for start in range(0, count, 250):
         size = min(count-start, 250)
@@ -75,30 +74,33 @@ def interval(point, sample):
     return [float(point), *np.percentile(sample, [2.5, 97.5]).tolist()]
 
 
-def bootstrap(q, scores, picks, count=REPEATS):
-    widths = {"swap": len(q)//8, "local": SIZES["test"]}
+def bootstrap(q, scores, picks, count=REPEATS, primary="visual"):
+    n = len(q)//(8*len(SITES))
+    widths = {"swap": len(q)//8, "local": n}
     raw = dict(scores)
     for name, width in widths.items():
         raw[name] = other_scores(q, picks, width)
     values = np.stack([v.reshape(-1, 2).mean(axis=1) for v in scores.values()], axis=1)
     chunks = []
-    for w in resamples(count):
+    for w in resamples(count, n=n):
         means = w @ values / len(values)
         chunks.append(np.column_stack([means, *[swap_mean(q, picks, w, width)
                                                 for width in widths.values()]]))
     samples = dict(zip(raw, np.concatenate(chunks).T, strict=True))
     points = {k: v.mean() for k, v in raw.items()}
     levels = {k: interval(points[k], samples[k]) for k in raw}
-    differences = {k: interval(points["visual"]-points[k], samples["visual"]-samples[k])
-                   for k in raw if k != "visual"}
+    differences = {k: interval(points[primary]-points[k], samples[primary]-samples[k])
+                   for k in raw if k != primary}
     return levels, differences
 
 
-def report(root, count=REPEATS):
+def report(root, count=REPEATS, replica=False):
     cfg, models = lock_training(root, verify=True)
-    x, q, images = inputs(root, "test")
-    if set(images) & set(read(root / "features/train.json")["images"]):
-        raise ValueError("A training view reappeared in the test sample")
+    primary = "image" if replica else "visual"
+    x, q, images = inputs(root, "replica" if replica else "test")
+    for prior in (("train", "test") if replica else ("train",)):
+        if set(images) & set(read(root / f"features/{prior}.json")["images"]):
+            raise ValueError(f"A view from {prior} reappeared in the evaluation sample")
     choices = predictions(models, x)
     results, continual = {}, {}
     for way, order in ORDERS.items():
@@ -113,17 +115,18 @@ def report(root, count=REPEATS):
     for i, name in enumerate(OPTIONS):
         results[name] = q[:, i]
     results["fixed"] = q[:, cfg["fixed"]]
-    picks = choices["forward_visual"][-1]
-    levels, effects = bootstrap(q, results, picks, count)
-    changed = results["visual"]-results["defer"]
-    details = dict(wins=int((results["visual"] == 1).sum()),
-                   losses=int((results["visual"] == 0).sum()),
-                   draws=int((results["visual"] == .5).sum()),
+    picks = choices[f"forward_{primary}"][-1]
+    levels, effects = bootstrap(q, results, picks, count, primary)
+    score = results[primary]
+    changed = score-results["defer"]
+    details = dict(wins=int((score == 1).sum()),
+                   losses=int((score == 0).sum()),
+                   draws=int((score == .5).sum()),
                    gains=int((changed > 0).sum()), regressions=int((changed < 0).sum()),
                    action_counts=np.bincount(picks, minlength=ACTIONS).tolist(),
                    blind_changes=int((picks != choices["forward_blind"][-1]).sum()),
-                   by_seat=results["visual"].reshape(-1, 2).mean(axis=0).tolist(),
-                   by_site=results["visual"].reshape(4, len(SITES), -1).mean(axis=(0, 2)).tolist())
+                   by_seat=score.reshape(-1, 2).mean(axis=0).tolist(),
+                   by_site=score.reshape(4, len(SITES), -1).mean(axis=(0, 2)).tolist())
     return dict(levels=levels, effects=effects, continual=continual, details=details,
                 picks=picks.tolist(), fixed=cfg["fixed"], repeats=count)
 
@@ -132,9 +135,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=OUT)
     parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--replica", action="store_true")
     args = parser.parse_args()
-    summary = report(args.root)
-    path = args.root / "summary.json"
+    summary = report(args.root, replica=args.replica)
+    path = args.root / ("replication.json" if args.replica else "summary.json")
     if args.verify:
         check(summary, read(path))
     else:

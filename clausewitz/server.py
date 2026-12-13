@@ -12,6 +12,7 @@ import argparse
 import json
 import threading
 import uuid
+from copy import copy
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -138,7 +139,8 @@ class AgentRegistry:
                 device = torch.device("cpu")  # single-step live inference is ~2ms on CPU
                 agent = PolicyAgent(path, device=device, deterministic=deterministic)
                 self._ckpt_cache[key] = agent
-            return agent
+            # Share the read-only network, but keep last_telemetry local to each seat.
+            return copy(agent)
 
     def _discover_checkpoints(self) -> list[AgentSpec]:
         specs: list[AgentSpec] = []
@@ -786,7 +788,13 @@ def serve(
         registry.register_mlx_vlm_staff(model_id=vlm_model)
     manager = ArenaManager(registry=registry)
     handler = make_handler(docs_dir=docs_dir, manager=manager)
-    httpd = ThreadingHTTPServer((host, port), handler)
+
+    class ArenaServer(ThreadingHTTPServer):
+        # Browsers can open six asset connections at once. Python 3.12's
+        # default backlog of five can drop the last script on a cold load.
+        request_queue_size = max(32, ThreadingHTTPServer.request_queue_size)
+
+    httpd = ArenaServer((host, port), handler)
     meta = manager.list_meta()
     n_ckpts = sum(1 for a in meta["agents"] if a["kind"] == "checkpoint")
     n_llms = sum(1 for a in meta["agents"] if a["kind"] == "llm")

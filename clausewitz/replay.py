@@ -84,10 +84,14 @@ class PolicyAgent:
             "method": self.method,
             "player": int(side),
             "turn": int(env.turn),
+            "decision": int(env.n_decisions) + 1,
+            "origin": int(active.pos) if active is not None else None,
             "unit": f"{UNIT_CODES[active.utype]}#{active.uid}" if active is not None else None,
             "value": round(float(value.item()), 3),
             "entropy": round(float(dist.entropy().item()), 3),
             "chosen": act_world,
+            # A sampled order can fall outside the three displayed actions.
+            "chosen_prob": round(float(probs[act_c.item()]), 6),
             "top_actions": top_actions,
         }
         return act_world

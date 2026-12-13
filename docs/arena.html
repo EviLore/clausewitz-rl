@@ -352,6 +352,135 @@
       @media (hover: none) {
         #ui-tooltip, #hex-tooltip { display: none !important; }
       }
+
+      /* Decision review uses the arena palette and leaves the running match intact. */
+      #btn-policy {
+        margin-left: auto;
+        border-color: var(--border-strong);
+        color: var(--blue);
+        background: var(--blue-bg);
+      }
+      #btn-policy:hover { border-color: var(--blue); }
+      #policy-dialog {
+        width: min(1120px, 96vw);
+        max-width: none;
+        max-height: 95dvh;
+        margin: auto;
+        color: var(--text);
+        background: var(--hud-bg);
+        border: 1px solid var(--border-strong);
+        border-radius: 15px;
+        box-shadow: var(--shadow);
+        overflow: auto;
+      }
+      #policy-dialog::backdrop { background: #050c17c4; }
+      #policy-dialog header, #policy-dialog footer {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 13px 20px;
+      }
+      #policy-dialog header {
+        justify-content: space-between;
+        background: var(--ink);
+        color: #fff8e8;
+        border-bottom: 1px solid var(--gold);
+      }
+      #policy-source, #policy-unit {
+        font: 600 11px var(--mono);
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        color: var(--gold);
+      }
+      #policy-title { font: bold 23px var(--serif); margin-top: 4px; }
+      #policy-close { background: transparent; color: inherit; border-color: #ffffff50; }
+      #policy-close:hover { border-color: var(--gold); }
+      .policy-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; }
+      .policy-stage {
+        position: relative;
+        background: var(--paper);
+        min-height: clamp(390px, 62dvh, 660px);
+        overflow: hidden;
+      }
+      .policy-stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: url(icons/contours.svg) center/cover;
+        opacity: .18;
+      }
+      #policy-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #policy-zoom { position: absolute; bottom: 12px; left: 12px; box-shadow: var(--shadow); }
+      .policy-details {
+        padding: 22px 20px;
+        border-left: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      #policy-name { font: bold 20px var(--serif); margin-top: -8px; }
+      #policy-actions { display: grid; gap: 8px; }
+      .policy-order {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        align-items: center;
+        gap: 9px;
+        padding: 12px;
+        text-align: left;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .policy-order strong { font: 700 14px var(--mono); grid-column: 3; }
+      .policy-order small { color: var(--brass); font: bold 10px var(--mono); text-transform: uppercase; }
+      .policy-order .meter-track { height: 6px; grid-column: 1 / -1; }
+      .policy-order .meter-fill { background: var(--blue); }
+      .policy-order.chosen { background: var(--brass-dim); border-color: var(--brass); }
+      .policy-order.chosen .meter-fill { background: var(--brass); }
+      .policy-order[aria-pressed="true"] { outline: 2px solid var(--blue); outline-offset: 1px; }
+      .policy-key { color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .policy-details dl {
+        margin-top: auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        padding-top: 15px;
+        border-top: 1px solid var(--border);
+      }
+      .policy-details dt { font-size: 12px; color: var(--muted); }
+      .policy-details dd { margin-top: 4px; font: 600 18px var(--mono); }
+      .policy-score h3 { margin-bottom: 7px; font: bold 15px var(--serif); }
+      #policy-dialog[aria-busy] :is(.policy-layout, footer, h2) { visibility: hidden; }
+      #policy-dialog footer {
+        border-top: 1px solid var(--border);
+        position: sticky;
+        bottom: 0;
+        background: var(--hud-bg);
+      }
+      #policy-dialog footer button { font-size: 18px; min-width: 40px; }
+      #policy-index { font: bold 12px var(--mono); white-space: nowrap; }
+      #policy-slider { flex: 1; height: 30px; accent-color: var(--brass); cursor: pointer; }
+      @media (max-width: 760px) {
+        .policy-layout { grid-template-columns: 1fr; }
+        .policy-stage { min-height: clamp(215px, 38dvh, 390px); }
+        #policy-dialog header, #policy-dialog footer { padding: 9px 12px; gap: 8px; }
+        #policy-title { font-size: 18px; }
+        #policy-source, #policy-unit { font-size: 10px; }
+        .policy-details { border-left: 0; border-top: 1px solid var(--border); padding: 12px; gap: 9px; }
+        #policy-name { font-size: 17px; margin-top: -5px; }
+        #policy-actions { gap: 6px; }
+        .policy-order { padding: 7px 9px; gap: 5px; }
+        .policy-order .meter-track { height: 4px; }
+        .policy-details dl { padding-top: 8px; }
+        .policy-details dl div { display: flex; align-items: baseline; gap: 5px; }
+        .policy-details dd { margin: 0; font-size: 14px; }
+        .policy-key { font-size: 11px; }
+        .policy-score { display: none; }
+      }
+      @media (max-width: 590px) {
+        #turn-banner { flex-wrap: wrap; }
+        #turn-banner .prompt { order: 3; flex: 1 0 100%; flex-direction: row; align-items: center; gap: 6px; }
+        #turn-banner .site { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; border: none; padding: 0; }
+        #btn-policy { padding: 6px; font-size: 11px; }
+      }
     </style>
   </head>
   <body>
@@ -386,6 +515,12 @@
               <span id="status-pill" class="turn-tag blue">DEPLOYING</span>
               <span id="turn-prompt-text">Initializing battlefield…</span>
             </div>
+            <button class="icon-btn" id="btn-policy" aria-haspopup="dialog" aria-keyshortcuts="P" disabled>
+              <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M3 16V9l7-6m-5 0h5v5M3 13l7 3 7-6m-5 0h5v5"/>
+              </svg>
+              <span>Policy demo</span>
+            </button>
           </div>
 
           <!-- Dedicated Hex Battlefield Canvas (Zero Overlapping HUD Boxes) -->
@@ -520,6 +655,43 @@
       <p><strong>Give an order.</strong> The gold ring marks the active unit. Select a blue hex to move or an amber target to attack. Press H or Space to hold. Infantry forms a square when it holds.</p>
       <p><strong>Read the map.</strong> The bars under each unit show strength and morale. Tents mark supply magazines. Blue and Red views show each side’s fog of war. Umpire reveals both sides.</p>
       <p><strong>Inspect the battle.</strong> Drag to pan, scroll or use + and − to zoom, and select the percentage to reset. Press R for the lab or L for the dispatch log.</p>
+      <p><strong>Inspect a policy.</strong> Press P for neural decisions from the current match. Umpire shows both sides. When no decisions are available in your view, try the recorded PPO demo.</p>
+    </dialog>
+
+    <dialog id="policy-dialog" aria-labelledby="policy-title">
+      <header>
+        <div>
+          <div id="policy-source"></div>
+          <h2 id="policy-title">Neural policy</h2>
+        </div>
+        <button class="icon-btn" id="policy-close" autofocus>Close</button>
+      </header>
+      <div class="policy-layout">
+        <div class="policy-stage">
+          <canvas id="policy-map" role="img" aria-describedby="policy-actions"></canvas>
+          <button id="policy-zoom" class="icon-btn" aria-pressed="false">Full map</button>
+        </div>
+        <section class="policy-details">
+          <div id="policy-unit"></div>
+          <h3 id="policy-name"></h3>
+          <div id="policy-actions" aria-label="Action probabilities"></div>
+          <p class="policy-key">Gold marks the chosen order. Thicker arrows mean higher probability. Select an order to isolate it.</p>
+          <dl>
+            <div><dt>Value V(s)</dt><dd id="policy-value"></dd></div>
+            <div><dt>Entropy H(π)</dt><dd id="policy-entropy"></dd></div>
+          </dl>
+          <div class="policy-score">
+            <h3>Score before this decision</h3>
+            <div id="policy-chart"></div>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <button class="icon-btn" id="policy-prev" aria-label="Previous decision">←</button>
+        <input type="range" id="policy-slider" aria-label="Neural decision" min="0" step="1" />
+        <output id="policy-index" for="policy-slider"></output>
+        <button class="icon-btn" id="policy-next" aria-label="Next decision">→</button>
+      </footer>
     </dialog>
 
     <!-- CAMPAIGN DEPLOYMENT / BATTLE SETUP MODAL -->
@@ -587,6 +759,7 @@
     </dialog>
 
     <script src="./standalone_engine.js"></script>
+    <script src="./policy.js"></script>
     <script>
       const ROWS = 12, COLS = 12;
       const TERRAIN_NAMES = ['Open Plains', 'Woods / Village', 'Commanding Heights', 'HQ / Magazine', 'Impassable'];
@@ -714,6 +887,7 @@
       const guide = document.getElementById('guide');
       const setupModal = document.getElementById('setup-modal');
       const victoryModal = document.getElementById('victory-modal');
+      const policyDialog = document.getElementById('policy-dialog');
       const labBody = document.getElementById('lab-body');
       const turnPromptText = document.getElementById('turn-prompt-text');
       const humanOrders = document.getElementById('human-orders');
@@ -1075,6 +1249,8 @@
 
       function setFogMode(mode) {
         fogMode = mode;
+        PolicyView.sync();
+        updateResearchLab();
         document.querySelectorAll('#fog-toggles .seg-pill').forEach((b) =>
           b.classList.toggle('active', b.dataset.fog === mode)
         );
@@ -1364,7 +1540,7 @@
 
         if (activeLabTab === 'live') {
           const dp = state.doctrine_params || {};
-          const pTel = (res.policy_telemetry || []).filter(Boolean);
+          const pTel = (res.policy_telemetry || []).filter(pt => pt && PolicyView.visible(pt));
           let policyHtml = '';
           if (pTel.length > 0) {
             policyHtml = pTel.map((pt) => {
@@ -1385,7 +1561,7 @@
           const docDesc = THEATER_DESC[state.theater] || '';
           labBody.innerHTML =
             `${!policyHtml ? '' : `<div class="lab-card">
-              <div class="lab-card-h"><span>Neural policy</span><span>HexPolicyNet</span></div>
+              <div class="lab-card-h"><span>Neural policy</span><button class="icon-btn" id="inspect-policy">Inspect on map</button></div>
               ${policyHtml}
             </div>`}
             <div class="lab-card">
@@ -1609,7 +1785,7 @@
           const result = state.winner === 0 ? shortCmd(state.p0_label) : state.winner === 1 ? shortCmd(state.p1_label) : 'Draw';
           const reason = state.end_reason === 'hq_captured' ? 'HQ captured' : state.end_reason.replaceAll('_', ' ');
           turnPromptText.textContent = `${result} · ${reason} · Turn ${state.turn}`;
-          if (!victoryDismissed) {
+          if (!victoryDismissed && !policyDialog.open) {
             const vt = document.getElementById('vic-title');
             vt.textContent = wLbl;
             vt.style.color = state.winner === 0 ? 'var(--blue)' : state.winner === 1 ? 'var(--red)' : 'var(--amber)';
@@ -1684,12 +1860,12 @@
 
       function scheduleAI() {
         clearTimeout(aiTimer);
-        if (busy || guide.open || setupModal.open || !state || state.done || state.awaiting_human || !aiPlaying) return;
+        if (busy || guide.open || setupModal.open || policyDialog.open || !state || state.done || state.awaiting_human || !aiPlaying) return;
         aiTimer = setTimeout(() => stepAI(1), aiSpeedMs);
       }
 
       async function stepAI(steps = 1) {
-        if (guide.open || setupModal.open || !gameId || busy || !state || state.done || state.awaiting_human) return;
+        if (guide.open || setupModal.open || policyDialog.open || !gameId || busy || !state || state.done || state.awaiting_human) return;
         busy = true;
         try {
           let data;
@@ -1704,6 +1880,7 @@
             data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Step failed');
           }
+          PolicyView.record(state, data);
           state = data;
           ingestEvents(state);
         } catch (err) {
@@ -1784,6 +1961,7 @@
           });
           gameId = data.game_id;
           state = data.state;
+          PolicyView.reset();
           lastEventSeq = state.event_seq || 0;
           aiPlaying = true;
           document.getElementById('btn-ai-toggle').textContent = 'Pause';
@@ -1991,7 +2169,8 @@
       document.getElementById('btn-footer-setup').addEventListener('click', () => openSetup());
 
       document.addEventListener('keydown', (e) => {
-        if (guide.open || setupModal.open || victoryModal.open || e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
+        if (guide.open || setupModal.open || victoryModal.open || policyDialog.open || e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
+        if (e.key.toLowerCase() === 'p') document.getElementById('btn-policy').click();
         if (e.code === 'Space' && e.target.closest('button, a, select, input')) return;
         if (e.key === 'Escape' && compact.matches) setLabOpen(false);
         if (e.key === 'r' || e.key === 'R') {
@@ -2035,6 +2214,10 @@
       setLabOpen(!compact.matches);
       document.getElementById('btn-guide').addEventListener('click', () => guide.showModal());
       guide.addEventListener('close', scheduleAI);
+      policyDialog.addEventListener('close', () => { updateHUD(); scheduleAI(); });
+      labBody.addEventListener('click', e => {
+        if (e.target.closest('#inspect-policy')) PolicyView.open();
+      });
       function openSetup() {
         const site = selectedSite;
         const fields = Array.from(setupModal.querySelectorAll('select, input'), el => [el, el.value]);
@@ -2132,7 +2315,9 @@
         selP1.innerHTML = opts;
         selP0.value = 'human';
         buildPresets(meta.agents);
-        startMatch();
+        startMatch().then(() => {
+          if (location.hash === '#policy') PolicyView.open();
+        });
       }
 
       // Preload research benchmark summary in background

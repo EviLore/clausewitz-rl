@@ -13,8 +13,10 @@ from research.direct.policy import cells
 from research.transfer.learn import view
 from research.transfer.publish import png, probability
 from research.value.analysis import probes
+from research.value.chart import chart
 from research.value.games import ARMS, OUT, STAGES, N, task
-from research.value.play import PLAYERS, cases
+from research.value.play import PLAYERS, arena, cases
+from research.value.policy import validate
 from research.value.sample import position, priority
 
 
@@ -48,6 +50,35 @@ def example(root, arm, k):
     )
 
 
+def first_difference(root, k):
+    """Both models and their rivals have made the same moves up to this observation."""
+    a, b = [read(file(root / "matches", name, k)) for name in ("guided", "combined")]
+    env = arena(cases()[k // 2])
+    n = 0
+    for left, right in zip(a["moves"], b["moves"]):
+        if left != right:
+            if env.current_player != k % 2:
+                raise ValueError("Opponent diverged before Qwen")
+            old, new = a["choices"][n], b["choices"][n]
+            validate(env, old)
+            validate(env, new)
+            if old["pick"] != left or new["pick"] != right:
+                raise ValueError("Mismatched decisions")
+            return dict(
+                turn=env.turn,
+                n=n + 1,
+                prior=old["actions"].index(left),
+                original=probability(old),
+                **describe(env, new),
+            )
+        if env.current_player == k % 2:
+            n += 1
+        env.step(left)
+    if not env.done or a["moves"] != b["moves"]:
+        raise ValueError("Unmatched prefix")
+    return None
+
+
 def lesson(root):
     summary = read(root / "summary.json")
     examples = {a: [e for k in range(N * len(STAGES)) if (e := example(root, a, k))] for a in ARMS}
@@ -58,6 +89,7 @@ def lesson(root):
         for st in [0] if name == "guided" else range(1, len(STAGES) + 1):
             rows = read(file(root / "predictions", name, st))["rows"]
             snapshots[name].append([None if r is None else r["actions"].index(r["pick"]) for r in rows])
+    final = read(file(root / "predictions", "combined", len(STAGES)))["rows"]
     boards = []
     for k, (env, record) in enumerate(panel):
         if env.done:
@@ -67,12 +99,15 @@ def lesson(root):
             dict(
                 seed=task("probe", k)["seed"],
                 cells=cells(env),
+                logits=final[k]["logits"],
+                values=final[k]["values"],
                 image=png(view(env, "guided")),
                 results=[[g["score"] for g in r] for r in record["trials"]],
             )
         )
     return dict(
         summary=summary,
+        differences=[first_difference(root, k) for k in range(2 * len(cases()))],
         arms=ARMS,
         stages=STAGES,
         examples=examples,
@@ -98,12 +133,14 @@ def files(root):
     for name in PLAYERS:
         for k in range(2 * len(cases())):
             yield file(root / "matches", name, k)
+            yield file(root / "handoff", name, k)
 
 
 def export(root, dest):
     content = lesson(root)
     js = dest / "docs/data/value.js"
     js.parent.mkdir(parents=True, exist_ok=True)
+    chart(content["summary"], js.with_suffix(".png"))
     js.write_text("const study = " + json.dumps(content, allow_nan=False, separators=(",", ":")) + ";\n")
     path = dest / "research/data/value.zip"
     path.parent.mkdir(parents=True, exist_ok=True)

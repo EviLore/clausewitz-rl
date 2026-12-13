@@ -112,3 +112,65 @@ def test_validate_rejects_nonfinite_values_and_wrong_moves():
         bad[key] = value
         with pytest.raises(ValueError):
             validate(env, bad)
+
+
+def test_probe_contrast_uses_within_stage_pairing():
+    from research.value.analysis import probe_interval
+
+    assert probe_interval([0] * 48) == [0, 0, 0]
+    assert probe_interval([1] * 24 + [-1] * 24) == [0, 0, 0]
+
+
+def test_course_matches_archived_choices_and_rewards():
+    import json
+    from pathlib import Path
+    from zipfile import ZipFile
+
+    from research.value.publish import files
+
+    data = json.loads(
+        Path("docs/data/value.js").read_text().removeprefix("const study = ").removesuffix(";\n")
+    )
+    with ZipFile("research/data/value.zip") as archive:
+
+        def get(path):
+            return json.loads(archive.read("value/" + path))
+
+        assert sorted(archive.namelist()) == sorted(str(p) for p in files(Path("value")))
+        assert get("summary.json") == data["summary"]
+        assert len(data["boards"]) == 48
+        for arm in ARMS:
+            for row in data["examples"][arm]:
+                rec = get(f"{arm}/examples/{row['k']:03}.json")
+                assert row["outcomes"] == [[g["score"] for g in r] for r in rec["label"]["games"]]
+                assert row["ids"][0] == row["pick"]
+                assert len(row["cells"]) == len(row["probs"]) == len(row["values"])
+                assert np.isclose(sum(row["probs"]), 1)
+            for st in range(6):
+                rows = get(f"predictions/{arm}/{st + 1:03}.json")["rows"]
+                assert data["snapshots"][arm][st] == [
+                    r["actions"].index(r["pick"]) if r else None for r in rows
+                ]
+        for k, r in enumerate(data["boards"]):
+            record = get(f"probe/{k:03}.json")
+            if not r:
+                assert not record["actions"]
+                continue
+            assert len(r["cells"]) == len(r["logits"]) == len(r["values"]) == len(r["results"])
+            assert r["results"] == [[g["score"] for g in trials] for trials in record["trials"]]
+        assert len(data["differences"]) == 32
+        for k, diff in enumerate(data["differences"]):
+            a, b = [get(f"matches/{name}/{k:03}.json") for name in ("guided", "combined")]
+            if not diff:
+                assert a["moves"] == b["moves"]
+                continue
+            idx = diff["n"] - 1
+            left, right = a["choices"][idx], b["choices"][idx]
+            assert left["inputs"] == right["inputs"]
+            assert left["actions"][diff["prior"]] == left["pick"]
+            assert right["actions"][diff["pick"]] == right["pick"]
+            assert left["pick"] != right["pick"]
+            for name in ("guided", "combined", "champion"):
+                handoff = get(f"handoff/{name}/{k:03}.json")
+                assert [r["horizon"] for r in handoff] == [1, 3, 10, 30]
+                assert all(r["decisions"] <= r["horizon"] for r in handoff)

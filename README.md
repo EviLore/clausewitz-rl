@@ -57,6 +57,12 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 
 ## Current evaluation protocol
 
+**[Better at one move, worse at a whole game](https://www.tylermalka.com/clausewitz-rl/value.html)** · [Six-stage report](research/value/results.md) · [Game records](research/data/value.zip)
+
+We continued training Qwen from Guided with a value output, adaptive counterfactual simulations and four memory rules. Combined replay and KL anchoring raised the one-move score from **50.78% to 58.59%**. In 32 matched full games its score fell from **37.50% to 10.94%**. Guided remains the stronger baseline. [Inspect the first disagreement](https://www.tylermalka.com/clausewitz-rl/value.html#games) and try giving control back to Champion at different points.
+
+[![Score by number of autonomous moves](docs/data/value.png)](https://www.tylermalka.com/clausewitz-rl/value.html#games)
+
 **[Can Qwen play on unfamiliar ground?](https://www.tylermalka.com/clausewitz-rl/transfer.html)** · [Transfer report](research/transfer/results.md) · [Records](research/data/transfer.zip)
 
 We held 15 of the 25 layouts out of training. Across 240 matched starts, the guided visual policy improved from **36.46% to 45.68%** against Champion when it controlled three moves. Champion scored **48.18%** in the same role. Swapping two terrain colors changed 31 first picks for Guided and 196 for Original. In eight separate games from the opening, Guided won four. [Replay its first win](https://www.tylermalka.com/clausewitz-rl/transfer.html#win). [Inspect all 54 choices at Salamanca](https://www.tylermalka.com/clausewitz-rl/transfer.html?seed=200002030&side=1#position) and see why even 1,728 simulations can leave a learner without a useful preference.

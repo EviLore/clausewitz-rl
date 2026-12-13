@@ -22,8 +22,9 @@ from research.value.games import (
     start,
     task,
 )
+from research.value.handoff import summarize as handoffs
 from research.value.play import PLAYERS, cases, match
-from research.value.policy import PARENT, RATES, softmax, validate
+from research.value.policy import PARENT, RATES, VALUE_SCALE, softmax, validate
 from research.value.sample import label, priority, schedule
 
 
@@ -149,6 +150,42 @@ def changes(parent, matrix):
     )
 
 
+def probe_interval(deltas):
+    """Exploratory contrast. Resample common starts independently within each stage."""
+    strata = np.array(deltas).reshape(len(STAGES), N)
+    draws = np.random.default_rng(2026).integers(N, size=(20000, *strata.shape))
+    sims = strata[np.arange(len(STAGES))[None, :, None], draws].mean(axis=(1, 2))
+    return [float(strata.mean()), *np.quantile(sims, [0.025, 0.975]).tolist()]
+
+
+def audit(root, panel):
+    """Post hoc. Remove the value term at inference with all trained weights fixed."""
+    base = read(file(root / "predictions", "guided", 0))["rows"]
+    final = read(file(root / "predictions", "combined", len(STAGES)))["rows"]
+    values, targets, rows = [], [], []
+    for k, ((env, record), before, after) in enumerate(zip(panel, base, final, strict=True)):
+        if env.done:
+            rows.append([result(env, k % 2)["score"]] * 3)
+            continue
+        v = np.array(after["values"])
+        q = means(record["trials"])
+        h = np.array(after["logits"]) - VALUE_SCALE * (v - 0.5)
+        rows.append([q[np.argmax(before["logits"])], q[np.argmax(after["logits"])], q[np.argmax(h)]])
+        values.extend(v)
+        targets.extend(q)
+    guided, combined, without = np.array(rows).T
+    return dict(
+        vs_guided=probe_interval(combined - guided),
+        vs_without=probe_interval(combined - without),
+        without=float(without.mean()),
+        predicted=float(np.mean(values)),
+        actual=float(np.mean(targets)),
+        extreme=int(sum(x < 0.05 or x > 0.95 for x in values)),
+        better=int(sum(combined > guided)),
+        worse=int(sum(combined < guided)),
+    )
+
+
 def curves(root):
     panel = probes(root)
     base = evaluate(root, panel, "guided", -1)
@@ -158,6 +195,7 @@ def curves(root):
         runs[arm] = dict(rows=rows, **changes(base["scores"], [r["scores"] for r in rows]))
     return dict(
         base=base,
+        audit=audit(root, panel),
         runs=runs,
         eligible=sum(not e.done for e, _ in panel),
         options=sum(len(r["actions"]) for _, r in panel),
@@ -202,6 +240,8 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(max_workers=len(ARMS), initializer=initialize) as pool:
         futures = {arm: pool.submit(verify_training, args.root, arm, args.resimulate) for arm in ARMS}
         training = {arm: f.result() for arm, f in futures.items()}
-    data = dict(training=training, probes=curves(args.root), arena=full(args.root))
+    data = dict(
+        training=training, probes=curves(args.root), arena=full(args.root), handoffs=handoffs(args.root)
+    )
     write(args.root / "summary.json", data)
     print(data["arena"])

@@ -57,6 +57,10 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 
 ## Current evaluation protocol
 
+**[Can Qwen play on unfamiliar ground?](https://www.tylermalka.com/clausewitz-rl/transfer.html)** · [Transfer report](research/transfer/results.md) · [Records](research/data/transfer.zip)
+
+We held 15 of the 25 layouts out of training. Across 240 matched starts, the guided visual policy improved from **36.46% to 45.68%** against Champion when it controlled three moves. Champion scored **48.18%** in the same role. Swapping two terrain colors changed 31 first picks for Guided and 196 for Original. In eight separate games from the opening, Guided won four. [Replay its first win](https://www.tylermalka.com/clausewitz-rl/transfer.html#win). [Inspect all 54 choices at Salamanca](https://www.tylermalka.com/clausewitz-rl/transfer.html?seed=200002030&side=1#position) and see why even 1,728 simulations can leave a learner without a useful preference.
+
 **[What happens when Qwen chooses the moves?](https://www.tylermalka.com/clausewitz-rl/learn.html#spatial)** · [Technical report](research/direct/results.md) · [Protocol](research/direct/protocol.md) · [Recorded games, training metrics and logits](research/data/direct.zip)
 
 Qwen3.5-4B scored every legal move from pixels. On 40 new maps across both seats, the player scored **51.25%** with one Qwen decision, **38.44%** with three, and **56.56%** with Champion playing throughout. We trained the visual projector, language LoRA and a shared scoring layer with game rewards and rehearsal. Qwen also played all 334 friendly decisions in [eight separate full games](https://www.tylermalka.com/clausewitz-rl/learn.html#autonomy), losing all eight.

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unfamiliar ground · Clausewitz RL</title>
+<style>
+:root{--navy:#112f40;--ink:#172e3a;--green:#006958;--rust:#98392e;--line:#cedad6;--muted:#415b66;--paper:#faf9f3;--soft:#e4f1ec}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,nav{margin:auto;max-width:1140px;padding:0 26px}
+header{background:var(--navy);color:white}
+nav,.row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+nav{padding-block:17px;font-size:14px}
+nav b{margin-right:auto;font:600 14px ui-monospace,monospace}
+a{color:var(--green);text-underline-offset:4px}nav a{color:#ffda92}
+h1,h2,h3{font:normal clamp(32px,4vw,52px)/1.08 Georgia,serif;letter-spacing:-.03em;margin:9px 0 14px}
+h2{font-size:34px}h3{font-size:25px}
+p{margin:10px 0}.intro{font:21px/1.45 Georgia,serif;color:var(--green);max-width:780px}
+main{padding-block:38px 72px}
+.tag,legend,label{font:bold 12px/1.4 ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--rust)}
+button,select{font:600 15px/1.35 system-ui,sans-serif;background:white;color:var(--navy);padding:9px 12px;border-radius:5px;border:1px solid #afbfbd;cursor:pointer}
+label{display:grid;gap:5px}button:hover,button[aria-pressed=true]{border-color:var(--green);background:var(--soft)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #b86600;outline-offset:3px}
+.deck{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:15px 0 20px}
+.tile{display:flex;text-align:left;align-items:center;gap:12px;padding:9px;font-size:14px;line-height:1.25}
+.tile svg{width:48px;flex:none}.tile small{display:block;font-size:12px;margin-top:4px;font-weight:400}
+.tile[aria-pressed=true]{background:var(--navy);color:white}
+.meta,.note,figcaption{font-size:14px;color:var(--muted)}.note{max-width:830px}
+.flex{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.box{background:white;border:1px solid var(--line);border-radius:9px;margin:20px 0;padding:22px}
+hr{border:0;border-top:1px solid var(--line);margin:32px 0}
+.row{gap:10px;align-items:end}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;margin-top:20px}
+figure{margin:0}canvas{width:100%;display:block;max-width:490px;background:#172434}
+figcaption{margin-top:9px}.note strong{color:var(--green)}.callout{background:var(--soft);padding:13px 16px;border-left:4px solid var(--green);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--muted)}
+td:first-child,th:first-child{text-align:left}
+tr.mark{background:var(--soft);font-weight:650}
+.scroll{max-height:298px;overflow:auto}.scroll thead{background:white;position:sticky;top:0}
+.bar{display:block;text-align:right;background:linear-gradient(to right,#b4dcd0 var(--p),transparent var(--p));padding:3px}
+#quiz{border:0;padding:0;margin:12px 0}#quiz button{margin:4px 6px 4px 0;text-align:left}
+[hidden]{display:none!important}
+@media(max-width:950px){.deck{grid-template-columns:repeat(3,1fr)}.layout{gap:16px}}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.deck{grid-template-columns:1fr 1fr}.tile{gap:6px;font-size:13px}.tile svg{width:36px}main,nav{padding-inline:15px}.box{padding:12px}td,th{font-size:13px;padding:6px 3px}nav{gap:10px}nav b{width:100%}.wide{overflow-x:auto}h2{font-size:29px}}
+@media(max-width:385px){.tile svg{width:27px}.tile{padding:6px}}
+</style>
+</head>
+<body>
+<header><nav><b>CLAUSEWITZ / RL</b><a href="learn.html#autonomy">Course</a><a href="#win">Replay a win</a><a href="#results">Results</a><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/transfer/results.md">Study</a><a href="arena.html">Arena</a></nav></header>
+<main>
+<div class="tag">Field lab · Generalization</div>
+<h1>Unfamiliar ground</h1>
+<p class="intro">Can Qwen recognize a good move on a map it has never seen? Pick a battlefield, inspect every legal option and change one thing about the image.</p>
+<p><a id="widest" href="?seed=200002030&amp;side=1#position">Try the 54-option position at Salamanca →</a></p>
+<hr>
+<div class="flex"><h2>Choose a battlefield</h2><div class="row"><button id="new" aria-pressed="true">15 unseen</button><button id="familiar" aria-pressed="false">10 familiar</button></div></div>
+<p id="explain" class="note"></p>
+<div id="maps" class="deck"></div>
+<div class="box" id="position">
+<div class="flex"><h2 id="title"></h2><a id="play">Play in the Arena ↗</a></div>
+<p id="history" class="note"></p>
+<div class="row">
+<label>Campaign<select id="campaign"></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Seat<select id="side"><option value="0">South</option><option value="1">North</option></select></label>
+<label>Model<select id="arm"></select></label>
+<button id="swap" aria-pressed="false">Swap fills</button>
+</div>
+<p id="method" class="note"></p>
+<a id="permalink" class="note">Link to this decision</a>
+<p id="early" class="callout" hidden>Champion finished the game before turn three. This result counts equally for every model. Pick another seat to inspect a decision.</p>
+<div class="layout" id="choices">
+<figure>
+<canvas id="board" width="384" height="384" role="img" aria-label="Qwen input with chosen cell outlined"></canvas>
+<figcaption>Blue plays from the bottom in both seats. The yellow ring marks the active piece. A green frame means legal. The black and white outline shows the model’s pick and was added after inference. Columns start at A and rows count from the top.</figcaption>
+</figure>
+<div>
+<div class="tag" id="count"></div>
+<h3 id="pick" aria-live="polite"></h3>
+<div class="scroll" tabindex="0" aria-label="All legal moves ordered by model probability"><table><thead><tr><th>Cell</th><th>Qwen</th><th>Champion</th><th id="actual" hidden>Points / 32</th></tr></thead><tbody id="ranking"></tbody></table></div>
+<p class="note">Softmax converts each player’s scores into probabilities that sum to one. Qwen always took its highest score. Champion sampled. The percentages describe preferences for this move.</p>
+<div class="callout" id="change"></div>
+</div>
+</div>
+<p class="callout" id="paired" hidden></p>
+<h3>What happened next?</h3>
+<div class="wide"><table><thead><tr><th>Controller</th><th>Game endings</th><th>Score</th></tr></thead><tbody id="outcomes"></tbody></table></div>
+<p class="note">Each controller took up to three moves with the standard colors. Champion played the rest from four matched random seeds. An immediate ending appears once. A win earns one point and a draw earns half. The color swap only reruns the first prediction.</p>
+</div>
+<div class="box">
+<div class="tag">Look for a shortcut</div>
+<h3>When should Qwen pass up a red cell?</h3>
+<p>In the <a href="?seed=200002030&amp;side=1#position">54-option Salamanca position</a>, Guided chose the occupied H3 cell. Champion rated the empty H9 cell highest. Try switching the model to Original and comparing its top choice.</p>
+<p>Of the 135 unseen starts with an occupied rival cell available, Original never chose one. Guided chose one 128 times. Champion ranked one highest only 58 times. A model can improve its average score and still lean heavily on one visual cue.</p>
+<p class="note">We tried all 54 moves from Salamanca, each with 32 fresh continuations by Champion. All 1,728 games ended in defeat. That gives no learning signal for ranking the first move under this continuation policy. Other ways to play the later turns remain untested.</p>
+<p>Compare two disagreements. On <a href="?seed=200000001&amp;side=1#position">Arcole</a>, Champion’s pick earned 11 of 16 points and Guided’s earned 8. On <a href="?seed=200000011&amp;side=0#position">Rivoli</a>, Guided led 12 to 7. Across all 70 such disagreements, Champion’s pick earned 48.21% and Guided’s earned 39.87%. What information would help you tell those cases apart?</p>
+</div>
+<section id="win" class="box">
+<div class="tag">Full game · Arcole · North seat</div>
+<h2>Replay Qwen’s win</h2>
+<p>Guided made every friendly decision in this game. The board shows the observation before each pick, with Champion’s intervening turns folded into the next frame. The outline marks the selected move.</p>
+<div class="row"><button id="back">Previous</button><button id="forward">Next</button><button id="last">Last move</button></div>
+<label style="margin-top:12px">Decision<input type="range" id="step" min="1" value="1" style="width:100%;accent-color:var(--green)"></label>
+<div class="layout"><figure><canvas width="384" height="384" id="frame" role="img" aria-label="Guided Qwen’s view before the selected decision"></canvas></figure>
+<div><div id="number" class="tag"></div><h3 id="winPick" aria-live="polite"></h3>
+<div class="scroll" tabindex="0" aria-label="All moves in the replay position"><table><thead><tr><th>Cell</th><th>Guided probability</th></tr></thead><tbody id="options"></tbody></table></div>
+<p class="note">Guided won four of eight exhibition games. This was its first win. A high probability means the model strongly preferred a move. It gives no guarantee about the final result.</p></div></div>
+</section>
+<section id="results">
+<div class="tag">Read the experiment</div>
+<h2 id="heading"></h2>
+<p id="scope"></p>
+<div class="box wide"><table><thead><tr><th>Controller</th><th>Score</th><th>95% interval</th><th>Changed pick</th><th>Agreed with teacher</th></tr></thead><tbody id="table"></tbody></table><p class="callout" id="diff"></p></div>
+<p class="note">Each tile summarizes a small number of starts. The intervals above resample whole maps within each campaign, keeping both seats and every controller together. They describe uncertainty across these maps for a single training run. Testing a different training seed could give different results.</p>
+<div class="box">
+<h3>Check your intuition</h3>
+<p>If a model changes fewer moves after a color swap, what have we learned?</p>
+<fieldset id="quiz"><legend>Choose one answer</legend>
+<button>It wins more games.</button><button>Its first pick depends less on these fills.</button><button>It learned the rules of the game.</button>
+</fieldset>
+<p id="feedback" aria-live="polite"></p>
+</div>
+<a href="learn.html#spatial">Revisit how Qwen scores cells</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/transfer/protocol.md">Study design</a>
+</section>
+</main>
+<script src="standalone_engine.js"></script>
+<script src="data/transfer.js"></script>
+<script src="transfer.js"></script>
+</body></html>

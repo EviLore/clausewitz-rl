@@ -93,6 +93,10 @@ def create():
 
 
 def prepare(policy, env, masked=False):
+    return prepare_image(policy, env, image(env, masked))
+
+
+def prepare_image(policy, env, board):
     from mlx_vlm.utils import prepare_inputs
 
     net = policy.model
@@ -100,7 +104,7 @@ def prepare(policy, env, masked=False):
     text = prompt(env) + "\n<|vision_start|><|image_pad|><|vision_end|>"
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "board.png"
-        image(env, masked).save(path)
+        board.save(path)
         batch = prepare_inputs(
             policy.backend.processor,
             images=[str(path)],
@@ -187,7 +191,7 @@ class Adam:
         return norms
 
 
-def update(net, optimizer, batch):
+def update(net, optimizer, batch, *, loss_fn=objective):
     import mlx.core as mx
     import mlx.nn as nn
     from mlx.utils import tree_flatten
@@ -196,7 +200,7 @@ def update(net, optimizer, batch):
 
     def loss(student, x, q):
         logits = student(x) if only else student.move_head(features(student, x))
-        return objective(logits[:, 0], q)
+        return loss_fn(logits[:, 0], q)
 
     student = net.move_head if only else net
     grad_fn = nn.value_and_grad(student, loss)

@@ -54,17 +54,10 @@ def run(env, side, pair, prefix=False):
     return moves
 
 
-def outcome(env):
+def result(env, side):
     if not env.done:
         raise ValueError("Incomplete trajectory")
-    return dict(score=(1+env.outcome(0))/2, reason=env.end_reason)
-
-
-def result(env, side):
-    final = outcome(env)
-    if side:
-        final["score"] = 1-final["score"]
-    return final
+    return dict(score=(1+env.outcome(side))/2, reason=env.end_reason)
 
 
 def branch(base, position, side, seed, mode):

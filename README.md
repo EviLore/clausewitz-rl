@@ -49,6 +49,12 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 
 ## Current evaluation protocol
 
+**[Thirty checkpoints, five stubborn mistakes](https://www.tylermalka.com/clausewitz-rl/selective.html)** · [Technical report](research/selective/results.md) · [Protocol](research/selective/protocol.md) · [Data for offline verification](research/data/selective.zip)
+
+All 30 trained checkpoints retained the previous crossing skill and missed the same five ring placements. On 16 fresh boards, Qwen3.5-4B answered “right” correctly 4 times in column seven and 13 times in column eight. The interactive report lets you change the center guide, inspect all 16 boards and compare four replay strategies.
+
+[![Accuracy in columns six, seven and eight](research/data/seventh-column.png)](https://www.tylermalka.com/clausewitz-rl/selective.html)
+
 **[One word exposed seven mistakes](https://www.tylermalka.com/clausewitz-rl/intervention.html)** · [Technical report](research/intervention/results.md) · [Protocol](research/intervention/protocol.md) · [Data for offline verification](research/data/intervention.zip)
 
 After Qwen3.5-4B learned to locate a ring, it missed seven of 128 fresh crossing questions. Each time, changing “right” to “left” restored the correct answer on identical pixels. Rehearsing four old examples preserved all 128 answers. The game-score gain over training on 16 new examples was +0.38 percentage points (95% interval −0.01 to +0.79) in one training sequence.

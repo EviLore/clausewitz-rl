@@ -17,7 +17,9 @@
 
 ## [Learn how a game teaches Qwen](https://www.tylermalka.com/clausewitz-rl/learn.html)
 
-Follow a real board from pixels to reward and a weight update. Two optional primers and eight core lessons cover probability, neural networks, logits, expected value, backpropagation, shared weights, LoRA, the visual projector, continual learning and evaluation. Try the [two-board gradient example](https://www.tylermalka.com/clausewitz-rl/learn.html#shared), answer 20 practice questions and review missed concepts. Progress stays in your browser. Open **Learn** in the local Arena or [download the ten-page guide](docs/qwen-learning.pdf).
+Follow a real board from pixels to reward and a weight update. Two optional primers and eight core lessons cover probability, neural networks, logits, expected value, backpropagation, shared weights, LoRA, the visual projector, continual learning and evaluation. Try the [two-board gradient example](https://www.tylermalka.com/clausewitz-rl/learn.html#shared).
+
+Seven new lessons let you [allocate more games](https://www.tylermalka.com/clausewitz-rl/learn.html#allocation), compare two training objectives, see how precision and calibration affect decisions, and [try all 16 first moves on one board](https://www.tylermalka.com/clausewitz-rl/learn.html#moves). Answer 34 practice questions and review missed concepts. Progress stays in your browser. Open **Learn** in the local Arena or [download the 17-page guide](docs/qwen-learning.pdf).
 
 ## Quick Launch (Try It in 30 Seconds)
 
@@ -52,6 +54,12 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 ---
 
 ## Current evaluation protocol
+
+**[Can better rewards teach Qwen when to switch?](https://www.tylermalka.com/clausewitz-rl/learn.html#evidence)** · [Technical report](research/switch/results.md) · [Protocol](research/switch/protocol.md) · [Game and training records](research/data/switch.zip)
+
+The Qwen3.5-4B player trained with continual advantage RL scored **52.88%** against stochastic Champion on 800 new maps (95% interval 51.06% to 54.70%). Always keeping center scored **53.05%**. Calibration got Qwen to switch on 39 of 303 sampled positions. We found no gain over the fixed strategy. [Replay the moves](https://www.tylermalka.com/clausewitz-rl/learn.html#branches) to see how much of each game Champion still plays.
+
+[![Independent reward checks and game scores for two trained players and three controls](research/data/switch.png)](https://www.tylermalka.com/clausewitz-rl/learn.html#evidence)
 
 **[Can Qwen learn to beat Champion?](https://www.tylermalka.com/clausewitz-rl/qwenrl.html)** · [Technical report](research/qwenrl/results.md) · [Protocol](research/qwenrl/protocol.md) · [Game and training records](research/data/qwenrl.zip)
 

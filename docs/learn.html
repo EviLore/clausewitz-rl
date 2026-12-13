@@ -41,9 +41,17 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 .print{display:none}section:focus{outline:none}summary{cursor:pointer}
 @media(max-width:900px){.layout{display:block;padding:16px 20px 40px;max-width:790px}aside{position:static;border-bottom:1px solid var(--line);margin-bottom:24px;padding-bottom:10px}#chapters{display:grid;grid-template-columns:1fr 1fr;margin-top:0}nav{padding:14px 20px;gap:12px}nav b{width:100%}#chapters a{padding:7px;font-size:13px}aside progress{height:9px;margin:2px 0}aside p{margin:5px 0}aside .flex button{padding:6px 10px;font-size:13px}}
 @media(max-width:570px){body{font-size:16px}.layout{padding-inline:14px}.duo,.trio{grid-template-columns:1fr;gap:6px}.flow{flex-direction:column;gap:4px}.flow div{width:100%}.flow>span{transform:rotate(90deg)}.flow small{display:inline;margin-left:6px}.box,.quiz,.lab,figure{padding:13px}td,th{font-size:13px;padding:7px 3px;overflow-wrap:anywhere}.intro{font-size:21px}.eq{font-size:14px}.controls label{display:block;width:100%}select{max-width:100%}.tag{font-size:11px}.units{gap:2px}nav a{font-size:13px}.unit{height:20px}#chapters a{font-size:12px;padding:7px 2px;gap:4px}}
+@media screen and (min-width:901px){aside{max-height:calc(100vh - 48px);overflow:auto;padding-right:6px}#chapters a{padding:7px 9px}}
+#showCheck{display:block;margin-top:12px}
+.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:12px 0}
+.tiles span{font:600 14px/28px var(--mono);text-align:center;border-radius:4px}
+.switchTile{background:var(--teal);color:white}.keepTile{background:var(--rust);color:white}.tieTile{background:#e7eeec}
+@media(max-width:570px){#rematch td,#rematch th,#auditTable td,#roundRows td{font-size:12px}.lab select{max-width:100%}}
 @page{size:A4;margin:20mm 17mm 18mm}
 @media print{
   *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  #moves .lab,#branches .lab,#allocation .lab,#objectives .lab{margin:12px 0;padding:13px}#moves p,#branches p,#allocation p,#objectives p{margin:10px 0}
+  #secondBatch[hidden]{display:block}#auditReveal{display:none}
   body{font-size:12pt;line-height:1.44;background:white;zoom:0.895}
   header,aside,.quiz,.ends,.screen,.controls,input,button,select{display:none!important}
   .layout{display:block;padding:0;margin:0}
@@ -56,11 +64,11 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
   .print{margin-top:18px;color:var(--muted);font-size:11pt;border-left:3px solid #ce8730;padding-left:13px}
 }
 </style></head>
-<body><header><nav aria-label="Project"><b>CLAUSEWITZ / LEARN</b><a href="arena.html">Arena</a><a href="index.html">Replays</a><a href="qwenrl.html">Experiment</a><a href="qwen-learning.pdf">PDF guide</a></nav></header>
+<body><header><nav aria-label="Project"><b>CLAUSEWITZ / LEARN</b><a href="arena.html">Arena</a><a href="index.html">Replays</a><a href="qwenrl.html">First study</a><a href="#allocation">New lessons</a><a href="qwen-learning.pdf">PDF guide</a></nav></header>
 <div class="layout">
 <aside>
 <div class="tag">Learning path</div>
-<p id="progress" aria-live="polite"></p><progress id="meter" max="20" value="0" aria-label="Correct knowledge checks"></progress>
+<p id="progress" aria-live="polite"></p><progress id="meter" max="34" value="0" aria-label="Correct knowledge checks"></progress>
 <details open id="menu"><summary>Lessons</summary><div id="chapters"></div></details>
 <div class="flex"><button id="resume">Continue</button><button id="review">Review missed</button></div>
 <div id="saved" class="small"></div>
@@ -72,7 +80,7 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <h1>How a game teaches Qwen</h1>
 <p class="intro">Start with one question. If you played the same position again, would it be worth making a different choice?</p>
 <p>You can follow this course without coding, calculus or previous machine learning experience. We use addition, multiplication and division. These two optional lessons explain the rest as we go.</p>
-<p class="screen"><a class="go primary" href="#board">Skip to the real board →</a></p>
+<p class="screen"><a class="go primary" href="#board">Skip to the real board →</a> <a class="go" href="#allocation">Start the rematch →</a></p>
 <h3>What do we mean by learning?</h3>
 <p>In a game, an <b>agent</b> is the player. The <b>environment</b> holds the game state, applies the rules and responds to moves. An <b>observation</b> is the part of that state the player can see. Two different hidden states can look identical to the player.</p>
 <div class="flow"><div>Observe<small>Visible board</small></div><span>→</span><div>Choose<small>Strategy</small></div><span>→</span><div>Play out<small>Game rules</small></div><span>→</span><div>Learn<small>Final score</small></div></div>
@@ -123,7 +131,7 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <b>What Qwen must decide</b><p>Keep the current strategy or switch for the rest of this game? The model sees neither future results nor the seed used to generate the map.</p></div></figure>
 <p>Champion is a trained game player. It scores legal moves and normally samples one, so it can play the same position differently each time. We start it with extra guidance toward the central columns and the opposing headquarters.</p>
 <div class="duo"><div class="token"><b>Keep</b>Continue sampling moves with that guidance.</div><div class="token"><b>Switch</b>Remove guidance and always take Champion’s highest-ranked move.</div></div>
-<p>Qwen makes this one decision. Champion executes every move. The opponent is a separate, unchanged copy of Champion sampling without guidance.</p>
+<p>Qwen makes this one decision. Champion executes every move. <a class="screen" href="#branches">See the legal moves →</a> The opponent is a separate, unchanged copy of Champion sampling without guidance.</p>
 <div class="rule">A <b>policy</b> maps what a player observes to probabilities for its actions. A <b>reward</b> measures how the game turned out. Reinforcement learning uses rewards to improve the policy.</div>
 <p class="print">Find the circled blue piece. What can Qwen decide about it? Qwen chooses the strategy for the whole side. Champion chooses the piece’s move.</p>
 </section>
@@ -272,7 +280,155 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <p>The interval includes 50%, so this run leaves a reliable edge over Champion unproven. And a player that always kept the default order obtained exactly the same score. We can’t credit the score to improved visual decisions.</p>
 <p>A model can still learn better preferences below the decision boundary. To test that idea, compare which boards it ranks highest for switching with the boards where switching actually helped. The trained model ranked 52.43% of 803 such pairs correctly, with an interval from 45.21% to 59.58%. The <a href="https://www.tylermalka.com/clausewitz-rl/qwenrl.html#preferences">full analysis</a> leaves that advantage uncertain.</p>
 <div class="rule"><b>Explain it back.</b> The games tell us which strategy paid off. Qwen supplies answer scores. Backpropagation measures how the allowed weights affect the objective. Adam changes them. Only fresh games can tell us whether the new policy plays better.</div>
-<div class="print">Try the interactive lessons and 20 knowledge checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
+<p class="screen"><a href="#allocation">New experiment · Can we teach Qwen when to switch? →</a></p>
+</section>
+<section id="allocation" data-name="Noisy rewards">
+<div class="tag">09 / New experiment · Adaptive simulation</div>
+<h2>How many games are enough?</h2>
+<p class="intro">The first Qwen run never switched. Before changing the learner, we asked how often we could trust the strategy it was learning from.</p>
+<p>On this real Borodino position, try predicting the winner after eight trials. Each tile compares two games starting on the same board with matching initial random streams. Green means switching scored higher, rust means keeping scored higher and gray means a tie.</p>
+<div class="lab">
+<label for="budget">Paired trials &nbsp; <output id="trialN"></output></label>
+<input type="range" id="budget" min="0" max="3" step="1" value="1">
+<div class="tiles" id="trialTiles" aria-hidden="true"></div>
+<div class="eq" id="rawGap"></div>
+<p id="more"></p>
+<button id="auditButton" aria-expanded="false" aria-controls="auditReveal">Reveal four independent pairs</button>
+<div id="auditReveal" hidden><p id="freshGap"></p></div>
+<p class="print">Keeping led after eight pairs, switching after 16 and 32. In the four reserved pairs keeping led again. This example illustrates uncertainty. The last four pairs are a noisy check too.</p>
+</div>
+<h3>When do we spend more simulation?</h3>
+<p>We start with eight pairs per training position. We try 16 and then 32 if two or more pairs disagree between strategies, the lead is small relative to its uncertainty and a meaningful advantage still looks possible.</p>
+<p>One unusually good trial can exaggerate a lead. To soften it, we add a hypothetical win and loss to the paired differences before taking their mean. Their contributions cancel in the numerator. The two extra observations pull the result toward zero.</p>
+<div class="rule"><b>Separate measurement from evaluation.</b> Our stopping rule depends on the games we have already seen. We check it using four fresh pairs that never enter training or the stopping decision. The rule limits the budget. It cannot guarantee a winner.</div>
+</section>
+
+<section id="objectives" data-name="Two objectives">
+<div class="tag">10 / Preference learning and advantage RL</div>
+<h2>What should the model optimize?</h2>
+<p class="intro">One learner tries to put more probability on the apparent winner. Another tries to earn more points. Their gradients can differ even when they agree on the winner.</p>
+<p>Let <b>p</b> be the chance of switching. Let <b>m</b> be the softened mean advantage of switching and <b>w</b> a reliability weight. The <b>standard error</b> estimates how much a mean would vary across repeats. Divide the absolute lead by itself plus that error to get w. Precise estimates get more influence.</p>
+<div class="lab">
+<b>Try an illustrative position</b>
+<div class="controls"><label>Better strategy <select id="favored"><option>Switch</option><option>Keep</option></select></label></div>
+<label for="belief">Switch probability &nbsp; <output id="beliefRead"></output></label>
+<input id="belief" type="range" min="1" max="99" step="1" value="10">
+<label for="uncertainty">Standard error &nbsp; <output id="errorRead"></output></label>
+<input id="uncertainty" type="range" min="0" max="50" value="10">
+<p id="objectiveInputs" class="small"></p>
+<table><thead><tr><th>Reward signal</th><th>Push on switch logit</th></tr></thead><tbody id="lossRows"></tbody></table>
+<p id="gradientTip"></p>
+<p class="small">Positive pushes increase the switch score. The table isolates the reward term, before the shared KL penalty, clipping and Adam.</p>
+</div>
+<p><b>Preference.</b> Maximize the log probability of the better action, weighted by w × |m|. If switching wins, the slope with respect to the switch logit is w × |m| × (1 − p). A confident mistake gets a strong push.</p>
+<p><b>Advantage.</b> Maximize w × m × p. The slope is w × m × p × (1 − p). When the model is already very sure, it can be slow to escape a bad preference.</p>
+<div class="rule">For both learners we added a fixed offset of 3.3125 to the switch logit during training. This moves a typical starting decision closer to even odds. The offset alone cannot change the order in which the model ranks boards.</div>
+</section>
+
+<section id="precision" data-name="Tiny updates">
+<div class="tag">11 / Numerical precision</div>
+<h2>What if an update rounds away?</h2>
+<p class="intro">A gradient can point in a useful direction and still leave the stored weight unchanged. The computer has a finite set of numbers it can represent.</p>
+<p>Imagine a machine that stores only two decimal places. Start at 1.00. An optimizer proposes adding 0.003 per step. If you round after each addition, the next step starts from 1.00 again.</p>
+<div class="lab">
+<label for="tick">Optimizer steps &nbsp; <output id="tickN"></output></label>
+<input type="range" id="tick" min="1" max="12" value="4" step="1">
+<table><thead><tr><th>Step</th><th>Round each time</th><th>Precise copy</th><th>Rounded for use</th></tr></thead><tbody id="roundRows"></tbody></table>
+<div class="eq" id="roundGap"></div>
+<p class="small">This decimal example illustrates repeated rounding. Actual bfloat16 and float32 use binary digits. Their spacing varies with the size of the number.</p>
+</div>
+<p>Our optimizer keeps a float32 copy of each trainable weight, along with Adam’s running averages. It rounds a separate copy for the model when needed. Each new step starts from the more precise version.</p>
+<h3>Check the actual update</h3>
+<p id="realPrecision"></p>
+<div class="rule">Count three things separately. How many weights could move? How many changed in storage? Did the model play better? Only the last question tests gameplay. This experiment compares precision on one identical gradient. It cannot isolate precision’s effect on final scores.</div>
+</section>
+
+<section id="cutoff" data-name="Choosing a cutoff">
+<div class="tag">12 / Calibration</div>
+<h2>Can we fix a bias without training?</h2>
+<p class="intro">A useful strategy ranking can hide behind a poor decision rule. Moving the boundary can change every choice while leaving the ranking intact.</p>
+<p>We reserve 80 maps, both seats, to choose a rule. On each eligible board we record the raw switch score minus the keep score after averaging the two prompt orders. Switch only if that difference exceeds the cutoff. Higher cutoffs make switching harder.</p>
+<div class="lab">
+<div class="controls"><label>Player <select id="cutPlayer"></select></label></div>
+<label for="cutChoice">Rule &nbsp; <output id="cutName"></output></label>
+<input id="cutChoice" type="range" min="0" max="7" value="4" step="1">
+<p id="cutDescription"></p>
+<div class="meter"><span id="cutFill"></span></div>
+<p id="cutStats"></p>
+<button id="bestCut">Use the calibration winner</button>
+<p class="small">The bar shows switch frequency on eligible calibration boards. The score includes early endings. Both constant choices are allowed, so the procedure can also select a player that never adapts.</p>
+</div>
+<p>A percentile locates a score within the calibration distribution. The 75th percentile puts roughly a quarter of boards above the cutoff. Exact ties keep the original strategy. On new maps, the switch rate can be quite different.</p>
+<div class="flow"><div class="train">160 maps<small>Fit weights</small></div><span>→</span><div class="train">80 maps<small>Choose cutoffs</small></div><span>→</span><div>800 new maps<small>Test once</small></div></div>
+<div class="rule">Each player keeps the rule with the best calibration score. We break ties toward fewer switches. If we pick the best rule after seeing the test results, that test becomes part of training. We would then need new maps to check the claim.</div>
+</section>
+
+<section id="evidence" data-name="The rematch">
+<div class="tag">13 / Reading the rematch</div>
+<h2>Did the extra work pay off?</h2>
+<p class="intro" id="takeaway"></p>
+<h3>First, check the reward estimates</h3>
+<table><thead><tr><th>Allocation</th><th>Pairs used</th><th>Apparent gain</th><th>Fresh gain</th></tr></thead><tbody id="auditTable"></tbody></table>
+<p class="small">Each rule switches on a positive estimated advantage. Gains are percentage points over keeping, averaged across the same eligible training positions. The fresh column uses four separate pairs per position.</p>
+<h3>Then, check the players</h3>
+<div class="controls"><label>Measure <select id="endpoint"><option>Game score</option><option>Switch frequency</option><option>Ranking accuracy</option></select></label></div>
+<table><thead><tr><th>Player</th><th>Estimate</th><th id="uncertaintyHeader">95% interval</th></tr></thead><tbody id="rematch"></tbody></table>
+<p class="small" id="metricHelp"></p>
+<p id="pairedResult"></p>
+<details class="screen" id="comparison"><summary>How much did the cutoff matter?</summary>
+<p class="small">Each cell shows game score on the same test maps. Zero uses the original raw decision rule. Median uses the middle calibration logit. Selected uses the rule frozen before testing. We report the other two for comparison only.</p>
+<table><thead><tr><th>Player</th><th>Zero</th><th>Median</th><th>Selected</th></tr></thead><tbody id="sensitivity"></tbody></table>
+</details>
+<div class="rule">We designated the advantage learner as primary before playing. A convincing win requires evidence against Champion, both constant strategies and calibrated frozen Qwen. The last comparison tells us whether changing weights added value beyond setting a cutoff.</div>
+<p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/switch/results.md">Methods, training logs and results</a> · <a href="qwenrl.html">First experiment</a></p>
+</section>
+
+<section id="branches" data-name="Who plays the moves?">
+<div class="tag">14 / From one choice to a sequence</div>
+<h2>Why only two choices?</h2>
+<p class="intro">Qwen chooses how Champion will play. Champion still chooses every move. How much of the game does that leave to Champion?</p>
+<p>Return to the Borodino board in lesson 09. One unit acts at a time in a fixed order. Each can choose a legal hex or hold. We copied the game and tried every legal sequence for the next three friendly units, keeping the initial random stream fixed.</p>
+<div class="flow" id="levels"><div><b id="oneMove"></b><small>First moves</small></div><span>→</span><div><b id="twoMoves"></b><small>Two moves</small></div><span>→</span><div class="train"><b id="threeMoves"></b><small>Three moves</small></div></div>
+<p class="small">These are counts of move sequences on one board, before the opponent replies. Different sequences can lead to the same position. A previous move can change which options remain legal.</p>
+<div class="lab">
+<div class="controls"><label>Replay <select id="routeChoice"><option>Keep center</option><option>Switch</option></select></label></div>
+<div class="duo">
+<svg id="actionMap" viewBox="0 0 254 216" role="img" style="width:100%;max-width:245px;margin:auto"></svg>
+<div>
+<label for="moveIndex">Friendly decision &nbsp; <output id="moveNumber"></output></label>
+<input type="range" id="moveIndex" min="1" step="1" value="1">
+<p id="moveInfo"></p>
+<p class="small">The dark dot marks the active unit. Green hexes are legal targets. The gold ring shows Champion’s choice. A rust ring means hold.</p>
+</div></div>
+</div>
+<p>In this first pair, both strategies choose the same first hex. They diverge on the second move. Both win. A win alone cannot tell us which earlier moves helped. This is the <b>credit assignment problem</b>.</p>
+<div class="rule"><b>What would change if Qwen played?</b> At each step it could score legal actions, take one and observe the next board. We could retry alternatives from the same position to estimate how much each helped, then test the resulting player across whole games. This is a proposed experiment.</div>
+</section>
+
+<section id="moves" data-name="Try all 16 moves">
+<div class="tag">15 / Estimating action values</div>
+<h2>Which move looks best?</h2>
+<p class="intro">We replayed all 16 legal first moves on the same Borodino position. The highest score in the first batch came from a move neither strategy picked in the original pair.</p>
+<p id="breadth"></p>
+<p>This follow-up changes just the first action. We let the same center-guided Champion policy take over after each one. We played 32 trials per action and set another 32 aside for a fresh check. Matching the initial random streams across moves makes the comparison fairer.</p>
+<div class="lab">
+<label for="moveBudget">Simulation budget &nbsp; <output id="budgetUsed"></output></label>
+<input type="range" id="moveBudget" min="1" max="32" step="1" value="32">
+<p id="bestMove"></p>
+<div class="controls"><label>Inspect a move <select id="tryMove"></select></label><button id="findBest">Pick the leader</button></div>
+<div class="duo"><svg id="moveMap" viewBox="0 0 254 216" role="img" style="width:100%;max-width:205px;margin:auto"></svg>
+<div><b id="actionLabel"></b>
+<p class="small">First batch</p><div class="meter"><span id="fitBar"></span></div>
+<output id="fitScore"></output>
+<button id="showCheck" aria-expanded="false" aria-controls="secondBatch">Reveal fresh games</button>
+<div id="secondBatch" hidden><p class="small">Fresh batch</p><div class="meter"><span id="auditBar"></span></div><output id="auditScore"></output></div>
+</div></div>
+<details class="screen" id="allMoves"><summary>Compare all 16 choices</summary>
+<table><thead><tr><th>Choice</th><th>First</th><th>Fresh</th></tr></thead><tbody id="moveRows"></tbody></table></details>
+</div>
+<p>After 32 trials each, row 6 column 6 led with 27 wins. On fresh games it earned 18. Row 6 column 4 went from 23 to 26. Picking the largest of many noisy estimates rewards luck. Even the new leader needs independent testing.</p>
+<div class="rule"><b>What did we measure?</b> An action value is the expected return from choosing a move and then following a particular policy. Changing that policy can change the best first move. These 1,024 games illustrate the problem on one board. They never trained Qwen or selected its cutoff.</div>
+<div class="print">Try all 34 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
 </section>
 </main></div>
 <script>
@@ -375,6 +531,186 @@ $('again').onclick=()=>{$('a').selectedIndex=0;$('b').selectedIndex=1;$('w').val
 $('conflict').onclick=()=>{$('a').selectedIndex=0;$('b').selectedIndex=0;$('w').value=2;toy()};
 toy();
 
+// Values below are rebuilt from saved games by research.switch.publish.
+const study={"trials":[[1.0,1.0],[0.0,0.0],[0.0,1.0],[1.0,0.0],[1.0,0.0],[0.0,0.0],[1.0,1.0],[0.0,0.0],[1.0,1.0],[0.0,1.0],[1.0,1.0],[0.0,0.0],[0.0,0.0],[0.0,1.0],[0.0,0.0],[1.0,1.0],[0.0,1.0],[0.0,1.0],[0.0,0.0],[0.0,1.0],[0.0,1.0],[0.0,0.0],[1.0,1.0],[1.0,0.0],[0.0,0.0],[1.0,0.0],[1.0,0.0],[0.0,0.0],[0.0,1.0],[0.0,1.0],[1.0,1.0],[1.0,0.0]],"fresh":[[1.0,1.0],[0.0,0.0],[1.0,0.0],[0.0,0.0]],"tree":{"levels":[16,208,4816],"paths":[[{"turn":3,"origin":28,"legal":[14,15,16,17,26,27,29,30,38,39,40,41,63,64,65,144],"pick":64},{"turn":3,"origin":69,"legal":[44,45,46,56,57,58,67,68,70,81,82,104,144],"pick":104},{"turn":3,"origin":80,"legal":[44,45,54,55,56,57,58,66,67,68,70,78,79,81,89,91,92,93,102,103,104,105,144],"pick":104},{"turn":3,"origin":43,"legal":[18,19,20,30,32,33,34,41,42,44,45,46,54,55,56,57,58,66,67,68,79,144],"pick":79},{"turn":3,"origin":53,"legal":[15,16,17,18,27,29,30,39,40,41,42,52,54,64,65,144],"pick":64},{"turn":3,"origin":90,"legal":[55,56,66,67,68,76,77,78,87,88,89,91,100,101,102,103,113,114,144],"pick":103},{"turn":3,"origin":31,"legal":[17,18,19,20,29,30,32,33,41,42,43,44,55,56,144],"pick":32},{"turn":3,"origin":51,"legal":[26,27,37,38,39,49,50,52,62,63,144],"pick":144},{"turn":4,"origin":28,"legal":[14,15,16,17,26,27,29,38,39,144],"pick":16},{"turn":4,"origin":69,"legal":[44,45,46,56,57,58,67,68,70,81,82,144],"pick":81},{"turn":4,"origin":80,"legal":[43,44,45,54,55,56,57,58,65,66,67,68,69,70,77,78,89,90,91,92,93,105,144],"pick":92},{"turn":4,"origin":79,"legal":[41,43,44,53,54,55,56,57,64,65,66,67,68,69,76,77,78,80,88,89,90,91,144],"pick":41},{"turn":4,"origin":103,"legal":[79,90,91,102,104,114,115,144],"pick":144},{"turn":4,"origin":32,"legal":[18,19,20,21,30,31,33,34,43,44,45,55,56,57,144],"pick":31},{"turn":5,"origin":16,"legal":[14,15,17,18,27,28,29,30,40,144],"pick":40},{"turn":5,"origin":81,"legal":[56,57,58,67,68,69,70,80,82,93,94,102,103,105,106,144],"pick":102},{"turn":5,"origin":92,"legal":[55,56,57,66,67,68,69,78,79,80,82,90,91,93,94,103,104,105,106,115,116,117,118,128,129,130,144],"pick":103},{"turn":5,"origin":41,"legal":[17,18,19,29,30,40,42,43,53,54,55,56,64,65,66,67,77,78,79,144],"pick":40},{"turn":5,"origin":31,"legal":[17,18,19,20,29,30,32,33,42,43,44,55,56,144],"pick":32},{"turn":6,"origin":16,"legal":[14,15,17,18,27,28,29,30,40,54,144],"pick":40},{"turn":6,"origin":81,"legal":[54,56,57,58,67,68,69,70,79,80,82,93,94,105,106,127,144],"pick":79},{"turn":6,"origin":92,"legal":[68,69,79,80,82,91,93,94,103,104,105,106,115,116,117,118,128,129,130,144],"pick":79},{"turn":6,"origin":41,"legal":[15,16,17,18,19,27,28,29,30,31,39,42,52,53,54,144],"pick":54},{"turn":6,"origin":32,"legal":[18,19,20,21,30,31,33,34,43,44,45,55,56,57,144],"pick":31},{"turn":7,"origin":40,"legal":[15,16,17,27,28,29,30,39,52,53,54,64,65,144],"pick":65},{"turn":7,"origin":81,"legal":[56,57,58,67,68,69,70,80,82,93,94,103,105,106,144],"pick":103},{"turn":7,"origin":92,"legal":[55,56,57,66,67,68,69,78,79,80,82,90,91,93,94,103,104,105,106,115,116,117,118,128,129,130,144],"pick":103},{"turn":7,"origin":41,"legal":[15,16,17,18,19,27,28,29,30,39,40,42,43,52,53,54,55,56,64,66,67,76,77,78,79,144],"pick":79},{"turn":7,"origin":31,"legal":[17,18,19,20,29,30,32,33,41,42,43,44,55,56,144],"pick":32},{"turn":8,"origin":65,"legal":[40,41,53,54,55,64,66,67,76,77,78,88,89,90,103,144],"pick":103},{"turn":8,"origin":81,"legal":[56,57,58,67,68,69,70,80,82,93,94,105,106,144],"pick":80},{"turn":8,"origin":92,"legal":[55,56,57,66,67,68,69,78,81,82,90,91,93,94,103,104,105,106,115,116,117,118,128,129,130,144],"pick":103},{"turn":8,"origin":79,"legal":[41,43,44,53,54,55,56,57,64,66,67,68,69,76,77,78,88,89,90,91,102,113,114,115,144],"pick":113},{"turn":8,"origin":32,"legal":[18,19,20,21,30,31,33,34,43,44,45,55,56,57,144],"pick":31},{"turn":9,"origin":65,"legal":[41,53,54,55,64,66,67,76,77,78,79,88,89,90,144],"pick":89},{"turn":9,"origin":80,"legal":[55,56,57,66,67,68,69,78,79,81,90,91,92,144],"pick":92},{"turn":9,"origin":103,"legal":[65,66,67,77,78,79,80,88,90,91,101,102,104,105,112,114,115,116,117,125,126,127,128,129,144],"pick":126},{"turn":9,"origin":113,"legal":[77,78,79,88,90,100,101,102,103,112,114,115,116,124,125,127,128,144],"pick":144},{"turn":9,"origin":31,"legal":[17,18,19,20,29,30,32,33,41,42,43,44,55,56,144],"pick":41}],[{"turn":3,"origin":28,"legal":[14,15,16,17,26,27,29,30,38,39,40,41,63,64,65,144],"pick":64},{"turn":3,"origin":69,"legal":[44,45,46,56,57,58,67,68,70,81,82,104,144],"pick":81},{"turn":3,"origin":80,"legal":[44,45,54,55,56,57,58,66,67,68,69,70,78,79,89,91,92,93,102,103,104,105,144],"pick":103},{"turn":3,"origin":43,"legal":[18,19,20,30,32,33,34,41,42,44,45,46,54,55,56,57,58,66,67,68,69,79,144],"pick":66},{"turn":3,"origin":53,"legal":[15,16,17,18,27,29,30,39,40,41,42,52,54,64,65,144],"pick":144},{"turn":3,"origin":90,"legal":[55,56,67,68,76,77,78,79,80,87,88,89,91,100,101,102,113,114,144],"pick":113},{"turn":3,"origin":31,"legal":[17,18,19,20,29,30,32,33,41,42,43,44,55,56,144],"pick":144},{"turn":3,"origin":51,"legal":[26,27,37,38,39,49,50,52,62,63,144],"pick":144},{"turn":4,"origin":28,"legal":[14,15,16,17,26,27,29,38,39,63,64,144],"pick":64},{"turn":4,"origin":81,"legal":[56,57,58,67,68,69,70,80,82,92,93,94,104,105,106,115,144],"pick":115},{"turn":4,"origin":103,"legal":[65,67,77,78,79,80,88,89,90,91,101,102,104,114,115,144],"pick":144},{"turn":4,"origin":66,"legal":[41,42,43,44,53,54,55,56,57,65,67,68,69,77,78,79,80,88,89,90,91,102,144],"pick":41},{"turn":4,"origin":113,"legal":[77,78,79,88,89,90,101,102,112,114,125,126,127,144],"pick":126},{"turn":4,"origin":31,"legal":[17,18,19,20,29,30,32,33,42,43,44,55,56,144],"pick":144},{"turn":4,"origin":51,"legal":[26,27,37,38,39,49,50,52,62,63,144],"pick":144}]]},"choices":{"14":[1.0,0.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,0.0,1.0,1.0,1.0,0.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0],"15":[1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,0.0],"16":[1.0,0.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0,0.0,0.0],"17":[1.0,0.0,1.0,0.0,1.0,1.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,1.0,1.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"26":[1.0,0.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,1.0,0.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0],"27":[1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,1.0,0.0,0.0,0.0],"29":[1.0,0.0,0.0,0.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0],"30":[1.0,0.0,0.0,0.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,1.0,0.0,1.0,1.0,0.0,0.0,0.0,1.0,1.0,1.0,0.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,0.0,0.0],"38":[1.0,0.0,0.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,0.0],"39":[1.0,0.0,0.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,1.0,1.0,1.0,1.0,0.0,0.0,0.0],"40":[1.0,0.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,1.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,0.0,1.0,0.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,0.0,1.0,0.0],"41":[1.0,0.0,0.0,0.0,1.0,0.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,0.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0],"63":[1.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,0.0,0.0,1.0,0.0,1.0,1.0,1.0,0.0,0.0,1.0,1.0,1.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"64":[1.0,0.0,0.0,1.0,1.0,1.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,1.0,1.0,1.0,0.0,0.0,1.0,1.0,0.0,1.0,0.0,0.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0],"65":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0],"144":[1.0,0.0,0.0,0.0,1.0,1.0,1.0,0.0,1.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,0.0,1.0,1.0,1.0,0.0,0.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]},"half":32,"coverage":{"positions":303,"same":262,"legal":[5.0,15.0,24.0,32.0,53.0]},"precision":{"direct":{"vision_tower":8059351,"language_model":278780},"master":{"vision_tower":27259395,"language_model":278780},"forward":{"vision_tower":8059388,"language_model":278780}},"rules":{"frozen":{"selected":{"name":"q0.75","cut":-3.0,"count":34,"score":0.557421875},"options":[{"name":"zero","cut":0.0,"count":0,"score":0.5546875},{"name":"keep","count":0,"score":0.5546875},{"name":"q0.875","cut":-2.71875,"count":20,"score":0.553515625},{"name":"q0.75","cut":-3.0,"count":34,"score":0.557421875},{"name":"q0.5","cut":-3.375,"count":74,"score":0.548828125},{"name":"q0.25","cut":-3.8125,"count":112,"score":0.54921875},{"name":"q0","cut":-4.9375,"count":156,"score":0.540234375},{"name":"switch","count":157,"score":0.540234375}]},"preference":{"selected":{"name":"q0.75","cut":-3.375,"count":33,"score":0.555859375},"options":[{"name":"zero","cut":0.0,"count":0,"score":0.5546875},{"name":"keep","count":0,"score":0.5546875},{"name":"q0.875","cut":-3.125,"count":18,"score":0.553515625},{"name":"q0.75","cut":-3.375,"count":33,"score":0.555859375},{"name":"q0.5","cut":-3.6875,"count":70,"score":0.54453125},{"name":"q0.25","cut":-4.0625,"count":114,"score":0.54296875},{"name":"q0","cut":-5.5625,"count":156,"score":0.540234375},{"name":"switch","count":157,"score":0.540234375}]},"advantage":{"selected":{"name":"q0.875","cut":-2.75,"count":17,"score":0.55859375},"options":[{"name":"zero","cut":0.0,"count":0,"score":0.5546875},{"name":"keep","count":0,"score":0.5546875},{"name":"q0.875","cut":-2.75,"count":17,"score":0.55859375},{"name":"q0.75","cut":-3.0,"count":35,"score":0.5546875},{"name":"q0.5","cut":-3.4375,"count":73,"score":0.548046875},{"name":"q0.25","cut":-3.9375,"count":115,"score":0.54375},{"name":"q0","cut":-6.0,"count":156,"score":0.540234375},{"name":"switch","count":157,"score":0.540234375}]}},"calibration":157,"audit":{"positions":303,"allocation":{"8":185,"16":16,"32":102},"methods":{"four":{"pairs":1212,"switches":55,"metrics":{"gain":[0.02103960396039604,0.007036423841059603,0.03612036582603441],"bias":[-0.03259075907590759,-0.057003257328990226,-0.00872093023255814],"mse":[0.07740305280528052,0.06346694105212783,0.09198418318077868],"apparent":[0.05899339933993399,0.04579207920792079,0.07301980198019802]}},"eight":{"pairs":2424,"switches":80,"metrics":{"gain":[0.027227722772277228,0.012711690747429843,0.04263269258455335],"bias":[-0.019183168316831683,-0.04215271158978269,0.003084136024622177],"mse":[0.0616878094059406,0.050675804028220924,0.0731439400949138],"apparent":[0.0594059405940594,0.047745901639344265,0.07160596026490067]}},"adaptive":{"pairs":5000,"switches":77,"metrics":{"gain":[0.03135313531353135,0.016142384105960264,0.04765982551487406],"bias":[-0.02315387788778878,-0.04471632615906876,-0.002017798013245033],"mse":[0.049528317089521455,0.040864401102288575,0.05855789242854457],"apparent":[0.04455445544554455,0.03389740411305421,0.056011212624584715]}}},"paired":{"gain_vs_four":[0.01031353135313531,0.0020491803278688547,0.018976897689768978],"gain_vs_eight":[0.004125412541254123,-0.002049180327868853,0.010347682119205302],"mse_vs_four":[-0.027874735715759068,-0.03815457490555204,-0.01800050015872675],"mse_vs_eight":[-0.012159492316419142,-0.01769265812258203,-0.006810002948011527]}},"test":{"stats":{"keep":[0.53046875,0.51234375,0.54875],"switch":[0.5196875,0.50125,0.538125],"frozen":[0.533125,0.5153125,0.5509375],"frozen_zero":[0.53046875,0.51234375,0.54875],"frozen_median":[0.52671875,0.50859375,0.5446875],"preference":[0.52828125,0.510625,0.54578125],"preference_zero":[0.53046875,0.51234375,0.54875],"preference_median":[0.52765625,0.50984375,0.54515625],"advantage":[0.52875,0.510625,0.54703125],"advantage_zero":[0.53046875,0.51234375,0.54875],"advantage_median":[0.531875,0.514375,0.5496875],"frozen_vs_keep":[0.00265625,-0.005,0.01015625],"frozen_vs_switch":[0.0134375,-0.0003125,0.02703125],"frozen_vs_frozen_zero":[0.00265625,-0.005,0.01015625],"preference_vs_keep":[-0.0021875,-0.0096875,0.00546875],"preference_vs_switch":[0.00859375,-0.0046875,0.021875],"preference_vs_frozen":[-0.00484375,-0.01328125,0.003753906249999659],"preference_vs_preference_zero":[-0.0021875,-0.0096875,0.00546875],"advantage_vs_keep":[-0.00171875,-0.008125,0.00453125],"advantage_vs_switch":[0.0090625,-0.00546875,0.023125],"advantage_vs_frozen":[-0.004375,-0.01296875,0.00421875],"advantage_vs_advantage_zero":[-0.00171875,-0.008125,0.00453125],"advantage_vs_preference":[0.00046875,-0.006875,0.0078125],"frozen_auc":[0.48251295336787564,0.4116621702601527,0.5530709201801001],"preference_auc":[0.5077720207253886,0.4368275877348458,0.5805099078533157],"advantage_auc":[0.5310880829015544,0.4587491399082569,0.6043813214475832],"preference_auc_change":[0.025259067357512988,-0.07573816378151324,0.12829926275751033],"advantage_auc_change":[0.04857512953367876,-0.05047776750758781,0.1477738222194341]},"actions":{"frozen":{"sample":71,"relevant":117,"better":65,"worse":52},"frozen_zero":{"sample":0,"relevant":0,"better":0,"worse":0},"frozen_median":{"sample":130,"relevant":243,"better":119,"worse":124},"preference":{"sample":65,"relevant":122,"better":60,"worse":62},"preference_zero":{"sample":0,"relevant":0,"better":0,"worse":0},"preference_median":{"sample":135,"relevant":235,"better":116,"worse":119},"advantage":{"sample":39,"relevant":81,"better":38,"worse":43},"advantage_zero":{"sample":0,"relevant":0,"better":0,"worse":0},"advantage_median":{"sample":146,"relevant":228,"better":117,"worse":111}},"sample":303,"pairs":772,"eligible":1522,"relevant":488,"evaluated":682}};
+function allocation(level){
+  const n=[4,8,16,32][level],pairs=study.trials.slice(0,n),d=pairs.map(([k,s])=>s-k);
+  const total=d.reduce((a,b)=>a+b,0),m=total/(n+2);
+  const se=Math.sqrt((2+d.reduce((v,x)=>v+x*x,0))/(n+2)-m*m)/Math.sqrt(n+2);
+  const w=Math.abs(m)/(Math.abs(m)+se);
+  put('trialN',n+' pairs · '+2*n+' games');
+  $('trialTiles').replaceChildren();
+  for(const v of d){
+    const tile=document.createElement('span');
+    tile.textContent=v>0?'S':v<0?'K':'=';
+    tile.className=v>0?'switchTile':v<0?'keepTile':'tieTile';
+    $('trialTiles').append(tile);
+  }
+  put('rawGap','Switch minus keep = '+f(total,1)+' ÷ '+n+' = '+f(total/n,4));
+  const next=n===4?'Continue to the initial eight pairs.':n===32?'The budget is now exhausted.':
+    (d.filter(x=>x!==0).length>=2&&Math.abs(m)<2*se&&Math.abs(m)+se>=.08?
+      'Play another '+n+' pairs.':'Stop here.');
+  put('more',next+' The softened gap is '+f(m)+', the estimated standard error is '+f(se)+', and the reliability weight is '+f(w)+'.');
+}
+slider('budget',1,allocation);
+const auditDelta=study.fresh.reduce((s,[keep,swap])=>s+swap-keep,0)/study.fresh.length;
+put('freshGap','On four reserved pairs the gap was '+f(auditDelta)+'. This check favors '+(auditDelta>0?'switching':'keeping')+'. Four pairs are still noisy. We evaluate the method across many boards in lesson 13.');
+$('auditButton').onclick=()=>{
+  const panel=$('auditReveal');
+  panel.hidden=!panel.hidden;
+  $('auditButton').setAttribute('aria-expanded',String(!panel.hidden));
+  put('auditButton',panel.hidden?'Reveal four independent pairs':'Hide audit result');
+};
+function compareLoss(){
+  const switchWins=$('favored').selectedIndex===0;
+  const p=Number($('belief').value)/100,s=Number($('uncertainty').value)/100;
+  const m=switchWins ? .2 : -.2, w=Math.abs(m)/(Math.abs(m)+s);
+  put('beliefRead',pct(p));put('errorRead',f(s,2));
+  put('objectiveInputs','Advantage '+f(m,2)+' · reliability weight '+f(w));
+  const pref=w*Math.abs(m)*(Number(switchWins)-p),rl=w*m*p*(1-p);
+  $('lossRows').replaceChildren();
+  row('lossRows','Preference',[pref],x=>f(x,5));
+  row('lossRows','Advantage RL',[rl],x=>f(x,5));
+  put('gradientTip','Both favor '+(switchWins?'switching':'keeping')+'. Here the preference gradient is '+f(pref/rl,2)+' times as large. Try making the model more confident in the wrong choice.');
+}
+for(const id of ['belief','uncertainty','favored'])$(id).oninput=compareLoss;
+compareLoss();
+slider('tick',4,n=>{
+  put('tickN',n);$('roundRows').replaceChildren();
+  const round=x=>Math.round((x+1e-10)*100)/100;
+  let direct=1;
+  for(let i=1;i<=n;i++){
+    direct=round(direct+.003);
+    const exact=1+i*.003;
+    if(i===1||i===n||i>=n-2) row('roundRows',String(i),[f(direct,2),f(exact),f(round(exact),2)],String,i===n);
+  }
+  put('roundGap','Visible difference after '+n+' step'+(n===1?'':'s')+' = '+f(round(1+n*.003)-direct,2));
+});
+const precision=study.precision;
+put('realPrecision','On the first preference update, direct storage changed '+precision.direct.vision_tower.toLocaleString('en-US')+' projector values. The precise copy changed '+precision.master.vision_tower.toLocaleString('en-US')+', of which '+precision.forward.vision_tower.toLocaleString('en-US')+' were visible after rounding.');
+const armNames={frozen:'Frozen Qwen',preference:'Preference',advantage:'Advantage RL'};
+for(const [id,name] of Object.entries(armNames))$('cutPlayer').add(new Option(name,id));
+function cutoff(){
+  const arm=study.rules[$('cutPlayer').value],rule=arm.options[Number($('cutChoice').value)];
+  const constant=rule.cut===undefined;
+  const label=constant?(rule.name==='keep'?'Always keep':'Always switch'):
+      rule.name==='zero'?'Raw zero':(100*Number(rule.name.slice(1)))+'% quantile';
+  put('cutName',armNames[$('cutPlayer').value]+' · '+label+(rule.name===arm.selected.name?' · selected':''));
+  put('cutDescription',constant?'Every board gets the same choice.':'Switch when the raw score difference exceeds '+f(rule.cut,4)+'.');
+  $('cutFill').style.width=pct(rule.count/study.calibration);
+  put('cutStats',rule.count+' switches on '+study.calibration+' eligible boards. Calibration score '+pct(rule.score)+'.');
+}
+function chosenRule(){
+  const arm=study.rules[$('cutPlayer').value];
+  $('cutChoice').value=arm.options.findIndex(r=>r.name===arm.selected.name);cutoff();
+}
+$('cutPlayer').onchange=$('bestCut').onclick=chosenRule;$('cutChoice').oninput=cutoff;
+$('cutPlayer').value='advantage';chosenRule();
+const points=x=>(x>0?'+':'')+f(x*100,2);
+for(const [id,entry] of Object.entries(study.audit.methods)){
+  row('auditTable',{four:'4 pairs',eight:'8 pairs',adaptive:'Adaptive'}[id],
+    [entry.pairs.toLocaleString('en-US'),points(entry.metrics.apparent[0]),points(entry.metrics.gain[0])],String,id==='adaptive');
+}
+const test=study.test,stats=test.stats;
+const bounds=(interval,format=pct)=>format(interval[1])+' to '+format(interval[2]);
+const success=stats.advantage[1]>.5&&['keep','switch','frozen'].every(k=>stats['advantage_vs_'+k][1]>0);
+put('takeaway','Our primary player scored '+pct(stats.advantage[0])+' against Champion. '+(success?'It cleared all four comparison thresholds.':'It fell short of the full evidence standard we set before testing.'));
+put('pairedResult','The advantage learner’s score minus calibrated frozen Qwen’s was '+points(stats.advantage_vs_frozen[0])+' percentage points, with a paired interval of '+bounds(stats.advantage_vs_frozen,points)+'.');
+for(const [arm,name] of Object.entries(armNames)){
+  row('sensitivity',name,['_zero','_median',''].map(key=>stats[arm+key][0]),pct,arm==='advantage');
+}
+function endpoint(){
+  const view=$('endpoint').selectedIndex;
+  put('uncertaintyHeader',view===1?'Count':'95% interval');$('rematch').replaceChildren();
+  for(const [arm,name] of Object.entries(armNames)){
+    const result=stats[arm+(view===2?'_auc':'')],n=test.actions[arm].sample;
+    row('rematch',name,view===1?[pct(n/test.sample),n+' / '+test.sample]:[pct(result[0]),bounds(result)],String,arm==='advantage');
+  }
+  put('metricHelp',[
+    'Both seats on 800 unseen maps. A fixed center strategy scored '+pct(stats.keep[0])+'. Always switching scored '+pct(stats.switch[0])+'. Intervals resample whole maps within campaigns and sites.',
+    'We measured behavior on the first four maps per campaign and site, chosen independently of scores. The remaining tied outcomes do not require a model call to calculate game score.',
+    'Among '+test.pairs+' pairs matched by campaign, site and seat, does the model prefer switching more strongly on the board where it helped? Chance is 50%. Two trials per strategy make this a noisy measure.'
+  ][view]);
+}
+$('endpoint').onchange=endpoint;endpoint();
+
+const tree=study.tree;
+['oneMove','twoMoves','threeMoves'].forEach((id,i)=>put(id,tree.levels[i].toLocaleString('en-US')));
+function replayStep(){
+  const path=tree.paths[$('routeChoice').selectedIndex],control=$('moveIndex');
+  control.max=path.length;
+  const n=Math.min(Number(control.value),path.length),step=path[n-1],hold=step.pick===144;
+  put('moveNumber',n+' of '+path.length+' · '+$('routeChoice').selectedOptions[0].textContent);
+  const map=$('actionMap');
+  drawMove(map,step);
+  const where=h=>'row '+(Math.floor(h/12)+1)+', column '+(h%12+1);
+  const label='Turn '+step.turn+' · '+step.legal.length+' legal choices. Champion '+(hold?'holds (rust ring).':'selects '+where(step.pick)+'.');
+  put('moveInfo',label);
+  map.setAttribute('aria-label','Unit at '+where(step.origin)+'. '+label);
+}
+function drawMove(map,step){
+  const hold=step.pick===144;
+  const point=h=>[11+20*(h%12)+10*(Math.floor(h/12)%2),12+17.4*Math.floor(h/12)];
+  const hex=Array.from({length:6},(_,j)=>{
+    const t=Math.PI*(j+.5)/3;
+    return [10.9*Math.cos(t),10.9*Math.sin(t)].join(',');
+  }).join(' ');
+  map.replaceChildren();
+  function shape(tag,attrs){
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+    map.append(node);
+  }
+  for(let h=0;h<144;h++){
+    const [x,y]=point(h);
+    shape('polygon',{points:hex,transform:'translate('+x+' '+y+')',fill:step.legal.includes(h)?'#006958':'#dee7e5'});
+  }
+  const [cx,cy]=point(step.origin),[x,y]=point(hold?step.origin:step.pick);
+  shape('circle',{cx,cy,r:5,fill:'#112f40'});
+  shape('circle',{cx:x,cy:y,r:7,fill:'none',stroke:hold?'#a43c2a':'#ffda92','stroke-width':3});
+
+}
+$('routeChoice').onchange=$('moveIndex').oninput=replayStep;
+replayStep();
+
+const breadth=study.coverage,half=study.half,firstStep=tree.paths[0][0];
+put('breadth','Across '+breadth.positions+' fitting positions the median first decision had '+breadth.legal[2]+' legal choices. In the first pair on each board, both strategies made the same first move '+breadth.same+' times. A choice between policies can hide much of the game.');
+const moveName=h=>h===144?'Hold':'Row '+(Math.floor(h/12)+1)+' · Col '+(h%12+1);
+for(const h of firstStep.legal)$('tryMove').add(new Option(moveName(h),h));
+function actionScores(pickLeader=false){
+  const n=Number($('moveBudget').value),revealed=!$('secondBatch').hidden;
+  const sum=q=>q.reduce((v,x)=>v+x,0);
+  const rows=firstStep.legal.map(h=>{
+    const q=study.choices[h];
+    return {h,a:sum(q.slice(0,n)),b:sum(q.slice(half))};
+  }).sort((x,y)=>y.a-x.a||x.h-y.h);
+  const top=rows[0],count=rows.filter(r=>r.a===top.a).length;
+  if(pickLeader)$('tryMove').value=top.h;
+  const picked=rows.find(r=>r.h===Number($('tryMove').value));
+  put('budgetUsed',n+' × '+rows.length+' = '+n*rows.length+' games');
+  put('bestMove',count>1?count+' moves share the highest score. The button picks the first in board order.':
+    moveName(top.h)+' leads with '+top.a+' points in '+n+' games.');
+  put('actionLabel',moveName(picked.h)+(picked.h===firstStep.pick?' · original move':''));
+  drawMove($('moveMap'),{...firstStep,pick:picked.h});
+  $('moveMap').setAttribute('aria-label','First legal moves with '+moveName(picked.h)+' selected');
+  for(const [id,score,total] of [['fit',picked.a,n],['audit',picked.b,half]]){
+    $(id+'Bar').style.width=pct(score/total);
+    put(id+'Score',score+' / '+total+' · '+pct(score/total));
+  }
+  $('moveRows').replaceChildren();
+  for(const r of rows)row('moveRows',moveName(r.h),[pct(r.a/n),revealed?pct(r.b/half):'Hidden'],String,r.h===picked.h);
+}
+$('showCheck').onclick=()=>{
+  const box=$('secondBatch');
+  box.hidden=!box.hidden;
+  $('showCheck').setAttribute('aria-expanded',String(!box.hidden));
+  put('showCheck',box.hidden?'Reveal fresh games':'Hide fresh games');
+  actionScores();
+};
+$('findBest').onclick=()=>actionScores(true);
+$('tryMove').onchange=()=>actionScores();
+slider('moveBudget',half,()=>actionScores(true));
+
 // Each lesson has one concept check and a second question that asks for transfer.
 const questions=[
 ['You record one win, one draw and two losses. What is the mean score?','37.5%','25%','50%','The win and draw total 1.5 points across four games. Divide by four.'],
@@ -396,21 +732,36 @@ const questions=[
 ['Why include boards from earlier campaigns?','To let old rewards influence current gradients','To increase the number of unseen test maps','To keep all original probabilities exactly unchanged','Replay exposes shared parameters to old and new objectives. It can reduce forgetting but offers no guarantee.'],
 ['What would isolate whether replay caused better retention?','Compare with a matched run without replay','Check that the buffer contains 48 maps','Count weight changes','A comparison should hold the update budget, initialization and evaluation conditions fixed.'],
 ['A player scores 51.23% and its 95% interval spans 49.45% to 52.97%. What can we claim?','The observed score is above 50%, but a reliable advantage remains uncertain','The player has proved superiority','There is a 51.23% probability the model learned','The interval contains 50%. Its uncertainty comes from resampling maps for this fixed training run.'],
-['The trained player and the fixed policy make identical choices. What is a useful next test?','Check whether preference changes predict which boards benefit from switching','Credit every win to visual learning','Choose a threshold on the test set and report it as the original result','Ranking can reveal information below a cutoff. Any new decision rule needs a separate test panel.']
+['The trained player and the fixed policy make identical choices. What is a useful next test?','Check whether preference changes predict which boards benefit from switching','Credit every win to visual learning','Choose a threshold on the test set and report it as the original result','Ranking can reveal information below a cutoff. Any new decision rule needs a separate test panel.'],
+['The first eight trials favor switching. Why keep the audit separate?','To test that choice on independent randomness','To guarantee a higher win rate','To pick which audit games to discard','Choosing and evaluating on the same games can reward a lucky streak. A fresh audit estimates repeatability.'],
+['A board reaches 32 trials. What can we conclude?','The stopping rule requested more evidence','The winning strategy is now certain','The board must be included in replay','Thirty-two is the budget limit. Real uncertainty can remain at that limit.'],
+['The estimate favors switching, but p is only 0.01. Which reward gradient is larger at the same reliability?','Preference learning','Advantage RL','They are necessarily equal','For a positive advantage the RL gradient has an extra factor p. Here that makes it one hundredth as large.'],
+['What happens when the standard error rises while the estimated advantage stays fixed?','Both reward gradients weaken','Only the preference gradient grows','The estimated winner flips','A larger denominator reduces the reliability weight. The sign of the estimated advantage stays fixed.'],
+['A weight starts at 1.00. Each step adds 0.003, rounding to cents immediately. Where is it after four steps?','1.00','1.01','1.012','Each 1.003 rounds back to 1.00 before the next step. A full-precision copy retains those increments.'],
+['Full precision changes more stored values. Does that prove better gameplay?','No, measure the policy against controls','Yes, more changed values mean more learning','Yes, if all adapter values moved','Weight changes verify that updates reached a component. Only matched games test whether those changes help.'],
+['Adding the same number to every switch score can change what?','The number of switches at a fixed boundary','The ordering of the boards','The number of test maps','Adding a constant can move scores across a boundary while preserving all pairwise comparisons.'],
+['Which data may select a decision cutoff in this experiment?','The calibration maps','The final test maps','The reserved training audit','Calibration sets the rule. The audit checks reward estimates, and fresh maps test the final player.'],
+['Why include the calibrated frozen player?','To distinguish a cutoff effect from an improvement due to training','To select a favorable test map','To give the model more training examples','Frozen Qwen can switch too. The learned model must beat this control to earn credit for updating its weights.'],
+['How can we calculate a score without observing every choice?','Both strategies sometimes have exactly equal average returns','We treat every missing choice as keeping','All early games are removed','A tied score is independent of the choice. We still count it, and we measure behavior on a separate outcome-independent sample.'],
+['Both strategies won after choosing different second moves. What does that tell us?','Each path won this trial, and either move could still be better on average','Both moves always win','The second move had no effect','We would need more trials varying the second move while controlling the rest of the policy.'],
+['What counts as one Qwen decision in this study?','Choosing an execution strategy on turn three','Picking a hex for every unit','Choosing all three moves at once','The game allows thousands of short sequences here. Champion chooses each move under the selected strategy.'],
+['Why might the best of 16 estimates drop on fresh games?','The original winner may have enjoyed unusually good luck','Checking an action changes the rules','The estimate with the most wins is always exact','Taking the highest noisy score tends to select favorable errors. Fresh games give a separate estimate for the selected move.'],
+['Would a different continuation policy always give a move the same value?','No, later decisions can change the outcome','Yes, only the first move matters','Yes, if the board stays the same size','A value estimates future rewards under a specified way of playing. An action can depend on what the player does next.']
 ];
 const pages=Array.from(document.querySelectorAll('main section')),key='clausewitz.learn.course1';
 let marks=questions.map(()=>0),current=0,storage=true;
 try{
   const saved=JSON.parse(localStorage.getItem(key));
-  if(Array.isArray(saved)&&saved.length===marks.length&&saved.every(x=>[-1,0,1].includes(x)))marks=saved;
+  if(Array.isArray(saved)&&saved.length<=marks.length&&saved.every(x=>[-1,0,1].includes(x)))marks.splice(0,saved.length,...saved);
 }catch{storage=false}
 function button(label,handler,kind=''){
   const b=document.createElement('button');b.textContent=label;b.className=kind;b.onclick=handler;return b;
 }
 function progress(){
   try{localStorage.setItem(key,JSON.stringify(marks))}catch{storage=false}
+  $('meter').max=questions.length;
   const score=marks.filter(v=>v===1).length,missed=marks.filter(v=>v===-1).length;
-  put('progress',score===questions.length?'All 20 checks complete':score+' of 20 checks complete');
+  put('progress',score===questions.length?'All ' + questions.length + ' checks complete':score+' of '+questions.length+' checks complete');
   $('meter').value=score;
   put('saved',storage?'Progress saves in this browser.':'Storage unavailable. Progress lasts until reload.');
   put('review','Review missed ('+missed+')');$('review').disabled=!missed;
@@ -441,7 +792,7 @@ function quiz(i,override){
   area.append(title);
   if(j===undefined){
     const note=document.createElement('p');
-    note.textContent=marks.every(x=>x===1)?'You completed all 20 checks. Try explaining the first board in your own words, then compare your explanation with the experiment.':'You answered both questions correctly. You can repeat them here whenever you like.';
+    note.textContent=marks.every(x=>x===1)?'You completed all '+questions.length+' checks. Try explaining the first board in your own words, then compare your explanation with the experiment.':'You answered both questions correctly. You can repeat them here whenever you like.';
     area.append(note,button('Practice this lesson',()=>quiz(i,2*i)));
     return;
   }
@@ -476,7 +827,7 @@ pages.forEach((page,i)=>{
   q.className='quiz';controls.className='ends';
   if(i)controls.append(button('← Previous',()=>go(i-1)));
   if(i<pages.length-1)controls.append(button('Next · '+pages[i+1].dataset.name+' →',()=>go(i+1),'primary'));
-  else{const a=document.createElement('a');a.className='go primary';a.href='qwenrl.html';a.textContent='Explore all 800 maps →';controls.append(a)}
+  else{const a=document.createElement('a');a.className='go primary';a.href='https://github.com/EviLore/clausewitz-rl/blob/main/research/switch/results.md';a.textContent='Read the full results →';controls.append(a)}
   page.append(q,controls);
 });
 function route(){openPage(Math.max(0,pages.findIndex(p=>'#'+p.id===location.hash)))}

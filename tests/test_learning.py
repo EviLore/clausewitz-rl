@@ -40,9 +40,47 @@ def test_course_matches_qwen_game_and_training_log():
 def test_course_has_navigation_checks_and_offline_copy():
     page = (DOCS / "learn.html").read_text()
     lessons = re.findall(r'<section id="([^"]+)" data-name=', page)
-    assert len(set(lessons)) == len(lessons) == 10
+    assert len(set(lessons)) == len(lessons) == 17
     bank = page.split("const questions=[")[1].split("];")[0]
     assert len(re.findall(r"^\['", bank, re.M)) == 2*len(lessons)
     for name in ("arena", "index", "benchmarks", "qwenrl"):
         assert 'learn.html"' in (DOCS / f"{name}.html").read_text()
     assert (DOCS / "qwen-learning.pdf").read_bytes().startswith(b"%PDF")
+
+
+def test_switch_lessons_use_real_outcomes_and_locked_choices():
+    page = (DOCS/"learn.html").read_text()
+    data = json.loads(re.search(r"^const study=(.*?);$",page,re.M).group(1))
+    with zipfile.ZipFile(ROOT/"research/data/switch.zip") as source:
+        scores = json.loads(source.read("switch/summary.json"))
+        record = json.loads(source.read("switch/trials/031.json"))
+        assert data["rules"] == json.loads(source.read("switch/rules.json"))
+        assert data["precision"] == json.loads(source.read("switch/preference/lock.json"))["precision"]
+        assert data["calibration"] == len(json.loads(
+            source.read("switch/answers/frozen-calibration.json"))["rows"])
+    assert data["audit"] == scores["audit"]
+    assert data["test"] == {k:scores["test"][k] for k in data["test"]}
+    with zipfile.ZipFile(ROOT/"research/data/midgame.zip") as source:
+        game = json.loads(source.read("midgame/train/70003001.json"))
+    row = record["rows"][1]
+    assert data["trials"] == [[r["score"] for r in p]
+                              for p in game["rows"][1]["pairs"]+row["extra"]]
+    assert data["fresh"] == [[r["score"] for r in p] for p in row["audit"]]
+    assert len(data["trials"]) == 32 and len(data["fresh"]) == 4
+    assert 'id="meter" max="34"' in page
+    tree = data["tree"]
+    assert tree["levels"] == [16,208,4816]
+    assert [len(path) for path in tree["paths"]] == [39,15]
+    for route,trial in zip(tree["paths"],game["rows"][1]["pairs"][0],strict=True):
+        assert [s["pick"] for s in route[:3]] == trial["moves"][:3]
+        assert all(s["pick"] in s["legal"] for s in route)
+        assert trial["score"] == 1
+    keep,swap = tree["paths"]
+    assert keep[0] == swap[0] and keep[1]["pick"] != swap[1]["pick"]
+    with zipfile.ZipFile(ROOT/"research/data/switch.zip") as source:
+        trials = json.loads(source.read("switch/choices.json"))["plays"]
+    assert len(trials) == 64 and data["half"] == 32
+    assert data["choices"] == {str(i):[p[str(i)]["score"] for p in trials] for i in keep[0]["legal"]}
+    assert data["coverage"] == dict(positions=303,same=262,legal=[5,15,24,32,53])
+    assert sum(data["choices"]["65"][:32]) == 27
+    assert sum(data["choices"]["65"][32:]) == 18

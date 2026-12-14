@@ -9,9 +9,33 @@
   <a href="https://github.com/ml-explore/mlx"><img src="https://img.shields.io/badge/Apple%20MLX-LoRA--GRPO%20%7C%20VLM-111827" alt="Apple MLX" height="20" /></a>
 </p>
 
-`clausewitz-rl` is a playable **12×12 Fog-of-War Napoleonic hex wargame** grounded in Carl von Clausewitz's ***On War*** (1832), built to study how neural RL policies, open-weight LLMs (`Qwen3`), and Vision-Language Models (`Qwen3.5`) adapt—or forget—across **4 shifting operational campaigns** and **25 battle-inspired maps**.
+## [Clausewitz II · Grand Campaign](docs/grand.html)
 
-![Digital Kriegsspiel Live Arena — Split-Workspace 1824 Prussian Map & Live Neural RL Lab](docs/figures/arena_showcase.png)
+Command a **64×64 hex field**. Waterloo begins with 41 French and 40 Anglo-Allied counters. Another 26 Prussian counters enter in four groups. Waterloo, Austerlitz and Leipzig each pose a different problem of command. Orders can arrive late, sightings go stale and exhausted formations can fall back before the score reveals the cost.
+
+![Clausewitz II on the Waterloo field](docs/figures/grand-campaign.jpg)
+
+Open `docs/grand.html` directly in a browser. Select a blue counter, choose March, then click a destination. Delegate fills remaining orders. End turn resolves both armies. The menu opens the field manual, a new campaign or the [Decision Lab](docs/grand.html#lesson). In the lab, try to predict which order wins when you change how often the staff can revise a plan.
+
+Open the [Waterloo walkthrough](docs/grand.html?history=1) to compare a historical account with simulated orders, inspect the Field report or take command at any phase. In **Timeline → Close of play → Report**, compare the historical orders, Reille’s redirect and Wellington’s response on the same seed.
+
+**One victory rule across all three maps.** At the close, the only organized side wins. If both stand, each objective scores once when secured on at least four of the final six turns, including the last. Equal scores or mutual collapse give a draw. Open the Army report for a live support estimate and the final six checks.
+
+**Can Qwen discover a strategy on its own?** The [self-play experiment](research/independent/README.md) starts from the base vision model with fresh action heads. Both seats choose legal orders from their own views and receive only the final game result. The pilot checks the training process. Playing strength remains unmeasured.
+
+**Separate scripted benchmark.** The [automated search](research/grand/phase5.md) found a schedule that won 94 of 128 games against ordinary Coalition staff and 93 against a one-turn delay. The same four points can yield a [4–1 win](docs/grand.html?history=1&plan=47&seed=2503241318&report=1) or a [4–5 defeat](docs/grand.html?history=1&plan=47&seed=1218498043&report=1). Compare the cohesion charts and take command before the collapse.
+
+**Why did France break?** In the [Phase 2 simulations](research/grand/phase2.md), French collapses fell from 24 to 7 in 24 ordinary staff games, yet the Coalition still won all 24. Compare [a local Guard fallback](docs/grand.html?history=1&plan=0&seed=1005&report=1) with [a blocked one](docs/grand.html?history=1&plan=0&seed=1815&report=1). Expand **At collapse** in the Field report to inspect readiness before retreat.
+
+**How close was a loss?** In [88 matched Waterloo positions](research/grand/phase3.md), holding prevented 16 French collapses. Of 62 pairs decided on points in both games, eight margins worsened and none improved. [Compare the two endings](docs/grand.html?history=1&plan=21&seed=18013&report=1), revisit the warning and take command. The study also corrects the earlier cautious opponent’s order limit.
+
+**Why did France lose Plancenoit?** Across [152 ordinary staff games](research/grand/phase4.md), French formations still had supplies when control failed. An earlier opening kept the village in all 64 fresh games but lost 3–6. [Replay the flag change](docs/grand.html?history=1&plan=34&seed=30016&report=1) or [compare a 4–5 finish](docs/grand.html?history=1&plan=40&seed=30016&report=1).
+
+**Archived Phase 1 experiment.** On seed 10001, [keep holding](docs/grand.html?history=1&edition=sustained&plan=10&seed=10001&report=1), [resume at 20:00](docs/grand.html?history=1&edition=sustained&plan=18&seed=10001&report=1) or [resume at 20:10](docs/grand.html?history=1&edition=sustained&plan=19&seed=10001&report=1). Compare La Haye Sainte in the Field report. The [simulation report](research/grand/universal.md) covers matched replays, timing, historical accuracy and cross-map balance.
+
+The [Waterloo scoring lab](docs/grand/scoring.html) compares alternative rules on 384 recorded games. The [research review](research/grand/scoring.md) connects these experiments to strategy games, AlphaZero, KataGo and AlphaStar. The [v5 logistics experiments](research/grand/logistics.md) introduced carried supplies, command disruption and rear headquarters after the [v4 study](research/grand/strategic.md) exposed a single-headquarters exploit.
+
+The [pilot research notes](research/grand/README.md) include the earlier design sources, 36 baseline matches, 864 follow-up trials and a Python environment. The Decision Lab retains that pilot ruleset for reproducibility. These results use scripted staff. The original 25 battlefields, four continual learning campaigns, trained policies and Qwen experiments remain available in the [research arena](docs/arena.html).
 
 ---
 
@@ -36,12 +60,13 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 ```
 
 Open in your browser:
+- **Clausewitz II** opens at `http://127.0.0.1:8767/`
 - **Live Arena (Human vs. AI / AI vs. AI):** `http://127.0.0.1:8767/arena.html` *(zero-install browser demo via GitHub Pages: `docs/arena.html` with built-in JS `TacticalBot`)*
-- **Replay Archive (Trained Campaign Replays):** `http://127.0.0.1:8767/`
+- **Replay Archive (Trained Campaign Replays):** `http://127.0.0.1:8767/index.html`
 - **Benchmarks Explorer (All Plots & Elo Tables):** `http://127.0.0.1:8767/benchmarks.html`
 - **Full Technical Report:** [`REPORT.md`](REPORT.md)
 
-> **Optional — Play against local `Qwen3-4B` or `Qwen3.5-4B Vision` on Apple Silicon:**
+> **Optional — In the original research arena, play against local `Qwen3-4B` or `Qwen3.5-4B Vision` on Apple Silicon:**
 > ```bash
 > uv pip install --python .venv/bin/python -e ".[dev,llm,vision]"
 > .venv/bin/clausewitz-arena --port 8767 \

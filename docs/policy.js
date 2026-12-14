@@ -76,13 +76,6 @@ const PolicyView = (() => {
     return actions;
   }
 
-  function percent(p) {
-    if (p == null) return '—';
-    if (p < .01) return '<1%';
-    if (p > .99 && p < 1) return '>99%';
-    return Math.round(p * 100) + '%';
-  }
-
   function show(next) {
     if (!frames?.[next]) return;
     index = next;
@@ -115,7 +108,7 @@ const PolicyView = (() => {
         '<strong></strong><div class="meter-track"><div class="meter-fill"></div></div>';
       row.firstElementChild.textContent = a.kind === 'hold' ? 'Hold position' :
         (a.kind === 'move' ? 'Move ' : 'Attack ') + coordinates(a.action);
-      row.querySelector('strong').textContent = percent(a.prob);
+      row.querySelector('strong').textContent = PolicyMap.percent(a.prob);
       row.querySelector('.meter-fill').style.width = 100 * (a.prob ?? 0) + '%';
       return row;
     }));
@@ -127,137 +120,16 @@ const PolicyView = (() => {
     return '(' + Math.floor(i / COLS) + ', ' + i % COLS + ')';
   }
 
-  // Fit all destinations together. Keep their positions stable when isolating a row.
-  function geometry(w, h, origin, actions) {
-    const whole = fitBoard(w, h, ROWS, COLS);
-    if (fullMap) return whole;
-    const points = [origin, ...actions.filter(a => a.kind !== 'hold').map(a => a.action)]
-      .map(i => hexCenter(i, 1, 0, 0));
-    const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
-    const left = Math.min(...xs), right = Math.max(...xs);
-    const top = Math.min(...ys), bottom = Math.max(...ys);
-    const size = Math.min(68, w / Math.max(10, right - left + 3.8), h / Math.max(7, bottom - top + 3.8));
-    const ox = (w - (left + right) * size) / 2;
-    const oy = (h - (top + bottom) * size) / 2;
-    // At a board edge slide the crop back over the terrain while keeping labels in view.
-    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    return {size,
-      ox: clamp(ox, Math.min(w - size * 21, w - (right + 1.4) * size), Math.max(size, (1.4 - left) * size)),
-      oy: clamp(oy, Math.min(h - size * 17.5, h - (bottom + 1.55) * size), Math.max(size, (1.55 - top) * size))};
-  }
-
   function render() {
     if (!dialog.open || !frames?.[index]) return;
     const {board, policy, label} = frames[index];
     const actions = actionsFor(policy, board);
-    const w = map.clientWidth, h = map.clientHeight;
-    const scale = Math.min(3, Math.max(2, window.devicePixelRatio));
-    map.width = w * scale;
-    map.height = h * scale;
-    const c = map.getContext('2d');
-    c.scale(scale, scale);
-    const g = geometry(w, h, board.active_pos, actions);
-    const xy = i => hexCenter(i, g.size, g.ox, g.oy);
-    const view = label ? fogMode : 'omni';
-    BoardArt.drawMap(c, board, board, g, {theme, fogMode: view, preview: true,
-      crossing: i => isBridgeHex(i, board)});
-    const units = board.units.filter(u => view === 'omni' || u.owner === policy.player ||
-      (view === 'blue' ? board.vis0 : board.vis1)[u.pos]);
-    board.terrain.forEach((t, i) => {
-      if (t === 3) BoardArt.drawObjective(c, ...xy(i), g.size, theme, board.depot_owner[i],
-        board.hq.includes(i), units.some(u => u.pos === i));
+    PolicyMap.draw(map, board, policy, {
+      theme, fullMap, view: label ? fogMode : 'omni', frameActions: actions,
+      actions: actions.filter(a => selected == null || a.action === selected),
     });
-    for (const u of units) BoardArt.drawUnit(c, ...xy(u.pos), g.size, u, theme, u.pos === board.active_pos);
-    const shown = actions.filter(a => selected == null || a.action === selected);
-    drawOrders(c, g.size, xy, board.active_pos, shown, policy.chosen);
     el('zoom').textContent = fullMap ? 'Focus unit' : 'Full map';
     el('zoom').setAttribute('aria-pressed', String(fullMap));
-  }
-
-  function drawOrders(c, size, xy, origin, actions, chosen) {
-    const [x, y] = xy(origin);
-    const ink = '#10273c';
-    const gold = '#ffc655', cyan = '#89e8ff';
-    c.lineCap = c.lineJoin = 'round';
-    // Render the chosen stroke last, then label every endpoint above all strokes.
-    const labels = [];
-    for (const a of actions.sort((a,b) => Number(a.action === chosen) - Number(b.action === chosen))) {
-      const picked = a.action === chosen, hold = a.kind === 'hold';
-      const color = picked ? gold : cyan;
-      const [tx, ty] = hold ? [x,y] : xy(a.action);
-      const width = Math.max(2, size * (.055 + .14 * (a.prob || 0)));
-      const angle = Math.atan2(ty - y, tx - x);
-      const distance = Math.hypot(tx - x, ty - y);
-      const tip = distance - size * (a.kind === 'attack' ? .59 : .32);
-      const head = Math.min(size * .34, 14);
-      c.save();
-      c.translate(x,y);
-      c.rotate(angle);
-      const path = new Path2D();
-      if (hold) {
-        path.arc(0, 0, size * .84, -.8 * Math.PI, .82 * Math.PI);
-      } else {
-        path.moveTo(size * .71, 0);
-        path.lineTo(tip - head * .5, 0);
-      }
-      c.lineWidth = width + 3;
-      c.strokeStyle = ink;
-      c.stroke(path);
-      c.lineWidth = width;
-      c.strokeStyle = color;
-      if (!picked) c.setLineDash([size * .15, size * .14]);
-      c.stroke(path);
-      c.setLineDash([]);
-      if (hold) {
-        c.rotate(Math.PI * .82);
-        c.translate(size * .84, 0);
-        c.rotate(Math.PI / 2);
-      } else c.translate(tip, 0);
-      c.beginPath();
-      c.moveTo(0, 0);
-      c.lineTo(-head, -head * .62);
-      c.lineTo(-head, head * .62);
-      c.closePath();
-      c.lineWidth = 2;
-      c.strokeStyle = ink;
-      c.stroke();
-      c.fillStyle = color;
-      c.fill();
-      c.restore();
-      const offset = a.kind === 'attack' || hold ? size * .87 : 0;
-      labels.push({tx, ty: ty + offset, color, picked, text: percent(a.prob)});
-    }
-    const compact = size < 19;
-    const font = compact ? 9 : Math.min(16, Math.max(10, size * .34));
-    c.font = 'bold ' + font + 'px Menlo, monospace';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    // On a phone in full-map mode two adjacent labels can be wider than their hexes.
-    const placed = [];
-    const rightEdge = map.clientWidth, bottomEdge = map.clientHeight;
-    for (const {tx, ty, color, picked, text} of labels.reverse()) {
-      const w = c.measureText(text).width + (compact ? 5 : 10), h = font + (compact ? 5 : 8);
-      const x = Math.max(w / 2 + 1, Math.min(rightEdge - w / 2 - 1, tx));
-      let y = Math.min(bottomEdge - h / 2 - 1, ty);
-      const overlaps = cy => placed.some(r => Math.abs(cy - r.y) < h + 2 && Math.abs(x - r.x) < (w + r.w) / 2 + 2);
-      for (const offset of [0, -1, 1, -2, 2, -3, 3]) {
-        const cy = y + offset * (h + 2);
-        if (cy > h / 2 && cy < bottomEdge - h / 2 && !overlaps(cy)) {
-          y = cy;
-          break;
-        }
-      }
-      placed.push({x,y,w});
-      c.beginPath();
-      c.roundRect(x - w / 2, y - h / 2, w, h, 5);
-      c.lineWidth = 1.6;
-      c.strokeStyle = picked ? ink : color;
-      c.fillStyle = picked ? color : ink;
-      c.fill();
-      c.stroke();
-      c.fillStyle = picked ? ink : color;
-      c.fillText(text, x, y + .5);
-    }
   }
 
   el('actions').addEventListener('click', e => {

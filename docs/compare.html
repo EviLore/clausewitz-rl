@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-theme="parchment">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clausewitz-RL — Policy comparison</title>
+  <link rel="icon" href="./icons/compass.svg">
+  <link rel="stylesheet" href="./ui.css">
+  <link rel="stylesheet" href="./compare.css">
+  <script src="./ui.js"></script>
+  <script src="./board.js"></script>
+  <script defer src="./compare.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">Clausewitz<small>-RL</small></div>
+    <nav aria-label="Main">
+      <a href="./arena.html">Live arena</a>
+      <a href="./index.html">Replays</a>
+      <a href="./compare.html" aria-current="page">Compare</a>
+      <a href="./benchmarks.html">Benchmarks</a>
+    </nav>
+    <div class="tools"><button class="square" id="btn-theme" aria-label="Switch theme"></button></div>
+  </header>
+  <main>
+    <div class="heading">
+      <div>
+        <h1>Policy comparison</h1>
+        <p id="scenario">Loading decisions…</p>
+      </div>
+      <div class="choices">
+        <select id="preset" aria-label="Recorded comparisons">
+          <option value="replay">Replay PPO vs. Champion</option>
+          <option value="ewc">Naive PPO vs. EWC + KL</option>
+          <option value="stages">Early vs. late training</option>
+        </select>
+        <button class="cmd-btn primary" id="custom" hidden>New comparison</button>
+      </div>
+    </div>
+    <p id="message" role="status" hidden></p>
+    <div id="experiment" hidden>
+      <div class="toolbar">
+        <div class="segment" aria-label="Comparison mode" role="group">
+          <button id="paired" aria-pressed="false">Paired runs</button>
+          <button id="same" aria-pressed="true">Same position</button>
+        </div>
+        <div id="source">
+          Position from
+          <button data-run="0" aria-pressed="true">A</button>
+          <button data-run="1" aria-pressed="false">B</button>
+        </div>
+        <div class="toggles">
+          <button id="arrows" aria-pressed="true">Arrows</button>
+          <button id="zoom" aria-pressed="false">Full map</button>
+        </div>
+      </div>
+      <div class="boards"></div>
+      <div class="timeline">
+        <div class="transport">
+          <button id="prev" aria-label="Previous decision">←</button>
+          <button id="play" class="cmd-btn primary">Play</button>
+          <button id="next" aria-label="Next decision">→</button>
+        </div>
+        <div class="scrub">
+          <input type="range" min="0" step="1" id="slider" aria-label="Blue decision">
+          <i id="marker" aria-hidden="true"></i>
+        </div>
+        <output id="step" for="slider"></output>
+        <button id="split"></button>
+      </div>
+      <div class="note">
+        <strong id="agreement"></strong>
+        <span id="context"></span>
+        <button id="all" aria-expanded="false" aria-controls="distribution">All actions</button>
+      </div>
+      <section id="distribution" hidden aria-label="Legal action probabilities"></section>
+      <section id="traces">
+        <div class="trace-heading"><h2>Blue performance</h2><span>Red plays TacticalBot · Select a point to jump to that decision</span></div>
+        <div class="charts"></div>
+      </section>
+      <details>
+        <summary>How to read this comparison</summary>
+        <p id="method"></p>
+        <p>Gold marks the most probable action. The other arrows show up to two alternatives. Select a row to isolate it. The percentages use all legal orders. A loop indicates holding position. Arrows show intended destinations before friction.</p>
+        <p>Value estimates the future return from the acting side’s perspective. Entropy measures how spread out the probabilities are in nats. In Same position, the probability gap is total variation distance, half the sum of absolute differences across all legal actions.</p>
+        <p id="explainer">Each run starts with the same map, seed and opponent settings. We align by Blue decision number. Turns and units can differ after the first split. The charts track Blue’s operational score, average morale, fraction of surviving units in supply and policy entropy. A single pair of runs illustrates behavior, without establishing general performance or forgetting.</p>
+        <p>With two or more checkpoints on the local server, choose New comparison to run your own pair. To use a live position, pause the arena or wait for your turn, switch to Umpire and choose Compare policies on this position in the command lab.</p>
+      </details>
+    </div>
+  </main>
+  <template id="board-template">
+    <article>
+      <header><b class="badge"></b><h2></h2><span class="actor"></span></header>
+      <div class="map"><canvas role="img"></canvas></div>
+      <div class="stats"></div>
+      <div class="orders"></div>
+    </article>
+  </template>
+  <dialog id="setup" aria-labelledby="setup-title">
+    <form>
+      <h2 id="setup-title">New comparison</h2>
+      <label>Checkpoint A<select id="left" required></select></label>
+      <label>Checkpoint B<select id="right" required></select></label>
+      <fieldset>
+        <label>Battle site<select id="site"></select></label>
+        <label>Campaign<select id="theater"></select></label>
+        <label>Seed<input type="number" id="seed" required min="0" max="4294967295" step="1" value="7"></label>
+      </fieldset>
+      <div class="choices">
+        <button type="button" id="cancel" class="icon-btn">Cancel</button>
+        <button type="submit" class="cmd-btn primary">Compare</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -64,6 +64,7 @@ def run_continual_experiment(
     league_gate_wr: float = 0.0,
     consolidation_updates: int = 0,
     init_checkpoint: Path | None = None,
+    save_stages: bool = False,
 ) -> dict:
     """Train sequentially across all 4 theaters and log the 4x4 continual learning matrix."""
     if method not in CL_METHODS:
@@ -94,6 +95,24 @@ def run_continual_experiment(
         model.load_state_dict(ckpt["state_dict"])
         print(f"Loaded initial RL weights from {init_checkpoint}")
     optimizer = torch.optim.AdamW(model.parameters(), lr=ppo_cfg.lr, eps=1e-5)
+
+    sfx = f"_{save_suffix}" if save_suffix else ""
+
+    def save_weights(stage: str = "", **metrics) -> None:
+        ckpt_dir = output_dir / "checkpoints"
+        ckpt_dir.mkdir(parents=True, exist_ok=True)
+        torch.save(
+            {
+                "method": f"{method}{sfx}{stage}",
+                "d_model": d_model,
+                "n_transformer_layers": n_transformer_layers,
+                "n_heads": 4,
+                "condition_on_doctrine": cl_cfg.condition_on_doctrine,
+                "state_dict": model.state_dict(),
+                **metrics,
+            },
+            ckpt_dir / f"{method}{sfx}{stage}_seed{seed}.pt",
+        )
 
     ewc_anchor = EWCAnchor()
     kl_anchor = PolicyKLAnchor()
@@ -222,6 +241,8 @@ def run_continual_experiment(
                 })
 
         print(f"  Eval after {theater}: {row_res}")
+        if save_stages:
+            save_weights(f"_stage{stage_idx + 1}", updates=global_update, theater=theater)
         prior_theaters.append(theater)
 
     cl_summary = compute_cl_metrics(win_matrix, untrained_scores=untrained)
@@ -317,25 +338,10 @@ def run_continual_experiment(
         "elapsed_sec": elapsed,
         "history": history,
     }
-    sfx = f"_{save_suffix}" if save_suffix else ""
     out_json = output_dir / f"run_{method}{sfx}_seed{seed}.json"
     out_json.write_text(json.dumps(report, indent=2))
 
-    ckpt_dir = output_dir / "checkpoints"
-    ckpt_dir.mkdir(parents=True, exist_ok=True)
-    torch.save(
-        {
-            "method": f"{method}{sfx}",
-            "d_model": d_model,
-            "n_transformer_layers": n_transformer_layers,
-            "n_heads": 4,
-            "condition_on_doctrine": cl_cfg.condition_on_doctrine,
-            "state_dict": model.state_dict(),
-            "cl_metrics": cl_summary,
-            "post_consolidation_win_rates": post_consolidation_wr,
-        },
-        ckpt_dir / f"{method}{sfx}_seed{seed}.pt",
-    )
+    save_weights(cl_metrics=cl_summary, post_consolidation_win_rates=post_consolidation_wr)
     return report
 
 
@@ -364,6 +370,7 @@ def main() -> None:
     parser.add_argument("--league-gate-wr", type=float, default=0.0)
     parser.add_argument("--consolidation-updates", type=int, default=0)
     parser.add_argument("--init-checkpoint", type=Path, default=None)
+    parser.add_argument("--save-stages", action="store_true", help="Save an additional comparison checkpoint after each theater")
     args = parser.parse_args()
 
     run_continual_experiment(
@@ -390,6 +397,7 @@ def main() -> None:
         league_gate_wr=args.league_gate_wr,
         consolidation_updates=args.consolidation_updates,
         init_checkpoint=args.init_checkpoint,
+        save_stages=args.save_stages,
     )
 
 

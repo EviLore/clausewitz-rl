@@ -14,7 +14,7 @@ import torch
 
 from clausewitz.doctrine import THEATER_ORDER, UNIT_CODES
 from clausewitz.game import WargameEnv
-from clausewitz.obs import encode_observation, from_canonical_action
+from clausewitz.obs import CanonicalObs, encode_observation, from_canonical_action
 from clausewitz.opponents import TacticalBot
 from clausewitz.rl.models import HexPolicyNet
 
@@ -44,15 +44,21 @@ class PolicyAgent:
         self.last_telemetry: dict | None = None
 
     @torch.no_grad()
-    def act(self, env: WargameEnv) -> int:
-        side = env.current_player
-        obs = encode_observation(env, player=side)
+    def evaluate(self, obs: CanonicalObs) -> tuple[torch.Tensor, torch.Tensor]:
+        """Evaluate a frozen observation without sampling or changing match telemetry."""
         logits, value, _ = self.model.forward(
             torch.from_numpy(obs.grid).unsqueeze(0).to(self.device),
             torch.from_numpy(obs.globals).unsqueeze(0).to(self.device),
             torch.from_numpy(obs.action_mask).unsqueeze(0).to(self.device),
             torch.from_numpy(obs.doctrine).unsqueeze(0).to(self.device),
         )
+        return logits, value
+
+    @torch.no_grad()
+    def act(self, env: WargameEnv) -> int:
+        side = env.current_player
+        obs = encode_observation(env, player=side)
+        logits, value = self.evaluate(obs)
         dist = torch.distributions.Categorical(logits=logits)
         if self.deterministic:
             act_c = logits.argmax(dim=-1)

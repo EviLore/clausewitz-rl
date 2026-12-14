@@ -24,6 +24,7 @@ import numpy as np
 import torch
 
 from clausewitz.benchmark import METHOD_LABELS
+from clausewitz.compare import paired_runs, position, scenario
 from clausewitz.doctrine import THEATER_ORDER, UNIT_CODES, UnitType, get_doctrine
 from clausewitz.game import HOLD, N_ACTIONS, WargameEnv
 from clausewitz.hexgrid import DISTANCE
@@ -380,6 +381,34 @@ class ArenaManager:
         self.registry = registry or AgentRegistry()
         self._games: dict[str, LiveMatch] = {}
         self._lock = threading.Lock()
+        self._comparison = threading.Lock()
+
+    def compare(self, body: dict) -> dict:
+        """Only registry checkpoints are eligible. Never step or sample a live seat."""
+        specs = [self.registry.get(str(body.get(key, ""))) for key in ("a", "b")]
+        if any(spec.kind != "checkpoint" for spec in specs):
+            raise ValueError("Select two trained checkpoints.")
+        if not self._comparison.acquire(blocking=False):
+            raise ValueError("A comparison is running. Try again in a few seconds.")
+        try:
+            agents = tuple(spec.factory(0, True) for spec in specs)
+            labels = [spec.agent_id.removeprefix("ckpt:") for spec in specs]
+            if body.get("game"):
+                match = self._get_match(str(body["game"]))
+                with match.lock:
+                    env = match.env
+                    if env.done or env.n_decisions != body.get("decision"):
+                        raise ValueError("This match has advanced. Pause it and reopen Compare.")
+                    return {**scenario(env), "labels": labels, "frozen": position(env, agents)}
+            theater, site = body.get("theater"), body.get("site")
+            seed = body.get("seed")
+            if theater not in THEATER_ORDER or site not in BOARD_SHAPES:
+                raise ValueError("Select a theater and site.")
+            if type(seed) is not int or not 0 <= seed <= 2**32 - 1:
+                raise ValueError("Use an integer seed from 0 to 4294967295.")
+            return {**paired_runs(agents, theater, site, seed), "labels": labels}
+        finally:
+            self._comparison.release()
 
     def list_meta(self) -> dict:
         theaters = []
@@ -735,6 +764,9 @@ def make_handler(docs_dir: Path, manager: ArenaManager) -> type[SimpleHTTPReques
             path = parsed.path
             try:
                 body = self._read_json()
+                if path == "/api/compare":
+                    self._send_json(manager.compare(body))
+                    return
                 if path == "/api/games":
                     res = manager.create_game(
                         theater=str(body.get("theater", "schwerpunkt")),

@@ -155,3 +155,12 @@ button:disabled { opacity: .48; cursor: default; }
 .hp-b { background: var(--blue); }
 .hp-r { background: var(--red); }
 .mor { background: #c69347; }
+
+/* Keep all four workspace links reachable next to the arena controls. */
+@media (min-width: 901px) and (max-width: 1020px) {
+  .masthead { gap: 14px; padding-inline: 12px; }
+  .masthead nav { gap: 12px; }
+}
+@media (max-width: 790px) {
+  .masthead nav { gap: clamp(10px, 4vw, 26px); font-size: clamp(11px, 3.4vw, 13px); }
+}

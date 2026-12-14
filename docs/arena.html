@@ -91,6 +91,8 @@
       .order-group { display: none; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
       .order-group.active { display: flex; }
       #map-controls { display: flex; flex-direction: column; gap: 4px; }
+      #compare-position { display: block; margin: 0 16px 12px; text-align: center; color: var(--blue); font-weight: 600; }
+      #compare-position[hidden] { display: none; }
       #lab-panel {
         display: flex; flex-direction: column; min-height: 0; overflow-y: auto;
         width: clamp(354px, 31vw, 440px); background: var(--hud-bg); border-left: 1px solid var(--border-strong);
@@ -488,8 +490,10 @@
       <header class="masthead">
         <div class="brand">Clausewitz<small>-RL</small></div>
         <nav aria-label="Main">
+            <a href="./grand.html">Clausewitz II</a>
             <a href="./arena.html" aria-current="page">Live arena</a>
             <a href="./index.html">Replays</a>
+            <a href="./compare.html">Compare</a>
             <a href="./benchmarks.html">Benchmarks</a>
             <a href="./learn.html">Learn</a>
         </nav>
@@ -603,6 +607,7 @@
             <div class="mode-strip" id="quick-modes" aria-label="Start a new match"></div>
           </div>
 
+          <a id="compare-position" target="_blank" rel="noopener" hidden>Compare policies on this position ↗</a>
           <div id="scoreboard">
             <div class="matchup">
               <span id="p0-name" class="force-name"></span>
@@ -859,6 +864,7 @@
       let victoryDismissed = false;
       let activeLabTab = 'live';
       let standaloneMode = false;
+      let canCompare = false;
 
       // Camera (zoom & pan) + micro screen-shake
       let camZoom = 1.0, camPanX = 0, camPanY = 0;
@@ -912,10 +918,6 @@
         setTimeout(() => { errorBanner.style.display = 'none'; }, 5000);
       }
 
-      function hexCenter(idx, size, ox, oy) {
-        const r = Math.floor(idx / COLS), c = idx % COLS;
-        return [ox + size * Math.sqrt(3) * (c + 0.5 * (r & 1)), oy + size * 1.5 * r];
-      }
 
       function screenToBoard(sx, sy) {
         const W = viewport.clientWidth, H = viewport.clientHeight;
@@ -995,13 +997,6 @@
         lastEventSeq = seq;
       }
 
-      function isBridgeHex(i, board = state) {
-        const t = board.terrain[i];
-        if (t === 3 || t === 4 || board.obstacle_kind !== 'river') return false;
-        // Both river sites reserve the two middle rows for water and crossings.
-        const r = Math.floor(i / COLS);
-        return r === 5 || r === 6;
-      }
 
       // Trace only exposed edges in clockwise order on the odd-row offset grid.
       // Bake the range into the map cache so hovering only redraws the pointer.
@@ -1064,7 +1059,7 @@
           terrainCache.height = canvas.height;
           tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
           BoardArt.drawMap(tCtx, state, state, geom, {
-            theme, fogMode, showSupply, showCoords, cols: COLS, crossing: isBridgeHex,
+            theme, fogMode, showSupply, showCoords, cols: COLS, crossing: i => isBridgeHex(i, state),
           });
           if (state.awaiting_human) drawMoveRange(tCtx, new Set(state.legal_moves), geom);
           terrainCacheKey = cacheKey;
@@ -1251,6 +1246,7 @@
       function setFogMode(mode) {
         fogMode = mode;
         PolicyView.sync();
+        updateCompareLink();
         updateResearchLab();
         document.querySelectorAll('#fog-toggles .seg-pill').forEach((b) =>
           b.classList.toggle('active', b.dataset.fog === mode)
@@ -1280,7 +1276,7 @@
         const tirCov = dp.tirailleur_cover_bonus ?? 1.25;
         const t = state.terrain[h];
         const isHq0 = h === state.hq[0], isHq1 = h === state.hq[1];
-        const bridge = isBridgeHex(h);
+        const bridge = isBridgeHex(h, state);
 
         if (t === 4) {
           if (state.obstacle_kind === 'river') {
@@ -1740,9 +1736,16 @@
         labBody.innerHTML = blocks.join('') || '<div class="lab-card" style="font-size:11px;color:var(--muted)">No benchmark JSONs found in results/.</div>';
       }
 
+      function updateCompareLink() {
+        const link = document.getElementById('compare-position');
+        link.hidden = !canCompare || !state || state.done || busy || (!state.awaiting_human && aiPlaying) || fogMode !== 'omni';
+        if (!link.hidden) link.href = './compare.html?game=' + encodeURIComponent(gameId) + '&decision=' + state.research.n_decisions;
+      }
+
       function updateHUD() {
         if (!state) return;
 
+        updateCompareLink();
         // Docked Blue vs Red Scoreboard
         const shortCmd = (s) => cleanLabel(s).replace(/\s*\(seed\d+\)/i, '').replace(/\s*\(Heuristic\)/i, '').replace('Human Commander', 'Human');
         const p0El = document.getElementById('p0-name');
@@ -2290,6 +2293,7 @@
 
       function initFromMeta(meta) {
         standaloneMode = Boolean(meta.standalone);
+        canCompare = meta.agents.filter(a => a.kind === 'checkpoint').length >= 2;
         if (standaloneMode) researchCache = window.StandaloneArena.getResearch();
         document.getElementById('sel-theater').innerHTML = meta.theaters
           .map((t) => `<option value="${t.key}">${t.name}</option>`)

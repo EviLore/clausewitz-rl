@@ -1,0 +1,1032 @@
+{
+  "params": 1623564,
+  "total_steps": 92160,
+  "total_episodes": 764,
+  "init_eval": {
+    "total_games": 36,
+    "by_site": {
+      "waterloo": {
+        "score": 0.1667,
+        "mean_margin": -5.833,
+        "side_0": {
+          "games": 6,
+          "wins": 0,
+          "draws": 0,
+          "losses": 6,
+          "score": 0.0,
+          "mean_margin": -8.833,
+          "collapse_rate": 0.5
+        },
+        "side_1": {
+          "games": 6,
+          "wins": 2,
+          "draws": 0,
+          "losses": 4,
+          "score": 0.3333,
+          "mean_margin": -2.833,
+          "collapse_rate": 0.5
+        }
+      },
+      "austerlitz": {
+        "score": 0.0833,
+        "mean_margin": -6.417,
+        "side_0": {
+          "games": 6,
+          "wins": 0,
+          "draws": 0,
+          "losses": 6,
+          "score": 0.0,
+          "mean_margin": -8.333,
+          "collapse_rate": 1.0
+        },
+        "side_1": {
+          "games": 6,
+          "wins": 1,
+          "draws": 0,
+          "losses": 5,
+          "score": 0.1667,
+          "mean_margin": -4.5,
+          "collapse_rate": 0.8333
+        }
+      },
+      "leipzig": {
+        "score": 0.1667,
+        "mean_margin": -4.833,
+        "side_0": {
+          "games": 6,
+          "wins": 1,
+          "draws": 0,
+          "losses": 5,
+          "score": 0.1667,
+          "mean_margin": -4.333,
+          "collapse_rate": 1.0
+        },
+        "side_1": {
+          "games": 6,
+          "wins": 1,
+          "draws": 0,
+          "losses": 5,
+          "score": 0.1667,
+          "mean_margin": -5.333,
+          "collapse_rate": 1.0
+        }
+      }
+    },
+    "overall_score": 0.1389,
+    "overall_margin": -5.694
+  },
+  "final_eval": {
+    "total_games": 36,
+    "by_site": {
+      "waterloo": {
+        "score": 0.3333,
+        "mean_margin": -3.917,
+        "side_0": {
+          "games": 6,
+          "wins": 0,
+          "draws": 0,
+          "losses": 6,
+          "score": 0.0,
+          "mean_margin": -9.0,
+          "collapse_rate": 0.1667
+        },
+        "side_1": {
+          "games": 6,
+          "wins": 3,
+          "draws": 2,
+          "losses": 1,
+          "score": 0.6667,
+          "mean_margin": 1.167,
+          "collapse_rate": 0.0
+        }
+      },
+      "austerlitz": {
+        "score": 0.0,
+        "mean_margin": -8.25,
+        "side_0": {
+          "games": 6,
+          "wins": 0,
+          "draws": 0,
+          "losses": 6,
+          "score": 0.0,
+          "mean_margin": -8.5,
+          "collapse_rate": 0.3333
+        },
+        "side_1": {
+          "games": 6,
+          "wins": 0,
+          "draws": 0,
+          "losses": 6,
+          "score": 0.0,
+          "mean_margin": -8.0,
+          "collapse_rate": 0.1667
+        }
+      },
+      "leipzig": {
+        "score": 0.1667,
+        "mean_margin": -3.833,
+        "side_0": {
+          "games": 6,
+          "wins": 1,
+          "draws": 0,
+          "losses": 5,
+          "score": 0.1667,
+          "mean_margin": -3.0,
+          "collapse_rate": 0.6667
+        },
+        "side_1": {
+          "games": 6,
+          "wins": 1,
+          "draws": 0,
+          "losses": 5,
+          "score": 0.1667,
+          "mean_margin": -4.667,
+          "collapse_rate": 0.6667
+        }
+      }
+    },
+    "overall_score": 0.1667,
+    "overall_margin": -5.333
+  },
+  "history": [
+    {
+      "update": 1,
+      "steps": 1536,
+      "episodes": 8,
+      "train_score_48": 0.0,
+      "pg_loss": -0.4207,
+      "vf_loss": 0.0437,
+      "aux_loss": 0.5098,
+      "entropy": 5.601,
+      "sec": 23.97
+    },
+    {
+      "update": 2,
+      "steps": 3072,
+      "episodes": 23,
+      "train_score_48": 0.0217,
+      "pg_loss": -0.8557,
+      "vf_loss": 0.0448,
+      "aux_loss": 0.2755,
+      "entropy": 5.453,
+      "sec": 19.41
+    },
+    {
+      "update": 3,
+      "steps": 4608,
+      "episodes": 33,
+      "train_score_48": 0.0303,
+      "pg_loss": -0.3034,
+      "vf_loss": 0.0285,
+      "aux_loss": 0.5198,
+      "entropy": 5.648,
+      "sec": 19.31
+    },
+    {
+      "update": 4,
+      "steps": 6144,
+      "episodes": 47,
+      "train_score_48": 0.0532,
+      "pg_loss": -0.3765,
+      "vf_loss": 0.0301,
+      "aux_loss": 0.4671,
+      "entropy": 5.744,
+      "sec": 19.11
+    },
+    {
+      "update": 5,
+      "steps": 7680,
+      "episodes": 59,
+      "train_score_48": 0.0521,
+      "pg_loss": 0.0951,
+      "vf_loss": 0.0209,
+      "aux_loss": 0.4071,
+      "entropy": 5.539,
+      "sec": 18.93
+    },
+    {
+      "update": 6,
+      "steps": 9216,
+      "episodes": 73,
+      "train_score_48": 0.0833,
+      "pg_loss": -0.2118,
+      "vf_loss": 0.0342,
+      "aux_loss": 0.4455,
+      "entropy": 5.638,
+      "sec": 19.1
+    },
+    {
+      "update": 7,
+      "steps": 10752,
+      "episodes": 87,
+      "train_score_48": 0.1042,
+      "pg_loss": 0.0781,
+      "vf_loss": 0.0632,
+      "aux_loss": 0.8662,
+      "entropy": 5.676,
+      "sec": 19.05
+    },
+    {
+      "update": 8,
+      "steps": 12288,
+      "episodes": 99,
+      "train_score_48": 0.1354,
+      "pg_loss": -0.0832,
+      "vf_loss": 0.0408,
+      "aux_loss": 0.5803,
+      "entropy": 5.55,
+      "sec": 18.83
+    },
+    {
+      "update": 9,
+      "steps": 13824,
+      "episodes": 112,
+      "train_score_48": 0.1562,
+      "pg_loss": -0.1664,
+      "vf_loss": 0.0333,
+      "aux_loss": 0.4792,
+      "entropy": 5.432,
+      "sec": 18.82
+    },
+    {
+      "update": 10,
+      "steps": 15360,
+      "episodes": 125,
+      "train_score_48": 0.1354,
+      "pg_loss": -0.0102,
+      "vf_loss": 0.0259,
+      "aux_loss": 0.5291,
+      "entropy": 5.512,
+      "sec": 18.9
+    },
+    {
+      "update": 11,
+      "steps": 16896,
+      "episodes": 138,
+      "train_score_48": 0.0938,
+      "pg_loss": 0.1828,
+      "vf_loss": 0.0115,
+      "aux_loss": 0.3662,
+      "entropy": 5.354,
+      "sec": 18.78
+    },
+    {
+      "update": 12,
+      "steps": 18432,
+      "episodes": 150,
+      "train_score_48": 0.0938,
+      "pg_loss": 0.0568,
+      "vf_loss": 0.0212,
+      "aux_loss": 0.4868,
+      "entropy": 5.276,
+      "sec": 18.91
+    },
+    {
+      "update": 13,
+      "steps": 19968,
+      "episodes": 163,
+      "train_score_48": 0.0521,
+      "pg_loss": 0.004,
+      "vf_loss": 0.0176,
+      "aux_loss": 0.3736,
+      "entropy": 5.241,
+      "sec": 18.76
+    },
+    {
+      "update": 14,
+      "steps": 21504,
+      "episodes": 176,
+      "train_score_48": 0.0833,
+      "pg_loss": -0.1657,
+      "vf_loss": 0.0348,
+      "aux_loss": 0.4152,
+      "entropy": 5.408,
+      "sec": 18.83
+    },
+    {
+      "update": 15,
+      "steps": 23040,
+      "episodes": 189,
+      "train_score_48": 0.0938,
+      "pg_loss": 0.3697,
+      "vf_loss": 0.0102,
+      "aux_loss": 0.3603,
+      "entropy": 5.223,
+      "sec": 18.73
+    },
+    {
+      "update": 16,
+      "steps": 24576,
+      "episodes": 201,
+      "train_score_48": 0.0938,
+      "pg_loss": 0.0206,
+      "vf_loss": 0.018,
+      "aux_loss": 0.3585,
+      "entropy": 5.222,
+      "sec": 19.71
+    },
+    {
+      "update": 17,
+      "steps": 26112,
+      "episodes": 215,
+      "train_score_48": 0.1354,
+      "pg_loss": -0.169,
+      "vf_loss": 0.0393,
+      "aux_loss": 0.5163,
+      "entropy": 5.159,
+      "sec": 20.03
+    },
+    {
+      "update": 18,
+      "steps": 27648,
+      "episodes": 227,
+      "train_score_48": 0.1562,
+      "pg_loss": -0.0994,
+      "vf_loss": 0.0432,
+      "aux_loss": 0.5288,
+      "entropy": 5.314,
+      "sec": 19.97
+    },
+    {
+      "update": 19,
+      "steps": 29184,
+      "episodes": 240,
+      "train_score_48": 0.1667,
+      "pg_loss": -0.0555,
+      "vf_loss": 0.024,
+      "aux_loss": 0.4283,
+      "entropy": 5.117,
+      "sec": 19.99
+    },
+    {
+      "update": 20,
+      "steps": 30720,
+      "episodes": 253,
+      "train_score_48": 0.2083,
+      "pg_loss": 0.1416,
+      "vf_loss": 0.0456,
+      "aux_loss": 0.3965,
+      "entropy": 5.095,
+      "sec": 20.03,
+      "eval": {
+        "total_games": 36,
+        "by_site": {
+          "waterloo": {
+            "score": 0.0833,
+            "mean_margin": -5.0,
+            "side_0": {
+              "games": 6,
+              "wins": 0,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.0,
+              "mean_margin": -7.5,
+              "collapse_rate": 1.0
+            },
+            "side_1": {
+              "games": 6,
+              "wins": 1,
+              "draws": 0,
+              "losses": 5,
+              "score": 0.1667,
+              "mean_margin": -2.5,
+              "collapse_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.0,
+            "mean_margin": -6.75,
+            "side_0": {
+              "games": 6,
+              "wins": 0,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.0,
+              "mean_margin": -8.333,
+              "collapse_rate": 1.0
+            },
+            "side_1": {
+              "games": 6,
+              "wins": 0,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.0,
+              "mean_margin": -5.167,
+              "collapse_rate": 0.8333
+            }
+          },
+          "leipzig": {
+            "score": 0.25,
+            "mean_margin": -2.833,
+            "side_0": {
+              "games": 6,
+              "wins": 2,
+              "draws": 0,
+              "losses": 4,
+              "score": 0.3333,
+              "mean_margin": -2.667,
+              "collapse_rate": 1.0
+            },
+            "side_1": {
+              "games": 6,
+              "wins": 1,
+              "draws": 0,
+              "losses": 5,
+              "score": 0.1667,
+              "mean_margin": -3.0,
+              "collapse_rate": 0.8333
+            }
+          }
+        },
+        "overall_score": 0.1111,
+        "overall_margin": -4.861
+      }
+    },
+    {
+      "update": 21,
+      "steps": 32256,
+      "episodes": 266,
+      "train_score_48": 0.2083,
+      "pg_loss": -0.1959,
+      "vf_loss": 0.0452,
+      "aux_loss": 0.7539,
+      "entropy": 4.88,
+      "sec": 20.01
+    },
+    {
+      "update": 22,
+      "steps": 33792,
+      "episodes": 278,
+      "train_score_48": 0.1979,
+      "pg_loss": 0.0974,
+      "vf_loss": 0.0151,
+      "aux_loss": 0.2977,
+      "entropy": 4.665,
+      "sec": 19.9
+    },
+    {
+      "update": 23,
+      "steps": 35328,
+      "episodes": 292,
+      "train_score_48": 0.1979,
+      "pg_loss": -0.2041,
+      "vf_loss": 0.0399,
+      "aux_loss": 0.6739,
+      "entropy": 4.777,
+      "sec": 20.28
+    },
+    {
+      "update": 24,
+      "steps": 36864,
+      "episodes": 304,
+      "train_score_48": 0.1979,
+      "pg_loss": -0.2026,
+      "vf_loss": 0.041,
+      "aux_loss": 0.5992,
+      "entropy": 4.593,
+      "sec": 19.98
+    },
+    {
+      "update": 25,
+      "steps": 38400,
+      "episodes": 317,
+      "train_score_48": 0.1979,
+      "pg_loss": -0.0407,
+      "vf_loss": 0.0352,
+      "aux_loss": 0.5648,
+      "entropy": 4.554,
+      "sec": 20.14
+    },
+    {
+      "update": 26,
+      "steps": 39936,
+      "episodes": 329,
+      "train_score_48": 0.1875,
+      "pg_loss": 0.035,
+      "vf_loss": 0.0152,
+      "aux_loss": 0.6668,
+      "entropy": 4.509,
+      "sec": 20.31
+    },
+    {
+      "update": 27,
+      "steps": 41472,
+      "episodes": 344,
+      "train_score_48": 0.1875,
+      "pg_loss": -0.0569,
+      "vf_loss": 0.0393,
+      "aux_loss": 0.5977,
+      "entropy": 4.4,
+      "sec": 20.14
+    },
+    {
+      "update": 28,
+      "steps": 43008,
+      "episodes": 356,
+      "train_score_48": 0.1042,
+      "pg_loss": 0.0101,
+      "vf_loss": 0.0203,
+      "aux_loss": 0.5565,
+      "entropy": 4.424,
+      "sec": 20.05
+    },
+    {
+      "update": 29,
+      "steps": 44544,
+      "episodes": 370,
+      "train_score_48": 0.1042,
+      "pg_loss": 0.0188,
+      "vf_loss": 0.0253,
+      "aux_loss": 0.5819,
+      "entropy": 4.855,
+      "sec": 20.42
+    },
+    {
+      "update": 30,
+      "steps": 46080,
+      "episodes": 382,
+      "train_score_48": 0.1146,
+      "pg_loss": -0.0287,
+      "vf_loss": 0.0182,
+      "aux_loss": 0.5352,
+      "entropy": 4.623,
+      "sec": 20.21
+    },
+    {
+      "update": 31,
+      "steps": 47616,
+      "episodes": 395,
+      "train_score_48": 0.0938,
+      "pg_loss": 0.0179,
+      "vf_loss": 0.0248,
+      "aux_loss": 0.5058,
+      "entropy": 4.899,
+      "sec": 20.3
+    },
+    {
+      "update": 32,
+      "steps": 49152,
+      "episodes": 408,
+      "train_score_48": 0.1146,
+      "pg_loss": -0.0034,
+      "vf_loss": 0.03,
+      "aux_loss": 0.5659,
+      "entropy": 4.637,
+      "sec": 20.28
+    },
+    {
+      "update": 33,
+      "steps": 50688,
+      "episodes": 422,
+      "train_score_48": 0.1562,
+      "pg_loss": -0.1547,
+      "vf_loss": 0.0309,
+      "aux_loss": 0.6368,
+      "entropy": 4.741,
+      "sec": 20.32
+    },
+    {
+      "update": 34,
+      "steps": 52224,
+      "episodes": 434,
+      "train_score_48": 0.2083,
+      "pg_loss": -0.1162,
+      "vf_loss": 0.0384,
+      "aux_loss": 0.7924,
+      "entropy": 4.763,
+      "sec": 20.02
+    },
+    {
+      "update": 35,
+      "steps": 53760,
+      "episodes": 447,
+      "train_score_48": 0.1875,
+      "pg_loss": -0.1323,
+      "vf_loss": 0.0241,
+      "aux_loss": 0.7118,
+      "entropy": 5.017,
+      "sec": 20.05
+    },
+    {
+      "update": 36,
+      "steps": 55296,
+      "episodes": 460,
+      "train_score_48": 0.1667,
+      "pg_loss": -0.1574,
+      "vf_loss": 0.0279,
+      "aux_loss": 0.5449,
+      "entropy": 5.065,
+      "sec": 20.18
+    },
+    {
+      "update": 37,
+      "steps": 56832,
+      "episodes": 472,
+      "train_score_48": 0.1979,
+      "pg_loss": -0.124,
+      "vf_loss": 0.0472,
+      "aux_loss": 0.4497,
+      "entropy": 5.241,
+      "sec": 20.22
+    },
+    {
+      "update": 38,
+      "steps": 58368,
+      "episodes": 484,
+      "train_score_48": 0.2083,
+      "pg_loss": -0.0829,
+      "vf_loss": 0.0473,
+      "aux_loss": 0.3451,
+      "entropy": 5.147,
+      "sec": 20.44
+    },
+    {
+      "update": 39,
+      "steps": 59904,
+      "episodes": 497,
+      "train_score_48": 0.2292,
+      "pg_loss": -0.0753,
+      "vf_loss": 0.0417,
+      "aux_loss": 0.3901,
+      "entropy": 5.162,
+      "sec": 20.45
+    },
+    {
+      "update": 40,
+      "steps": 61440,
+      "episodes": 509,
+      "train_score_48": 0.2083,
+      "pg_loss": -0.1125,
+      "vf_loss": 0.0312,
+      "aux_loss": 0.4605,
+      "entropy": 5.084,
+      "sec": 20.14,
+      "eval": {
+        "total_games": 36,
+        "by_site": {
+          "waterloo": {
+            "score": 0.2083,
+            "mean_margin": -4.5,
+            "side_0": {
+              "games": 6,
+              "wins": 0,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.0,
+              "mean_margin": -8.667,
+              "collapse_rate": 0.6667
+            },
+            "side_1": {
+              "games": 6,
+              "wins": 1,
+              "draws": 3,
+              "losses": 2,
+              "score": 0.4167,
+              "mean_margin": -0.333,
+              "collapse_rate": 0.3333
+            }
+          },
+          "austerlitz": {
+            "score": 0.0833,
+            "mean_margin": -6.917,
+            "side_0": {
+              "games": 6,
+              "wins": 0,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.0,
+              "mean_margin": -8.167,
+              "collapse_rate": 0.6667
+            },
+            "side_1": {
+              "games": 6,
+              "wins": 1,
+              "draws": 0,
+              "losses": 5,
+              "score": 0.1667,
+              "mean_margin": -5.667,
+              "collapse_rate": 0.1667
+            }
+          },
+          "leipzig": {
+            "score": 0.125,
+            "mean_margin": -5.167,
+            "side_0": {
+              "games": 6,
+              "wins": 1,
+              "draws": 0,
+              "losses": 5,
+              "score": 0.1667,
+              "mean_margin": -4.0,
+              "collapse_rate": 1.0
+            },
+            "side_1": {
+              "games": 6,
+              "wins": 0,
+              "draws": 1,
+              "losses": 5,
+              "score": 0.0833,
+              "mean_margin": -6.333,
+              "collapse_rate": 0.6667
+            }
+          }
+        },
+        "overall_score": 0.1389,
+        "overall_margin": -5.528
+      }
+    },
+    {
+      "update": 41,
+      "steps": 62976,
+      "episodes": 522,
+      "train_score_48": 0.1771,
+      "pg_loss": -0.1487,
+      "vf_loss": 0.0303,
+      "aux_loss": 0.6075,
+      "entropy": 5.235,
+      "sec": 20.15
+    },
+    {
+      "update": 42,
+      "steps": 64512,
+      "episodes": 534,
+      "train_score_48": 0.0833,
+      "pg_loss": 0.0285,
+      "vf_loss": 0.0156,
+      "aux_loss": 0.3179,
+      "entropy": 5.053,
+      "sec": 19.13
+    },
+    {
+      "update": 43,
+      "steps": 66048,
+      "episodes": 548,
+      "train_score_48": 0.1354,
+      "pg_loss": -0.1268,
+      "vf_loss": 0.0416,
+      "aux_loss": 0.6036,
+      "entropy": 5.257,
+      "sec": 20.21
+    },
+    {
+      "update": 44,
+      "steps": 67584,
+      "episodes": 560,
+      "train_score_48": 0.1562,
+      "pg_loss": -0.0581,
+      "vf_loss": 0.0306,
+      "aux_loss": 0.4621,
+      "entropy": 5.126,
+      "sec": 19.92
+    },
+    {
+      "update": 45,
+      "steps": 69120,
+      "episodes": 573,
+      "train_score_48": 0.1354,
+      "pg_loss": -0.0526,
+      "vf_loss": 0.026,
+      "aux_loss": 0.38,
+      "entropy": 5.137,
+      "sec": 20.19
+    },
+    {
+      "update": 46,
+      "steps": 70656,
+      "episodes": 585,
+      "train_score_48": 0.1562,
+      "pg_loss": -0.0152,
+      "vf_loss": 0.0238,
+      "aux_loss": 0.4015,
+      "entropy": 5.292,
+      "sec": 20.15
+    },
+    {
+      "update": 47,
+      "steps": 72192,
+      "episodes": 599,
+      "train_score_48": 0.1458,
+      "pg_loss": -0.0807,
+      "vf_loss": 0.028,
+      "aux_loss": 0.6395,
+      "entropy": 5.249,
+      "sec": 20.14
+    },
+    {
+      "update": 48,
+      "steps": 73728,
+      "episodes": 611,
+      "train_score_48": 0.1354,
+      "pg_loss": -0.1003,
+      "vf_loss": 0.0155,
+      "aux_loss": 0.4984,
+      "entropy": 5.298,
+      "sec": 19.87
+    },
+    {
+      "update": 49,
+      "steps": 75264,
+      "episodes": 624,
+      "train_score_48": 0.1667,
+      "pg_loss": -0.0951,
+      "vf_loss": 0.0423,
+      "aux_loss": 0.4384,
+      "entropy": 4.872,
+      "sec": 19.98
+    },
+    {
+      "update": 50,
+      "steps": 76800,
+      "episodes": 637,
+      "train_score_48": 0.2292,
+      "pg_loss": -0.1505,
+      "vf_loss": 0.0478,
+      "aux_loss": 0.7966,
+      "entropy": 5.153,
+      "sec": 20.05
+    },
+    {
+      "update": 51,
+      "steps": 78336,
+      "episodes": 650,
+      "train_score_48": 0.2396,
+      "pg_loss": -0.0885,
+      "vf_loss": 0.0304,
+      "aux_loss": 0.5699,
+      "entropy": 4.919,
+      "sec": 20.13
+    },
+    {
+      "update": 52,
+      "steps": 79872,
+      "episodes": 662,
+      "train_score_48": 0.25,
+      "pg_loss": -0.0915,
+      "vf_loss": 0.0305,
+      "aux_loss": 0.4961,
+      "entropy": 4.65,
+      "sec": 19.92
+    },
+    {
+      "update": 53,
+      "steps": 81408,
+      "episodes": 675,
+      "train_score_48": 0.2188,
+      "pg_loss": 0.0064,
+      "vf_loss": 0.0178,
+      "aux_loss": 0.4191,
+      "entropy": 5.026,
+      "sec": 19.95
+    },
+    {
+      "update": 54,
+      "steps": 82944,
+      "episodes": 687,
+      "train_score_48": 0.1771,
+      "pg_loss": -0.1163,
+      "vf_loss": 0.0448,
+      "aux_loss": 0.6181,
+      "entropy": 5.03,
+      "sec": 19.9
+    },
+    {
+      "update": 55,
+      "steps": 84480,
+      "episodes": 700,
+      "train_score_48": 0.1875,
+      "pg_loss": -0.0477,
+      "vf_loss": 0.0343,
+      "aux_loss": 0.6054,
+      "entropy": 5.149,
+      "sec": 19.98
+    },
+    {
+      "update": 56,
+      "steps": 86016,
+      "episodes": 713,
+      "train_score_48": 0.1562,
+      "pg_loss": 0.079,
+      "vf_loss": 0.02,
+      "aux_loss": 0.1475,
+      "entropy": 4.989,
+      "sec": 19.07
+    },
+    {
+      "update": 57,
+      "steps": 87552,
+      "episodes": 726,
+      "train_score_48": 0.1458,
+      "pg_loss": 0.0406,
+      "vf_loss": 0.0165,
+      "aux_loss": 0.3553,
+      "entropy": 4.842,
+      "sec": 20.12
+    },
+    {
+      "update": 58,
+      "steps": 89088,
+      "episodes": 739,
+      "train_score_48": 0.125,
+      "pg_loss": 0.0236,
+      "vf_loss": 0.0244,
+      "aux_loss": 0.1558,
+      "entropy": 4.77,
+      "sec": 20.08
+    },
+    {
+      "update": 59,
+      "steps": 90624,
+      "episodes": 752,
+      "train_score_48": 0.1458,
+      "pg_loss": -0.1154,
+      "vf_loss": 0.0461,
+      "aux_loss": 0.2738,
+      "entropy": 4.881,
+      "sec": 20.17
+    },
+    {
+      "update": 60,
+      "steps": 92160,
+      "episodes": 764,
+      "train_score_48": 0.1562,
+      "pg_loss": -0.1181,
+      "vf_loss": 0.0161,
+      "aux_loss": 0.4117,
+      "entropy": 4.876,
+      "sec": 20.03,
+      "eval": {
+        "total_games": 36,
+        "by_site": {
+          "waterloo": {
+            "score": 0.3333,
+            "mean_margin": -3.917,
+            "side_0": {
+              "games": 6,
+              "wins": 0,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.0,
+              "mean_margin": -9.0,
+              "collapse_rate": 0.1667
+            },
+            "side_1": {
+              "games": 6,
+              "wins": 3,
+              "draws": 2,
+              "losses": 1,
+              "score": 0.6667,
+              "mean_margin": 1.167,
+              "collapse_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.0,
+            "mean_margin": -8.25,
+            "side_0": {
+              "games": 6,
+              "wins": 0,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.0,
+              "mean_margin": -8.5,
+              "collapse_rate": 0.3333
+            },
+            "side_1": {
+              "games": 6,
+              "wins": 0,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.0,
+              "mean_margin": -8.0,
+              "collapse_rate": 0.1667
+            }
+          },
+          "leipzig": {
+            "score": 0.1667,
+            "mean_margin": -3.833,
+            "side_0": {
+              "games": 6,
+              "wins": 1,
+              "draws": 0,
+              "losses": 5,
+              "score": 0.1667,
+              "mean_margin": -3.0,
+              "collapse_rate": 0.6667
+            },
+            "side_1": {
+              "games": 6,
+              "wins": 1,
+              "draws": 0,
+              "losses": 5,
+              "score": 0.1667,
+              "mean_margin": -4.667,
+              "collapse_rate": 0.6667
+            }
+          }
+        },
+        "overall_score": 0.1667,
+        "overall_margin": -5.333
+      }
+    }
+  ]
+}

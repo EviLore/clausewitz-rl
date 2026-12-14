@@ -12,8 +12,16 @@ from .observation import RULES, draw, prompt
 from .orders import MAX_CORPS, MAX_UNITS, CELLS, HORIZON
 from .rollout import REVISION
 
+REPO = "mlx-community/Qwen3.5-4B-MLX-4bit"
 SOURCE = Path.home()/".cache/huggingface/hub/models--mlx-community--Qwen3.5-4B-MLX-4bit/snapshots"/REVISION
 SLOTS = MAX_CORPS + MAX_UNITS
+
+
+def resolve_source():
+    if SOURCE.exists():
+        return str(SOURCE)
+    from huggingface_hub import snapshot_download
+    return snapshot_download(REPO, revision=REVISION)
 
 
 class Actor(nn.Module):
@@ -46,7 +54,7 @@ class Actor(nn.Module):
 
 def load(seed):
     mx.random.seed(seed)
-    backend = MLXVLMStaffBackend(str(SOURCE))
+    backend = MLXVLMStaffBackend(resolve_source())
     model = Actor(backend.model)
     mx.eval(model.parameters())
     counts = {}

@@ -167,3 +167,40 @@ def test_reject_overwrites_and_extra_fields():
             with pytest.raises(ValueError):
                 trace_for(obs,routes,108,bad)
         assert len(trace_for(obs,routes,108,[]))==1
+
+
+@node
+def test_paired_evaluator_symmetry_and_summary():
+    from research.independent.evaluate import _transform_image, play_match, summarize_pairs
+    from PIL import Image
+
+    n = MAX_CORPS + MAX_UNITS
+    logits = {k: np.zeros(s) for k, s in dict(kind=(1, 3), actor=(1, n), mode=(n, 7),
+              date=(n, HORIZON), target=(n, CELLS), later=(n, 2)).items()}
+
+    def uniform_policy(obs, board, limit, routes, seed):
+        rng = np.random.default_rng([seed, obs["turn"], obs["side"]])
+        lp = []
+        orders, trace = decode(obs, routes, limit, categorical(logits, rng, lp))
+        return dict(orders=orders, logp=sum(lp), factors=len(trace))
+
+    # Identical policies must reproduce identical trajectories across legs.
+    leg0 = play_match("waterloo", 52001, uniform_policy, uniform_policy, dict(leg="challenger_as_0"))
+    leg1 = play_match("waterloo", 52001, uniform_policy, uniform_policy, dict(leg="challenger_as_1"))
+    assert leg0["turns"] == leg1["turns"]
+    assert leg0["returns"] == leg1["returns"]
+    assert leg0["score"] == leg1["score"]
+
+    summary = summarize_pairs([dict(seed=52001, challenger_as_0=leg0, challenger_as_1=leg1)])
+    assert summary["pairs"] == 1 and summary["games"] == 2
+    assert np.isclose(summary["paired_mean_score"], 0.5)
+    assert np.isclose(summary["paired_mean_margin"], 0.0)
+
+    # Visual ablation transforms preserve dimensions and alter pixels deterministically.
+    img = Image.fromarray(np.arange(384 * 384 * 3, dtype=np.uint8).reshape(384, 384, 3))
+    blank = _transform_image(img, "blank", 52001, 1, 0)
+    shuf1 = _transform_image(img, "shuffled", 52001, 1, 0)
+    shuf2 = _transform_image(img, "shuffled", 52001, 1, 0)
+    assert blank.size == (384, 384) and np.all(np.asarray(blank) == 96)
+    assert shuf1.size == (384, 384) and np.array_equal(np.asarray(shuf1), np.asarray(shuf2))
+    assert not np.array_equal(np.asarray(img), np.asarray(shuf1))

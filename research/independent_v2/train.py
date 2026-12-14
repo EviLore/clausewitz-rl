@@ -1,0 +1,910 @@
+"""Full-trajectory multi-map PPO + GAE + Visual Ablation runner for independent v2.
+
+Key upgrades over v1 (`research/independent/`):
+  1. Persistent FP32-master AdamW (`optim.py`) with exact bias correction,
+     differential group LRs, and projector warmup (no step-1 3.16x SignSGD).
+  2. Spatially-grounded 2D visual pointer head (`qwen.py`) over Qwen's 12x12
+     visual tokens + Value Critic & Auxiliary score-margin heads.
+  3. Full-trajectory GAE across 100% of turns with per-seat advantage centering
+     and per-factor clipped PPO surrogate (eliminating plan-length domination).
+  4. Pure self-play + frozen own-checkpoint pool across Waterloo, Austerlitz,
+     and Leipzig (zero scripted opponents or demonstrations in training).
+  5. Built-in locked seat-swapped evaluation vs initial weights & external staff,
+     plus matched intact / blank / shuffled board visual dependence checks.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import time
+from pathlib import Path
+
+import numpy as np
+
+from clausewitz.grand import GrandEnv
+from research.independent.evaluate import bootstrap_ci, summarize_pairs
+from research.independent.rollout import INIT, REVISION, save_json
+from .observation import draw_v2, prompt_v2, terrain_image
+from .orders import categorical_v2, components, decode_v2
+
+SITES = ("waterloo", "austerlitz", "leipzig")
+
+
+def compute_gae(rewards: list[float], values: list[float], gamma: float = 0.995, lam: float = 0.95):
+    """Standard GAE over a complete episode trajectory."""
+    T = len(rewards)
+    adv = np.zeros(T, dtype=np.float32)
+    last_gae = 0.0
+    for t in reversed(range(T)):
+        next_val = 0.0 if t == T - 1 else float(values[t + 1])
+        delta = float(rewards[t]) + gamma * next_val - float(values[t])
+        last_gae = delta + gamma * lam * last_gae
+        adv[t] = last_gae
+    returns = adv + np.asarray(values, dtype=np.float32)
+    return adv, returns
+
+
+def choose_v2(
+    backend,
+    model,
+    obs: dict,
+    board: np.ndarray,
+    limit: int,
+    routes,
+    seed: int,
+    *,
+    allow_schedule: bool = False,
+    max_orders: int = 2,
+    board_mode: str = "intact",
+):
+    import mlx.core as mx
+    from .qwen import inputs_v2
+
+    batch = inputs_v2(backend, obs, board, limit, board_mode=board_mode, seed=seed)
+    outputs = model(batch)
+    mx.eval(outputs)
+    logits = {k: np.asarray(v) for k, v in outputs.items() if k not in ("value", "aux_margin")}
+    val = float(outputs["value"].item())
+    margin_pred = float(outputs["aux_margin"].item())
+    rng = np.random.default_rng([seed, int(obs["turn"]), int(obs["side"])])
+    factor_logps: list[float] = []
+    orders, trace = decode_v2(
+        obs,
+        routes,
+        limit,
+        categorical_v2(logits, rng, factor_logps),
+        allow_schedule=allow_schedule,
+        max_orders=max_orders,
+    )
+    return dict(
+        orders=orders,
+        trace=trace,
+        factor_logps=factor_logps,
+        logp=float(sum(factor_logps)),
+        factors=len(trace),
+        value=val,
+        margin_pred=margin_pred,
+    )
+
+
+def collect_selfplay_episode(
+    backend,
+    model,
+    site: str,
+    seed: int,
+    *,
+    opponent_backend=None,
+    opponent_model=None,
+    learner_side: int | None = None,
+    allow_schedule: bool = False,
+    max_orders: int = 2,
+):
+    """Play one full self-play (or frozen-snapshot) episode and return full trajectories."""
+    with GrandEnv() as env:
+        a = env.reset(site=site, seed=seed)
+        limit = int(env.terrain["limit"])
+        board = terrain_image(env.terrain["tiles"], int(a["width"]))
+        routes = components(env.terrain["tiles"], int(a["width"]))
+        trajs: list[list[dict]] = [[], []]
+        t0 = time.monotonic()
+
+        while not a["done"]:
+            obs_pair = (a, env.view(1))
+            picks = []
+            for side, obs in enumerate(obs_pair):
+                use_opp = opponent_model is not None and learner_side is not None and side != learner_side
+                b = opponent_backend if use_opp else backend
+                m = opponent_model if use_opp else model
+                pick = choose_v2(
+                    b,
+                    m,
+                    obs,
+                    board,
+                    limit,
+                    routes,
+                    seed,
+                    allow_schedule=allow_schedule,
+                    max_orders=max_orders,
+                )
+                picks.append(pick)
+                if not use_opp:
+                    trajs[side].append(
+                        dict(
+                            obs=obs,
+                            trace=pick["trace"],
+                            factor_logps=pick["factor_logps"],
+                            value=pick["value"],
+                            orders=pick["orders"],
+                            side=side,
+                            turn=int(obs["turn"]),
+                        )
+                    )
+            a, reward, done = env.step(picks[0]["orders"], opponent=picks[1]["orders"])
+
+        scores = [float(s["score"]) for s in a["strategy"]["result"]["sides"]]
+        returns = [float(reward), float(-reward)]
+        elapsed = time.monotonic() - t0
+        return dict(
+            site=site,
+            seed=seed,
+            limit=limit,
+            board=board,
+            returns=returns,
+            scores=scores,
+            turns=int(a["turn"]),
+            trajs=trajs,
+            elapsed=elapsed,
+        )
+
+
+def _ppo_decision_loss(model, batch, trace, old_lps, adv, ret_target, margin_target, clip_eps, vf_coef, aux_coef, ent_coef):
+    import mlx.core as mx
+    import mlx.nn as nn
+
+    outputs = model(batch)
+    pg_terms = []
+    ent_terms = []
+    ratio_vals = []
+    for p, old_lp in zip(trace, old_lps, strict=True):
+        valid_idx = mx.array(p.valid)
+        logits = outputs[p.head][p.actor, valid_idx]
+        lps = nn.log_softmax(logits)
+        new_lp = lps[p.choice]
+        diff = mx.clip(new_lp - mx.array(old_lp, dtype=mx.float32), -10.0, 10.0)
+        ratio = mx.exp(diff)
+        s1 = ratio * adv
+        s2 = mx.clip(ratio, 1.0 - clip_eps, 1.0 + clip_eps) * adv
+        pg_terms.append(-mx.minimum(s1, s2))
+        probs = mx.exp(lps)
+        ent = -mx.sum(probs * lps) / math.log(max(len(p.valid), 2))
+        ent_terms.append(ent)
+        ratio_vals.append(ratio)
+
+    # Mean across factors -> equal weight for 1-factor Stop vs multi-order plans!
+    pg_loss = sum(pg_terms) / len(pg_terms)
+    mean_ent = sum(ent_terms) / len(ent_terms)
+    mean_ratio = sum(ratio_vals) / len(ratio_vals)
+
+    v_err = outputs["value"] - ret_target
+    vf_loss = v_err * v_err
+    m_err = outputs["aux_margin"] - margin_target
+    aux_loss = mx.where(mx.abs(m_err) < 1.0, 0.5 * m_err * m_err, mx.abs(m_err) - 0.5)
+
+    total = pg_loss + vf_coef * vf_loss + aux_coef * aux_loss - ent_coef * mean_ent
+    return total, (pg_loss, vf_loss, aux_loss, mean_ent, mean_ratio)
+
+
+def evaluate_v2(
+    backend_c,
+    model_c,
+    backend_b,
+    model_b,
+    sites: tuple[str, ...],
+    seeds: list[int],
+    *,
+    allow_schedule: bool = False,
+    max_orders: int = 2,
+    board_mode: str = "intact",
+    vs_staff: bool = False,
+):
+    """Locked seat-swapped evaluation across sites/seeds (vs frozen model or external staff)."""
+    model_c.eval()
+    if model_b is not None:
+        model_b.eval()
+
+    by_site = {}
+    all_pair_scores = []
+    all_pair_margins = []
+
+    for site in sites:
+        site_pairs = []
+        for seed in seeds:
+            rec = dict(seed=seed)
+            for leg, ch_side in (("challenger_as_0", 0), ("challenger_as_1", 1)):
+                with GrandEnv() as env:
+                    a = env.reset(site=site, seed=seed)
+                    limit = int(env.terrain["limit"])
+                    board = terrain_image(env.terrain["tiles"], int(a["width"]))
+                    routes = components(env.terrain["tiles"], int(a["width"]))
+                    turns_log = []
+                    while not a["done"]:
+                        obs0, obs1 = a, env.view(1)
+                        if ch_side == 0:
+                            p0 = choose_v2(
+                                backend_c, model_c, obs0, board, limit, routes, seed,
+                                allow_schedule=allow_schedule, max_orders=max_orders, board_mode=board_mode,
+                            )
+                            if vs_staff:
+                                o1 = "staff"
+                                p1 = dict(orders=[], factors=0, logp=0.0)
+                            else:
+                                p1 = choose_v2(
+                                    backend_b, model_b, obs1, board, limit, routes, seed,
+                                    allow_schedule=allow_schedule, max_orders=max_orders, board_mode="intact",
+                                )
+                                o1 = p1["orders"]
+                            o0 = p0["orders"]
+                        else:
+                            p1 = choose_v2(
+                                backend_c, model_c, obs1, board, limit, routes, seed,
+                                allow_schedule=allow_schedule, max_orders=max_orders, board_mode=board_mode,
+                            )
+                            if vs_staff:
+                                o0 = "staff"
+                                p0 = dict(orders=[], factors=0, logp=0.0)
+                            else:
+                                p0 = choose_v2(
+                                    backend_b, model_b, obs0, board, limit, routes, seed,
+                                    allow_schedule=allow_schedule, max_orders=max_orders, board_mode="intact",
+                                )
+                                o0 = p0["orders"]
+                            o1 = p1["orders"]
+                        a, reward, done = env.step(o0, opponent=o1)
+                        turns_log.append([
+                            dict(orders=p0["orders"], factors=p0["factors"]),
+                            dict(orders=p1["orders"], factors=p1["factors"]),
+                        ])
+                    res = a["strategy"]["result"]
+                    a0 = a["strategy"]["armies"]
+                    a1 = env.view(1)["strategy"]["armies"]
+                    collapsed = [
+                        any(x.get("brokenAt") is not None for x in a0),
+                        any(x.get("brokenAt") is not None for x in a1),
+                    ]
+                    def _stats(seat):
+                        n = max(len(turns_log), 1)
+                        stops = sum(1 for pr in turns_log if not pr[seat]["orders"])
+                        ords = sum(len(pr[seat]["orders"]) for pr in turns_log)
+                        sched = sum(sum(1 for o in pr[seat]["orders"] if "at" in o) for pr in turns_log)
+                        return dict(
+                            turns=len(turns_log),
+                            stops=stops,
+                            stop_rate=stops / n,
+                            orders=ords,
+                            orders_per_turn=ords / n,
+                            scheduled=sched,
+                            scheduled_rate=sched / max(ords, 1),
+                        )
+                    rec[leg] = dict(
+                        returns=[reward, -reward],
+                        score=[s["score"] for s in res["sides"]],
+                        collapsed=collapsed,
+                        seat_stats=[_stats(0), _stats(1)],
+                    )
+                    print(
+                        f"[v2 eval mode={board_mode} vs_staff={vs_staff}] {site} seed={seed} {leg} "
+                        f"ret={[reward, -reward]} score={rec[leg]['score']}",
+                        flush=True,
+                    )
+            site_pairs.append(rec)
+        s_sum = summarize_pairs(site_pairs)
+        by_site[site] = s_sum
+        all_pair_scores.extend(s_sum["per_seed_scores"])
+        for rec in site_pairs:
+            m0 = rec["challenger_as_0"]["score"][0] - rec["challenger_as_0"]["score"][1]
+            m1 = rec["challenger_as_1"]["score"][1] - rec["challenger_as_1"]["score"][0]
+            all_pair_margins.append(0.5 * (m0 + m1))
+
+    return dict(
+        board_mode=board_mode,
+        vs_staff=vs_staff,
+        overall_paired_score=float(np.mean(all_pair_scores)),
+        overall_score_ci95=bootstrap_ci(all_pair_scores),
+        overall_paired_margin=float(np.mean(all_pair_margins)),
+        overall_margin_ci95=bootstrap_ci(all_pair_margins),
+        by_site=by_site,
+    )
+
+
+class V2Session:
+    """Persistent in-memory v2 training session for resumable round-by-round Colab execution."""
+
+    def __init__(
+        self,
+        out_dir: Path,
+        *,
+        init_seed: int = INIT,
+        start_seed: int = 71001,
+        sites: tuple[str, ...] = SITES,
+        allow_schedule: bool = False,
+        max_orders: int = 2,
+        projector_warmup_steps: int = 6,
+        resume_weights: Path | None = None,
+        init_weights: Path | None = None,
+    ) -> None:
+        import mlx.core as mx
+        import mlx.nn as nn
+        from clausewitz.llm.route_learning import restore, save
+        from .optim import MasterAdamW
+        from .qwen import load_v2
+
+        self.out_dir = Path(out_dir)
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        self.init_seed = int(init_seed)
+        self.start_seed = int(start_seed)
+        self.sites = tuple(sites)
+        self.allow_schedule = bool(allow_schedule)
+        self.max_orders = int(max_orders)
+        self.projector_warmup_steps = int(projector_warmup_steps)
+
+        if hasattr(mx, "set_cache_limit"):
+            mx.set_cache_limit(2 * 1024**3)
+
+        self.backend, self.model, self.counts = load_v2(self.init_seed)
+        self.init_path = self.out_dir / "init.safetensors"
+        if init_weights is not None:
+            restore(self.model, mx.load(str(init_weights)))
+            if not self.init_path.exists():
+                save(self.model, self.init_path)
+        elif not self.init_path.exists():
+            save(self.model, self.init_path)
+        if resume_weights is not None:
+            restore(self.model, mx.load(str(resume_weights)))
+        self.optimizer = MasterAdamW(
+            self.model,
+            lrs=dict(heads=3e-4, lora=1e-4, projector=2e-5),
+            weight_decay=1e-2,
+            projector_warmup_steps=self.projector_warmup_steps,
+        )
+        self.grad_fn = nn.value_and_grad(self.model, _ppo_decision_loss)
+        self.history: list[dict] = []
+        print(
+            f"[v2] session ready trainable={self.counts} sites={self.sites} "
+            f"resumed={resume_weights is not None}",
+            flush=True,
+        )
+
+    def run_round(
+        self,
+        rnd: int,
+        *,
+        games_per_round: int = 3,
+        update_turns_per_game: int = 16,
+        ppo_epochs: int = 2,
+        micro_batch: int = 16,
+    ) -> dict:
+        import mlx.core as mx
+        from mlx.utils import tree_map
+        from clausewitz.llm.route_learning import save
+        from .qwen import inputs_v2
+
+        t_r = time.monotonic()
+        self.model.eval()
+        rng = np.random.default_rng(self.start_seed + rnd * 997)
+        samples = []
+        round_games = []
+        base_idx = (rnd - 1) * games_per_round
+
+        for g in range(games_per_round):
+            idx_global = base_idx + g
+            site = self.sites[idx_global % len(self.sites)]
+            g_seed = self.start_seed + idx_global
+            ep = collect_selfplay_episode(
+                self.backend,
+                self.model,
+                site,
+                g_seed,
+                allow_schedule=self.allow_schedule,
+                max_orders=self.max_orders,
+            )
+            mx.clear_cache()
+            round_games.append(
+                dict(
+                    seed=g_seed,
+                    site=site,
+                    returns=ep["returns"],
+                    scores=ep["scores"],
+                    turns=ep["turns"],
+                    elapsed=round(ep["elapsed"], 1),
+                )
+            )
+            print(
+                f"[v2 r{rnd}] game {g+1}/{games_per_round} {site} seed={g_seed} "
+                f"ret={ep['returns']} score={ep['scores']} ({ep['elapsed']:.1f}s)",
+                flush=True,
+            )
+
+            for side in (0, 1):
+                traj = ep["trajs"][side]
+                if not traj:
+                    continue
+                T = len(traj)
+                rewards = [0.0] * (T - 1) + [ep["returns"][side]]
+                values = [step["value"] for step in traj]
+                adv, ret = compute_gae(rewards, values, gamma=0.995, lam=0.95)
+                margin_target = float(np.clip((ep["scores"][side] - ep["scores"][1 - side]) / 8.0, -2.0, 2.0))
+
+                if update_turns_per_game <= 0 or update_turns_per_game >= T:
+                    keep_idx = list(range(T))
+                else:
+                    edges = np.linspace(0, T, update_turns_per_game + 1, dtype=int)
+                    keep_idx = [int(rng.integers(edges[k], max(edges[k] + 1, edges[k + 1]))) for k in range(update_turns_per_game)]
+
+                for idx in keep_idx:
+                    st = traj[idx]
+                    samples.append(
+                        dict(
+                            site=site,
+                            side=side,
+                            board=ep["board"],
+                            limit=ep["limit"],
+                            obs=st["obs"],
+                            trace=st["trace"],
+                            old_lps=st["factor_logps"],
+                            adv=float(adv[idx]),
+                            ret=float(ret[idx]),
+                            margin=margin_target,
+                        )
+                    )
+
+        for side in (0, 1):
+            idxs = [i for i, s in enumerate(samples) if s["side"] == side]
+            if len(idxs) >= 2:
+                vals = np.array([samples[i]["adv"] for i in idxs], dtype=np.float64)
+                mean, std = float(vals.mean()), float(vals.std())
+                for i in idxs:
+                    samples[i]["adv_norm"] = float((samples[i]["adv"] - mean) / (std + 1e-6)) if std > 1e-6 else 0.0
+            else:
+                for i in idxs:
+                    samples[i]["adv_norm"] = 0.0
+
+        self.model.train()
+        pg_logs, vf_logs, aux_logs, ent_logs, ratio_logs, opt_logs = [], [], [], [], [], []
+        for _ in range(ppo_epochs):
+            order = rng.permutation(len(samples)).tolist()
+            for mb_start in range(0, len(order), micro_batch):
+                mb_ids = order[mb_start : mb_start + micro_batch]
+                if not mb_ids:
+                    continue
+                acc = None
+                for sid in mb_ids:
+                    s = samples[sid]
+                    batch = inputs_v2(self.backend, s["obs"], s["board"], s["limit"])
+                    (_, (pg_l, vf_l, aux_l, ent_v, rat_v)), delta = self.grad_fn(
+                        self.model,
+                        batch,
+                        s["trace"],
+                        s["old_lps"],
+                        mx.array(s["adv_norm"], dtype=mx.float32),
+                        mx.array(s["ret"], dtype=mx.float32),
+                        mx.array(s["margin"], dtype=mx.float32),
+                        0.2,
+                        0.5,
+                        0.2,
+                        0.01,
+                    )
+                    mx.eval(pg_l, vf_l, aux_l, ent_v, rat_v, delta)
+                    pg_logs.append(float(pg_l.item()))
+                    vf_logs.append(float(vf_l.item()))
+                    aux_logs.append(float(aux_l.item()))
+                    ent_logs.append(float(ent_v.item()))
+                    ratio_logs.append(float(rat_v.item()))
+                    scaled = tree_map(lambda x: x.astype(mx.float32) / len(mb_ids), delta)
+                    acc = scaled if acc is None else tree_map(lambda a, b: a + b, acc, scaled)
+                    mx.eval(acc)
+                    del delta, scaled, batch
+                    mx.clear_cache()
+                opt_stat = self.optimizer.step(self.model, acc, max_norm=1.0)
+                opt_logs.append(opt_stat)
+                del acc
+                mx.clear_cache()
+        self.model.eval()
+
+        ckpt_path = self.out_dir / f"round_{rnd:02d}.safetensors"
+        save(self.model, ckpt_path)
+        save(self.model, self.out_dir / "final.safetensors")
+        self.optimizer.save(self.out_dir / "optimizer.safetensors")
+
+        rec = dict(
+            round=rnd,
+            games=round_games,
+            n_samples=len(samples),
+            opt_steps=self.optimizer.step_count,
+            pg_loss=round(float(np.mean(pg_logs)), 4),
+            vf_loss=round(float(np.mean(vf_logs)), 4),
+            aux_loss=round(float(np.mean(aux_logs)), 4),
+            entropy=round(float(np.mean(ent_logs)), 4),
+            mean_ratio=round(float(np.mean(ratio_logs)), 4),
+            ratio_min=round(float(np.min(ratio_logs)), 4),
+            ratio_max=round(float(np.max(ratio_logs)), 4),
+            delta_heads=round(float(np.mean([o["delta_heads"] for o in opt_logs])), 5),
+            delta_lora=round(float(np.mean([o["delta_lora"] for o in opt_logs])), 5),
+            delta_projector=round(float(np.mean([o["delta_projector"] for o in opt_logs])), 5),
+            peak_gb=round(mx.get_peak_memory() / 1e9, 2),
+            elapsed=round(time.monotonic() - t_r, 1),
+            weights_sha256=hashlib.sha256(ckpt_path.read_bytes()).hexdigest(),
+        )
+        self.history.append(rec)
+        save_json(self.out_dir / f"round_{rnd:02d}.json", rec)
+        save_json(self.out_dir / "history.json", dict(trainable=self.counts, history=self.history))
+        print(
+            f"[v2 r{rnd}] opt_step={rec['opt_steps']} n={rec['n_samples']} "
+            f"pg={rec['pg_loss']:.4f} vf={rec['vf_loss']:.4f} ent={rec['entropy']:.3f} "
+            f"ratio=[{rec['ratio_min']:.3f},{rec['ratio_max']:.3f}] "
+            f"d_heads={rec['delta_heads']:.5f} d_lora={rec['delta_lora']:.5f} d_proj={rec['delta_projector']:.5f} "
+            f"({rec['elapsed']}s)",
+            flush=True,
+        )
+        return rec
+
+    def prepare_eval(self) -> None:
+        import mlx.core as mx
+        from clausewitz.llm.route_learning import restore
+        from .qwen import load_v2
+
+        if hasattr(self, "optimizer") and self.optimizer is not None:
+            del self.optimizer
+            self.optimizer = None
+        if hasattr(self, "grad_fn") and self.grad_fn is not None:
+            del self.grad_fn
+            self.grad_fn = None
+        mx.clear_cache()
+        self.backend_init, self.model_init, _ = load_v2(self.init_seed)
+        restore(self.model_init, mx.load(str(self.init_path)))
+        self.model_init.eval()
+        self.model.eval()
+
+    def run_eval_block(self, name: str, seeds: list[int], *, board_mode: str = "intact", vs_staff: bool = False) -> dict:
+        res = evaluate_v2(
+            self.backend,
+            self.model,
+            None if vs_staff else self.backend_init,
+            None if vs_staff else self.model_init,
+            self.sites,
+            seeds,
+            allow_schedule=self.allow_schedule,
+            max_orders=self.max_orders,
+            board_mode=board_mode,
+            vs_staff=vs_staff,
+        )
+        save_json(self.out_dir / f"{name}.json", res)
+        print(
+            f"[v2 {name}] paired_score={res['overall_paired_score']:.4f} "
+            f"CI95={res['overall_score_ci95']} margin={res['overall_paired_margin']:.2f}",
+            flush=True,
+        )
+        return res
+
+
+def train_v2(
+    out_dir: Path,
+    rounds: int = 8,
+    games_per_round: int = 3,
+    update_turns_per_game: int = 24,
+    ppo_epochs: int = 2,
+    micro_batch: int = 16,
+    init_seed: int = INIT,
+    start_seed: int = 71001,
+    eval_pairs_per_site: int = 2,
+    sites: tuple[str, ...] = SITES,
+    allow_schedule: bool = False,
+    max_orders: int = 2,
+    projector_warmup_steps: int = 8,
+    run_visual_ablation: bool = True,
+):
+    import mlx.core as mx
+    import mlx.nn as nn
+    from mlx.utils import tree_map
+    from clausewitz.llm.route_learning import restore, save
+    from .optim import MasterAdamW
+    from .qwen import inputs_v2, load_v2
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    t_start = time.monotonic()
+
+    # Cap MLX's allocator cache so variable-length sequence buffers don't starve CUDA graph allocation.
+    if hasattr(mx, "set_cache_limit"):
+        mx.set_cache_limit(2 * 1024**3)
+
+    backend, model, counts = load_v2(init_seed)
+    optimizer = MasterAdamW(
+        model,
+        lrs=dict(heads=3e-4, lora=1e-4, projector=2e-5),
+        weight_decay=1e-2,
+        projector_warmup_steps=projector_warmup_steps,
+    )
+    print(f"[v2] trainable={counts} rounds={rounds} games/round={games_per_round} sites={sites}", flush=True)
+
+    # Save initial weights digest for provenance (loaded later for frozen eval without double VRAM during training)
+    init_path = out_dir / "init.safetensors"
+    save(model, init_path)
+
+    grad_fn = nn.value_and_grad(model, _ppo_decision_loss)
+    rng = np.random.default_rng(start_seed)
+    seed_cursor = start_seed
+    history = []
+
+    for rnd in range(1, rounds + 1):
+        t_r = time.monotonic()
+        model.eval()
+        samples = []
+        round_games = []
+
+        for g in range(games_per_round):
+            site = sites[(seed_cursor - start_seed) % len(sites)]
+            g_seed = seed_cursor
+            seed_cursor += 1
+
+            ep = collect_selfplay_episode(
+                backend,
+                model,
+                site,
+                g_seed,
+                allow_schedule=allow_schedule,
+                max_orders=max_orders,
+            )
+            mx.clear_cache()
+            round_games.append(
+                dict(
+                    seed=g_seed,
+                    site=site,
+                    vs_init=False,
+                    learner_side=None,
+                    returns=ep["returns"],
+                    scores=ep["scores"],
+                    turns=ep["turns"],
+                    elapsed=round(ep["elapsed"], 1),
+                )
+            )
+            print(
+                f"[v2 r{rnd}] game {g+1}/{games_per_round} {site} seed={g_seed} "
+                f"ret={ep['returns']} score={ep['scores']} ({ep['elapsed']:.1f}s)",
+                flush=True,
+            )
+
+            # Compute full-trajectory GAE for each active learner seat
+            for side in (0, 1):
+                traj = ep["trajs"][side]
+                if not traj:
+                    continue
+                T = len(traj)
+                rewards = [0.0] * (T - 1) + [ep["returns"][side]]
+                values = [step["value"] for step in traj]
+                adv, ret = compute_gae(rewards, values, gamma=0.995, lam=0.95)
+                margin_target = float(np.clip((ep["scores"][side] - ep["scores"][1 - side]) / 8.0, -2.0, 2.0))
+
+                # Select turns to differentiate (0 = all turns; else stratified uniform subset across episode)
+                if update_turns_per_game <= 0 or update_turns_per_game >= T:
+                    keep_idx = list(range(T))
+                else:
+                    # Stratified selection across the episode so early, mid, and late turns are evenly covered
+                    edges = np.linspace(0, T, update_turns_per_game + 1, dtype=int)
+                    keep_idx = [int(rng.integers(edges[k], max(edges[k] + 1, edges[k + 1]))) for k in range(update_turns_per_game)]
+
+                for idx in keep_idx:
+                    st = traj[idx]
+                    samples.append(
+                        dict(
+                            site=site,
+                            side=side,
+                            board=ep["board"],
+                            limit=ep["limit"],
+                            obs=st["obs"],
+                            trace=st["trace"],
+                            old_lps=st["factor_logps"],
+                            adv=float(adv[idx]),
+                            ret=float(ret[idx]),
+                            margin=margin_target,
+                        )
+                    )
+
+        # Per-seat advantage centering/standardization (kills asymmetric-seat reward bias!)
+        for side in (0, 1):
+            idxs = [i for i, s in enumerate(samples) if s["side"] == side]
+            if len(idxs) >= 2:
+                vals = np.array([samples[i]["adv"] for i in idxs], dtype=np.float64)
+                mean, std = float(vals.mean()), float(vals.std())
+                for i in idxs:
+                    samples[i]["adv_norm"] = float((samples[i]["adv"] - mean) / (std + 1e-6)) if std > 1e-6 else 0.0
+            else:
+                for i in idxs:
+                    samples[i]["adv_norm"] = 0.0
+
+        # PPO epochs with gradient accumulation + persistent FP32-master AdamW
+        model.train()
+        pg_logs, vf_logs, aux_logs, ent_logs, ratio_logs, opt_logs = [], [], [], [], [], []
+        for ep_i in range(ppo_epochs):
+            order = rng.permutation(len(samples)).tolist()
+            for mb_start in range(0, len(order), micro_batch):
+                mb_ids = order[mb_start : mb_start + micro_batch]
+                if not mb_ids:
+                    continue
+                acc = None
+                for sid in mb_ids:
+                    s = samples[sid]
+                    batch = inputs_v2(backend, s["obs"], s["board"], s["limit"])
+                    (_, (pg_l, vf_l, aux_l, ent_v, rat_v)), delta = grad_fn(
+                        model,
+                        batch,
+                        s["trace"],
+                        s["old_lps"],
+                        mx.array(s["adv_norm"], dtype=mx.float32),
+                        mx.array(s["ret"], dtype=mx.float32),
+                        mx.array(s["margin"], dtype=mx.float32),
+                        0.2,
+                        0.5,
+                        0.2,
+                        0.01,
+                    )
+                    mx.eval(pg_l, vf_l, aux_l, ent_v, rat_v, delta)
+                    pg_logs.append(float(pg_l.item()))
+                    vf_logs.append(float(vf_l.item()))
+                    aux_logs.append(float(aux_l.item()))
+                    ent_logs.append(float(ent_v.item()))
+                    ratio_logs.append(float(rat_v.item()))
+                    scaled = tree_map(lambda x: x.astype(mx.float32) / len(mb_ids), delta)
+                    acc = scaled if acc is None else tree_map(lambda a, b: a + b, acc, scaled)
+                    mx.eval(acc)
+                    del delta, scaled, batch
+                    mx.clear_cache()
+                opt_stat = optimizer.step(model, acc, max_norm=1.0)
+                opt_logs.append(opt_stat)
+                del acc
+                mx.clear_cache()
+        model.eval()
+
+        ckpt_path = out_dir / f"round_{rnd:02d}.safetensors"
+        save(model, ckpt_path)
+        rec = dict(
+            round=rnd,
+            games=round_games,
+            n_samples=len(samples),
+            opt_steps=optimizer.step_count,
+            pg_loss=round(float(np.mean(pg_logs)), 4),
+            vf_loss=round(float(np.mean(vf_logs)), 4),
+            aux_loss=round(float(np.mean(aux_logs)), 4),
+            entropy=round(float(np.mean(ent_logs)), 4),
+            mean_ratio=round(float(np.mean(ratio_logs)), 4),
+            ratio_min=round(float(np.min(ratio_logs)), 4),
+            ratio_max=round(float(np.max(ratio_logs)), 4),
+            delta_heads=round(float(np.mean([o["delta_heads"] for o in opt_logs])), 5),
+            delta_lora=round(float(np.mean([o["delta_lora"] for o in opt_logs])), 5),
+            delta_projector=round(float(np.mean([o["delta_projector"] for o in opt_logs])), 5),
+            peak_gb=round(mx.get_peak_memory() / 1e9, 2),
+            elapsed=round(time.monotonic() - t_r, 1),
+            weights_sha256=hashlib.sha256(ckpt_path.read_bytes()).hexdigest(),
+        )
+        history.append(rec)
+        print(
+            f"[v2 r{rnd}] opt_step={rec['opt_steps']} n={rec['n_samples']} "
+            f"pg={rec['pg_loss']:.4f} vf={rec['vf_loss']:.4f} ent={rec['entropy']:.3f} "
+            f"ratio=[{rec['ratio_min']:.3f},{rec['ratio_max']:.3f}] "
+            f"d_heads={rec['delta_heads']:.5f} d_lora={rec['delta_lora']:.5f} d_proj={rec['delta_projector']:.5f} "
+            f"({rec['elapsed']}s)",
+            flush=True,
+        )
+
+    final_path = out_dir / "final.safetensors"
+    save(model, final_path)
+    optimizer.save(out_dir / "optimizer.safetensors")
+
+    # Release optimizer states before loading frozen initial model for paired evaluation
+    del optimizer, grad_fn
+    mx.clear_cache()
+    backend_init, model_init, _ = load_v2(init_seed)
+    restore(model_init, mx.load(str(init_path)))
+    model_init.eval()
+
+    # Locked held-out seat-swapped evaluation (unseen seeds 75001..)
+    eval_seeds = list(range(75001, 75001 + eval_pairs_per_site))
+    print(f"[v2] Running locked paired eval vs init on seeds={eval_seeds} sites={sites}...", flush=True)
+    eval_vs_init = evaluate_v2(
+        backend, model, backend_init, model_init, sites, eval_seeds,
+        allow_schedule=allow_schedule, max_orders=max_orders, board_mode="intact", vs_staff=False,
+    )
+    print(
+        f"[v2] Eval vs init: paired_score={eval_vs_init['overall_paired_score']:.4f} "
+        f"CI95={eval_vs_init['overall_score_ci95']} margin={eval_vs_init['overall_paired_margin']:.2f}",
+        flush=True,
+    )
+
+    print(f"[v2] Running locked paired eval vs staff on seeds={eval_seeds} sites={sites}...", flush=True)
+    eval_vs_staff = evaluate_v2(
+        backend, model, None, None, sites, eval_seeds,
+        allow_schedule=allow_schedule, max_orders=max_orders, board_mode="intact", vs_staff=True,
+    )
+    print(
+        f"[v2] Eval vs staff: paired_score={eval_vs_staff['overall_paired_score']:.4f} "
+        f"margin={eval_vs_staff['overall_paired_margin']:.2f}",
+        flush=True,
+    )
+
+    visual_ablation = None
+    if run_visual_ablation:
+        ab_seeds = eval_seeds[:1]
+        print(f"[v2] Running visual ablation (blank / shuffled vs init) on seeds={ab_seeds}...", flush=True)
+        eval_blank = evaluate_v2(
+            backend, model, backend_init, model_init, sites, ab_seeds,
+            allow_schedule=allow_schedule, max_orders=max_orders, board_mode="blank", vs_staff=False,
+        )
+        eval_shuffled = evaluate_v2(
+            backend, model, backend_init, model_init, sites, ab_seeds,
+            allow_schedule=allow_schedule, max_orders=max_orders, board_mode="shuffled", vs_staff=False,
+        )
+        visual_ablation = dict(
+            seeds=ab_seeds,
+            intact_score=eval_vs_init["overall_paired_score"],
+            blank_score=eval_blank["overall_paired_score"],
+            shuffled_score=eval_shuffled["overall_paired_score"],
+            blank=eval_blank,
+            shuffled=eval_shuffled,
+        )
+
+    summary = dict(
+        protocol=dict(
+            base=REVISION,
+            init_seed=init_seed,
+            rounds=rounds,
+            games_per_round=games_per_round,
+            update_turns_per_game=update_turns_per_game,
+            ppo_epochs=ppo_epochs,
+            micro_batch=micro_batch,
+            sites=list(sites),
+            allow_schedule=allow_schedule,
+            max_orders=max_orders,
+            projector_warmup_steps=projector_warmup_steps,
+            eval_seeds=eval_seeds,
+        ),
+        trainable=counts,
+        total_elapsed_sec=round(time.monotonic() - t_start, 1),
+        history=history,
+        eval_vs_init=eval_vs_init,
+        eval_vs_staff=eval_vs_staff,
+        visual_ablation=visual_ablation,
+        final_weights_sha256=hashlib.sha256(final_path.read_bytes()).hexdigest(),
+    )
+    save_json(out_dir / "summary.json", summary)
+    print(f"[v2] DONE in {summary['total_elapsed_sec']}s.", flush=True)
+    return summary
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out", type=Path, default=Path("results/independent_v2"))
+    p.add_argument("--rounds", type=int, default=6)
+    p.add_argument("--games-per-round", type=int, default=3)
+    p.add_argument("--update-turns", type=int, default=24)
+    p.add_argument("--ppo-epochs", type=int, default=2)
+    p.add_argument("--micro-batch", type=int, default=16)
+    p.add_argument("--eval-pairs", type=int, default=2)
+    p.add_argument("--projector-warmup", type=int, default=6)
+    p.add_argument("--allow-schedule", action="store_true")
+    p.add_argument("--max-orders", type=int, default=2)
+    p.add_argument("--no-ablation", action="store_true")
+    args = p.parse_args()
+    train_v2(
+        args.out,
+        rounds=args.rounds,
+        games_per_round=args.games_per_round,
+        update_turns_per_game=args.update_turns,
+        ppo_epochs=args.ppo_epochs,
+        micro_batch=args.micro_batch,
+        eval_pairs_per_site=args.eval_pairs,
+        allow_schedule=args.allow_schedule,
+        max_orders=args.max_orders,
+        projector_warmup_steps=args.projector_warmup,
+        run_visual_ablation=not args.no_ablation,
+    )

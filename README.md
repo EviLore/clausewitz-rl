@@ -21,7 +21,7 @@ Open the [Waterloo walkthrough](docs/grand.html?history=1) to compare a historic
 
 **One victory rule across all three maps.** At the close, the only organized side wins. If both stand, each objective scores once when secured on at least four of the final six turns, including the last. Equal scores or mutual collapse give a draw. Open the Army report for a live support estimate and the final six checks.
 
-**Can Qwen discover a strategy on its own?** The [self-play experiment](research/independent/README.md) starts from the base vision model with fresh action heads. Both seats choose legal orders from their own views and receive only the final game result. The pilot checks the training process. Playing strength remains unmeasured.
+**Can Qwen discover a strategy on its own?** The [self-play experiment](research/independent/README.md) starts from the base vision model with fresh action heads. Both seats choose legal orders from their own views and receive only the final game result. Eight Waterloo games produced seven weight updates. The [research handoff](HANDOFF.md) explains what we verified and how to test whether the trained player improved.
 
 **Separate scripted benchmark.** The [automated search](research/grand/phase5.md) found a schedule that won 94 of 128 games against ordinary Coalition staff and 93 against a one-turn delay. The same four points can yield a [4–1 win](docs/grand.html?history=1&plan=47&seed=2503241318&report=1) or a [4–5 defeat](docs/grand.html?history=1&plan=47&seed=1218498043&report=1). Compare the cohesion charts and take command before the collapse.
 

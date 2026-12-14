@@ -10,6 +10,7 @@ import pytest
 from clausewitz.grand import GrandEnv
 from research.independent.observation import prompt, terrain_image
 from research.independent.orders import components, decode, categorical, MAX_CORPS, MAX_UNITS, CELLS, HORIZON
+from research.independent.rollout import INIT, REVISION
 from research.independent.series import run
 from research.independent.train import indices, train
 from research.independent.verify import verify, trace_for
@@ -35,13 +36,32 @@ def test_draw_is_recorded_and_resumable_without_an_update(tmp_path):
         run(tmp_path, "waterloo", 51001, 1, 4)
 
 
+def test_waterloo_pilot_checkpoint_chain():
+    parent = None
+    updates = 0
+    for seed in range(51001, 51009):
+        folder = PILOT / str(seed)
+        episode = json.loads((folder / "episode.json").read_text())
+        report = json.loads((folder / "update.json").read_text())
+        assert episode["config"] == dict(site="waterloo", game_seed=seed, init=INIT,
+                                         base=REVISION, parent=parent)
+        assert len(episode["turns"]) == 108
+        if report["status"] == "updated":
+            assert len(bytes.fromhex(report["weights"])) == 32
+            updates += 1
+        else:
+            assert report["status"] == "draw" and report["weights"] == parent
+        parent = report["weights"]
+    assert updates == 7
+
+
 @node
-@pytest.mark.parametrize("path", sorted(PILOT.glob("*/episode.json")))
-def test_pilot_games_and_credit_assignment(path):
+@pytest.mark.parametrize("seed", range(51001, 51009))
+def test_pilot_games_and_credit_assignment(seed):
+    path = PILOT / str(seed) / "episode.json"
     doc = json.loads(path.read_text())
     log = json.loads(path.with_name("update.json").read_text())
-    seed = doc["config"]["game_seed"]
-    assert seed == int(path.parent.name)
+    assert doc["config"]["game_seed"] == seed
     assert log["episode"] == hashlib.sha256(path.read_bytes()).hexdigest()
     keep = indices(len(doc["turns"]), 4, seed+1987)
     _, decisions = verify(doc, keep)

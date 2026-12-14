@@ -4,14 +4,22 @@ The primary experiment starts with the unmodified Qwen3.5-4B-MLX-4bit base weigh
 
 ## Waterloo pilot
 
+The [research handoff](../../HANDOFF.md) covers the completed run, local checkpoint and proposed evaluation. All eight games are training data.
+
 Both seats use the same policy throughout a game. The policy starts with initialization seed 511. A game seed determines simulator randomness and separate sampling streams for each turn and seat. The score column is descriptive. The update uses only the return.
 
 | Game | Turns | French / Coalition orders | Score | Returns | Training |
 | --- | ---: | ---: | ---: | ---: | --- |
 | [51001](pilot/51001/episode.json) | 108 | 106 / 115 | 3–3 | 0, 0 | [Weights unchanged](pilot/51001/update.json) |
 | [51002](pilot/51002/episode.json) | 108 | 94 / 122 | 0–8 | −1, +1 | [One update](pilot/51002/update.json) |
+| [51003](pilot/51003/episode.json) | 108 | 107 / 141 | 0–5 | −1, +1 | [One update](pilot/51003/update.json) |
+| [51004](pilot/51004/episode.json) | 108 | 234 / 204 | 0–4 | −1, +1 | [One update](pilot/51004/update.json) |
+| [51005](pilot/51005/episode.json) | 108 | 139 / 173 | 3–6 | −1, +1 | [One update](pilot/51005/update.json) |
+| [51006](pilot/51006/episode.json) | 108 | 110 / 148 | 0–6 | −1, +1 | [One update](pilot/51006/update.json) |
+| [51007](pilot/51007/episode.json) | 108 | 116 / 83 | 0–4 | −1, +1 | [One update](pilot/51007/update.json) |
+| [51008](pilot/51008/episode.json) | 108 | 93 / 95 | 0–8 | −1, +1 | [One update](pilot/51008/update.json) |
 
-Both games were played **before the first weight update**. The second game's eight sampled plans came from turns 2, 35, 46 and 101. Four plans stopped immediately. The probability ratios used in backpropagation ranged from 0.984 to 1.036. The update changed all three trainable parameter groups.
+The first two games were played **before the first weight update**. The second game's eight sampled plans came from turns 2, 35, 46 and 101. Four plans stopped immediately. The probability ratios used in that update ranged from 0.984 to 1.036. The update changed all three trainable parameter groups.
 
 After the update all four sampled French plans became less likely. Two of the four Coalition plans became more likely. Both Coalition decisions to stop immediately became less likely even though that side won. For instance, on turn 2 the probability of stopping fell from 48.5% to 45.2% for the Coalition and from 48.3% to 42.6% for France. The two seats share weights, so one gradient step can change both policies in the same direction. The agent might simply issue more orders. Measuring that tendency alongside out-of-sample results will help distinguish it from strategic improvement.
 
@@ -39,7 +47,7 @@ Use a source checkout with Node and the project's vision dependencies. The MLX r
 python -m research.independent.verify --root research/independent/pilot/51001
 python -m pytest -q tests/test_independent.py
 export HF_HUB_OFFLINE=1
-python -m research.independent.series --root results/selfplay --start 51001 --games 2
+python -m research.independent.series --root results/selfplay --start 51001 --games 8
 python -m research.independent.audit --root results/selfplay/51001
 python -m research.independent.audit --root results/selfplay/51002
 ```

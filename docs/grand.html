@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Clausewitz II · Grand Campaign</title>
+    <link rel="icon" href="icons/compass.svg" />
+    <link rel="stylesheet" href="grand/style.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="eagle" viewBox="0 0 80 70">
+          <path
+            fill="currentColor"
+            d="M40 11l6-5 8 2-5 2-4 7 3 7 11-11L78 3l-4 10-16 9 18-6-5 9-16 5 16-2-7 8-13 1 11 4-8 3-9-5 1 7 14 8-12-1 3 9-9-6-2 10-3-10-9 6 3-9-12 1 14-8 1-7-9 5-8-3 11-4-13-1-7-8 16 2-16-5-5-9 18 6-16-9L2 3l19 10 11 11 4-7-2-7-6-2 8-2z"
+          />
+          <path fill="#172329" stroke="currentColor" stroke-width="2" d="M32 25h16v11l-8 8-8-8z" />
+          <path fill="currentColor" d="M36 28h8v2h-2v6h2v2h-8v-2h2v-6h-2z" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <button class="brand" data-do="menu" title="Campaign menu" aria-label="Campaign menu">
+        <svg><use href="#eagle" /></svg><span>CLAUSEWITZ <em>II</em></span>
+      </button>
+      <div id="scores"></div>
+      <div class="hud">
+        <button id="date" data-do="brief"></button>
+        <button data-do="help" data-icon="help" title="Field manual (?)"></button>
+        <button data-do="menu" data-icon="menu" title="Campaign menu (Esc)"></button>
+      </div>
+    </header>
+    <main id="stage">
+      <canvas
+        id="map"
+        aria-label="Battlefield. Drag to pan, scroll to zoom. Select a friendly counter and click a destination."
+        tabindex="0"
+      ></canvas>
+      <section class="panel objective" id="objective"></section>
+      <div class="rail">
+        <button data-do="army" data-icon="army" title="Order of battle (B)"></button>
+        <button data-do="log" data-icon="log" title="Dispatches (L)"></button>
+        <button data-do="layers" data-icon="layers" title="Map overlays (M)"></button>
+        <button data-do="sound" data-icon="mute" title="Toggle sound"></button>
+      </div>
+      <div id="notice" role="status" aria-live="polite" hidden></div>
+      <div id="hover" hidden></div>
+      <aside id="layers" class="panel" hidden>
+        <div class="eyebrow">Map overlays</div>
+        <label><input type="checkbox" id="grid" checked /> Hex grid</label>
+        <label><input type="checkbox" id="labels" checked /> Place names</label>
+        <label><input type="checkbox" id="supply" /> Supply reach</label>
+        <label><input type="checkbox" id="routes" checked /> Standing orders</label>
+        <label><input type="checkbox" id="counters" checked /> Army counters</label>
+      </aside>
+      <div id="navigation">
+        <div class="panel mini">
+          <canvas id="mini" aria-label="Overview map"></canvas>
+          <div class="minirow"><span id="coords"></span><span id="scale"></span></div>
+        </div>
+        <div class="rail nav">
+          <button data-do="zoomIn" data-icon="plus" title="Zoom in (+)"></button>
+          <button data-do="zoomOut" data-icon="minus" title="Zoom out (−)"></button>
+          <button data-do="fit" data-icon="fit" title="Whole battlefield (F)"></button>
+          <button data-do="focus" data-icon="focus" title="Find selection (Space)"></button>
+        </div>
+      </div>
+      <div id="desk">
+        <section id="selection" class="panel"></section>
+        <div class="command">
+          <div class="actions">
+            <button data-do="undo" id="undo" title="Undo planned order (Z)" data-icon="undo"></button>
+            <button data-do="staff" id="staff" title="Ask staff to issue remaining orders">
+              Delegate
+            </button>
+          </div>
+          <button class="gold" id="end" data-do="end" title="Resolve both sides (Enter)">
+            End turn
+          </button>
+        </div>
+      </div>
+    </main>
+    <dialog id="dialog"></dialog>
+    <script src="grand/waterloo.js"></script>
+    <script src="grand/atlas.js"></script>
+    <script src="grand/logistics.js"></script>
+    <script src="grand/cohesion.js"></script>
+    <script src="grand/engine.js"></script>
+    <script src="grand/debrief.js"></script>
+    <script src="grand/recovery.js"></script>
+    <script src="grand/plancenoit.js"></script>
+    <script src="grand/cycles.js"></script>
+    <script src="grand/cycle-finalist.js"></script>
+    <script src="grand/cycle-followup.js"></script>
+    <script src="grand/cycle-presets.js"></script>
+    <script src="grand/paint.js"></script>
+    <script src="grand/view.js"></script>
+    <script src="grand/probe.js"></script>
+    <script src="grand/app.js"></script>
+  </body>
+</html>

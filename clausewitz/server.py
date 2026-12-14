@@ -3,7 +3,7 @@
 Launch locally:
     .venv/bin/python -m clausewitz.server --port 8767
 
-Then open http://127.0.0.1:8767/arena.html (or click "Live Arena" from the replay viewer).
+Open http://127.0.0.1:8767/ for Clausewitz II or /arena.html for the research arena.
 """
 
 from __future__ import annotations
@@ -724,7 +724,9 @@ def make_handler(docs_dir: Path, manager: ArenaManager) -> type[SimpleHTTPReques
                     except KeyError as exc:
                         self._send_json({"error": str(exc)}, HTTPStatus.NOT_FOUND)
                     return
-            if path == "/arena":
+            if path in ("/", "/grand") and (docs_dir / "grand.html").is_file():
+                self.path = "/grand.html"
+            elif path == "/arena":
                 self.path = "/arena.html"
             super().do_GET()
 
@@ -798,8 +800,10 @@ def serve(
     meta = manager.list_meta()
     n_ckpts = sum(1 for a in meta["agents"] if a["kind"] == "checkpoint")
     n_llms = sum(1 for a in meta["agents"] if a["kind"] == "llm")
+    if (docs_dir / "grand.html").is_file():
+        print(f"Clausewitz II at http://{host}:{port}/")
     print(f"clausewitz-rl Digital Kriegsspiel Arena running at http://{host}:{port}/arena.html")
-    print(f"Replay Viewer: http://{host}:{port}/")
+    print(f"Replay Viewer: http://{host}:{port}/index.html")
     print(f"Discovered {n_ckpts} RL checkpoint(s) and {n_llms} MLX LLM Staff commander(s)")
     try:
         httpd.serve_forever()

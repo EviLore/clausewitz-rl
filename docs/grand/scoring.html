@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Waterloo · Victory rules | Clausewitz II</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #101c22;
+        color: #eee8dd;
+        font: 15px/1.5 system-ui;
+        margin: 0;
+      }
+      main {
+        max-width: 990px;
+        margin: auto;
+        padding: 28px 24px 52px;
+      }
+      nav,
+      .line {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      nav {
+        border-bottom: 1px solid #485450;
+        padding-bottom: 14px;
+      }
+      small,
+      nav b,
+      label {
+        color: #e8c287;
+        letter-spacing: 1.6px;
+        font-size: 11px;
+        text-transform: uppercase;
+        font-weight: 650;
+      }
+      a {
+        color: #ffdb99;
+        text-underline-offset: 4px;
+      }
+      h1,
+      h2,
+      strong {
+        font: normal 28px/1.1 Georgia;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 48px);
+        margin: 26px 0 12px;
+      }
+      h2 {
+        font-size: 23px;
+      }
+      p {
+        color: #c1c9c8;
+        margin: 10px 0 18px;
+        max-width: 85ch;
+      }
+      select,
+      button {
+        color: #fff4d8;
+        font: 15px system-ui;
+        border: 1px solid #797055;
+        border-radius: 5px;
+        padding: 10px;
+        background: #111e24;
+        cursor: pointer;
+      }
+      select {
+        display: block;
+        width: 100%;
+        margin-top: 6px;
+      }
+      button:hover {
+        background: #364345;
+      }
+      section {
+        background: #1b2b32;
+        border: 1px solid #384b51;
+        border-radius: 8px;
+        padding: 22px;
+        margin-top: 20px;
+      }
+      .split,
+      .stats,
+      .fields {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: 1fr 1fr;
+      }
+      .stats {
+        grid-template-columns: repeat(3, 1fr);
+        border-top: 1px solid #3f5155;
+        padding-top: 17px;
+      }
+      .stats div {
+        color: #bdc7c6;
+        font-size: 14px;
+      }
+      strong {
+        display: block;
+        color: #ffe5ac;
+        font-size: 32px;
+      }
+      .fields {
+        grid-template-columns: 2fr 1fr 1fr;
+        margin-top: 18px;
+      }
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 4px;
+        text-align: center;
+        font-size: 14px;
+        margin: 16px 0;
+      }
+      th:first-child {
+        text-align: left;
+      }
+      td {
+        padding: 6px;
+        background: #26383f;
+        border-radius: 3px;
+      }
+      th {
+        color: #d2d9d9;
+        font-weight: 500;
+      }
+      .f {
+        background: #355f85;
+        color: white;
+      }
+      .c {
+        background: #943f35;
+        color: white;
+      }
+      .out {
+        border-left: 2px solid #d5ac6b;
+        padding-left: 14px;
+      }
+      footer {
+        font-size: 13px;
+        color: #bec8c8;
+        margin-top: 20px;
+      }
+      @media (max-width: 650px) {
+        main {
+          padding: 17px 10px;
+        }
+        section {
+          padding: 14px 10px;
+        }
+        .split {
+          grid-template-columns: 1fr;
+        }
+        .fields {
+          grid-template-columns: 1fr 1fr;
+        }
+        .fields label:first-child {
+          grid-column: span 2;
+        }
+        .stats {
+          gap: 6px;
+        }
+        .stats div {
+          font-size: 12px;
+        }
+        table {
+          font-size: 11px;
+          border-spacing: 2px;
+        }
+        td {
+          padding: 5px 1px;
+        }
+        th:first-child {
+          max-width: 80px;
+          overflow-wrap: anywhere;
+        }
+        button {
+          font-size: 13px;
+        }
+        strong {
+          font-size: 25px;
+        }
+        h2 {
+          font-size: 21px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav><b>Clausewitz II · Research</b><a href="../grand.html">Play Waterloo ↗</a></nav>
+      <h1>Who won Waterloo?</h1>
+      <p>
+        Change the victory rule on 384 recorded games. Every order stays fixed. In 85 games collapse
+        already decided the outcome. The comparisons below cover the 299 where both sides remained
+        organized. The campaign now uses four of the last six turns, including the final turn.
+      </p>
+      <section>
+        <div class="split">
+          <label>Victory rule<select id="rule"></select></label>
+          <div id="description"></div>
+        </div>
+        <div class="stats" id="stats" aria-live="polite"></div>
+      </section>
+      <section>
+        <div class="line">
+          <h2>Inspect a replay</h2>
+          <div>
+            <button id="empty">No ground</button> <button id="late">Late capture</button>
+            <button id="next">Next change →</button>
+          </div>
+        </div>
+        <div class="fields">
+          <label
+            >French plan<select id="plan">
+              <option value="protect">Hold when wavering</option>
+              <option value="recover">Regroup and capture</option>
+            </select></label
+          >
+          <label
+            >Coalition<select id="enemy">
+              <option>Staff</option>
+              <option>Hold</option>
+              <option>Regroup</option>
+              <option>Historical</option>
+            </select></label
+          >
+          <label>Seed<select id="seed"></select></label>
+        </div>
+        <div id="replay" aria-live="polite"></div>
+      </section>
+      <footer>
+        F = France · C = Coalition · — = neither side secured the objective. A flag can remain owned
+        without enough local support to secure it. Six columns show the last six completed turns. The
+        full game link uses the new 4 of 6 rule.
+      </footer>
+    </main>
+    <script src="scoring-data.js"></script>
+    <script>
+      const el = (id) => document.getElementById(id);
+      const rules = {
+        current: [
+          "V5 weighted rules",
+          "Secured points plus one point per 5,000 ready strength near objectives, rounded to tenths.",
+        ],
+        flags: ["Flags only", "Score final flag values even if the owner has moved away."],
+        minimum: [
+          "Require one objective",
+          "A side must secure ground to win. If both qualify, use the v5 score.",
+        ],
+        secured: [
+          "Final secured points",
+          "Count secured objectives at the close. Equal points give a draw.",
+        ],
+        priority: [
+          "Secured points, then strength",
+          "Field strength breaks a positive tie in final secured points.",
+        ],
+        day: [
+          "Whole day",
+          "Add secured points after every turn. Earlier gains can outweigh late losses.",
+        ],
+        phases: ["Three checkpoints", "Sum secured points at 14:30, 17:30 and 20:30."],
+        hour: ["Last hour", "Sum secured points over the last twelve turns."],
+        confirmedField: [
+          "4 of 6, then strength",
+          "Require 4 of 6 including the last turn. Use field strength to break a positive tie.",
+        ],
+      };
+      for (const [k, n] of Object.entries({ three: 3, four: 4, five: 5, six: 6 }))
+        rules[k] = [
+          n + " of 6 · sustained control" + (n === 4 ? " (live)" : ""),
+          "Score a location only if secured at the close and on at least " +
+            n +
+            " of the final six turns. Equal points give a draw.",
+        ];
+      const plans = [
+        [9, 11],
+        [10, 12],
+        [15, 14],
+        [17, 16],
+      ];
+      const live = study.rows.filter((r) => r.standing);
+      const rule = () => study.keys.indexOf(el("rule").value);
+      const winner = (n) => ["France", "Coalition"][n] || "Draw";
+      const time = (t) => {
+        const m = 690 + 5 * t;
+        return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
+      };
+      for (const key of study.keys) el("rule").add(new Option(rules[key][0], key));
+      for (let seed = 9001; seed <= 9048; seed++) el("seed").add(new Option(seed, seed));
+      function selected() {
+        const plan = plans[el("enemy").selectedIndex][el("plan").selectedIndex];
+        return study.rows.find((r) => r.plan === plan && r.seed === +el("seed").value);
+      }
+      function render() {
+        const key = el("rule").value,
+          idx = rule(),
+          r = selected();
+        el("description").textContent = rules[key][1];
+        const count = (f) => live.filter(f).length;
+        const changed = count((g) => g.verdicts[idx] !== g.verdicts[0]);
+        const empty = count((g) => g.verdicts[idx] >= 0 && !g.sides[g.verdicts[idx]][0]);
+        const draws = count((g) => g.verdicts[idx] === -1);
+        el("stats").innerHTML =
+          `<div><strong>${changed}</strong>Changed from v5</div><div><strong>${empty}</strong>Wins without secured ground</div><div><strong>${draws}</strong>Draws</div>`;
+        el("next").disabled = !changed;
+        const points = [0, 0];
+        const threshold = { three: 3, four: 4, five: 5, six: 6, confirmedField: 4 }[key];
+        const cells = study.goals
+          .map(([name, value], j) => {
+            const control = r.last.map(([f, c]) => (f & (1 << j) ? 0 : c & (1 << j) ? 1 : -1));
+            const last = control.at(-1);
+            if (last >= 0 && threshold && control.filter((x) => x === last).length >= threshold)
+              points[last] += value;
+            return `<tr><th>${name} · ${value}</th>${control.map((n) => (n < 0 ? "<td>—</td>" : n ? "<td class='c'>C</td>" : "<td class='f'>F</td>")).join("")}</tr>`;
+          })
+          .join("");
+        el("replay").innerHTML =
+          `<table><thead><tr><th>Secured</th>${r.last.map((_, i) => "<th>" + time(r.turn - 5 + i) + "</th>").join("")}</tr></thead><tbody>${cells}</tbody></table>
+ <div class="split"><div class="out"><small>V5 result</small><h2>${winner(r.verdicts[0])}</h2></div><div class="out"><small>Selected result</small><h2>${winner(r.verdicts[idx])}</h2></div></div>
+ <p>${!r.standing ? "Collapse takes precedence under every rule." : threshold ? "Qualifying points · France " + points[0] + " · Coalition " + points[1] + "." : ""}</p>
+ <table><thead><tr><th>End state</th><th>Secured points</th><th>Ready field strength</th><th>V5 score</th></tr></thead><tbody>${r.sides.map(([v, f, s], i) => `<tr><th>${winner(i)}</th><td>${v}</td><td>${f.toLocaleString("en")}</td><td>${s.toFixed(1)}</td></tr>`).join("")}</tbody></table>
+ <a href="../grand.html?history=1&edition=sustained&plan=${r.plan}&seed=${r.seed}&report=1">Open v6 replay ↗</a>`;
+      }
+      function pick(r) {
+        el("enemy").selectedIndex = plans.findIndex((p) => p.includes(r.plan));
+        el("plan").selectedIndex = plans[el("enemy").selectedIndex].indexOf(r.plan);
+        el("seed").value = r.seed;
+        render();
+      }
+      for (const s of document.querySelectorAll("select")) s.onchange = render;
+      el("next").onclick = () => {
+        const start = study.rows.indexOf(selected()) + 1;
+        const next = study.rows
+          .slice(start)
+          .concat(study.rows.slice(0, start))
+          .find((r) => r.verdicts[0] !== r.verdicts[rule()]);
+        if (next) pick(next);
+      };
+      el("empty").onclick = () => {
+        el("rule").value = "four";
+        pick(study.rows.find((r) => r.plan === 9 && r.seed === 9001));
+      };
+      el("late").onclick = () => {
+        el("rule").value = "secured";
+        pick(study.rows.find((r) => r.plan === 11 && r.seed === 9002));
+      };
+      el("empty").click();
+    </script>
+  </body>
+</html>

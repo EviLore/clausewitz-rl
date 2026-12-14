@@ -21,7 +21,7 @@ def action(row, mode, fit):
     return row["actions"][int(np.argmax(h))]
 
 
-def play(start, t, side, policy, n, forced=None, mode="raw", fit=None, saved=None):
+def play(start, t, side, policy, n, forced=None, mode="raw", fit=None, saved=None, predict=query):
     """Identical initial environment and rival RNG for every treatment on this start."""
     env = deepcopy(start)
     if forced is not None:
@@ -33,7 +33,7 @@ def play(start, t, side, policy, n, forced=None, mode="raw", fit=None, saved=Non
     moves, choices = [], []
     while count < n and not env.done:
         if env.current_player == side and not control:
-            row = query(policy, env) if saved is None else saved["choices"][count]
+            row = predict(policy, env) if saved is None else saved["choices"][count]
             validate(env, row)
             choices.append(row)
             pick = action(row, mode, fit)

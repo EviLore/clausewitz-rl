@@ -57,6 +57,10 @@ The docked **Command & RL Lab** sits open beside the battlefield by default (col
 
 ## Current evaluation protocol
 
+**[Who gets credit for the win?](https://www.tylermalka.com/clausewitz-rl/credit.html)** · [Controlled follow-up study](research/credit/results.md) · [Replay archive](research/data/credit.zip)
+
+We trained two visual Qwen players on the same candidate moves, changing who played the next 1, 3 and 10 decisions when assigning rewards. Training on Qwen’s own follow-ups won **4 of 16** full games, compared with **3** for Champion follow-ups, **1** for Guided and **11** for the matched Champion control. The one-win gap is inconclusive. [Swap the follow-up player](https://www.tylermalka.com/clausewitz-rl/credit.html#follow) and see how the same opening move earned different rewards.
+
 **[Better at one move, worse at a whole game](https://www.tylermalka.com/clausewitz-rl/value.html)** · [Six-stage report](research/value/results.md) · [Game records](research/data/value.zip)
 
 We continued training Qwen from Guided with a value output, adaptive counterfactual simulations and four memory rules. Combined replay and KL anchoring raised the one-move score from **50.78% to 58.59%**. In 32 matched full games its score fell from **37.50% to 10.94%**. Guided remains the stronger baseline. [Inspect the first disagreement](https://www.tylermalka.com/clausewitz-rl/value.html#games) and try giving control back to Champion at different points.

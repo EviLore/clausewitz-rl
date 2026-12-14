@@ -1,0 +1,960 @@
+{
+  "balanced": {
+    "games": 384,
+    "bothStanding": 299,
+    "neitherSecured": 0,
+    "rules": {
+      "current": {
+        "changed": 0,
+        "reversed": 0,
+        "draws": 1,
+        "france": 105,
+        "noGround": 31,
+        "behind": 39,
+        "lastTurn": 1
+      },
+      "flags": {
+        "changed": 79,
+        "reversed": 78,
+        "draws": 0,
+        "france": 37,
+        "noGround": 18,
+        "behind": 29
+      },
+      "secured": {
+        "changed": 57,
+        "reversed": 39,
+        "draws": 17,
+        "france": 54,
+        "noGround": 0,
+        "behind": 0,
+        "lastTurn": 6
+      },
+      "minimum": {
+        "changed": 31,
+        "reversed": 31,
+        "draws": 1,
+        "france": 74,
+        "noGround": 0,
+        "behind": 8,
+        "lastTurn": 1
+      },
+      "priority": {
+        "changed": 40,
+        "reversed": 39,
+        "draws": 0,
+        "france": 66,
+        "noGround": 0,
+        "behind": 0,
+        "lastTurn": 6
+      },
+      "day": {
+        "changed": 75,
+        "reversed": 74,
+        "draws": 0,
+        "france": 35,
+        "noGround": 28,
+        "behind": 37,
+        "lastTurn": 0
+      },
+      "phases": {
+        "changed": 60,
+        "reversed": 44,
+        "draws": 15,
+        "france": 52,
+        "noGround": 0,
+        "behind": 8,
+        "lastTurn": 3
+      },
+      "hour": {
+        "changed": 54,
+        "reversed": 37,
+        "draws": 16,
+        "france": 57,
+        "noGround": 3,
+        "behind": 8,
+        "lastTurn": 1
+      },
+      "duration": {
+        "changed": 56,
+        "reversed": 39,
+        "draws": 16,
+        "france": 55,
+        "noGround": 0,
+        "behind": 0,
+        "lastTurn": 6
+      },
+      "three": {
+        "changed": 55,
+        "reversed": 37,
+        "draws": 17,
+        "france": 56,
+        "noGround": 0,
+        "behind": 2,
+        "lastTurn": 4
+      },
+      "four": {
+        "changed": 53,
+        "reversed": 35,
+        "draws": 17,
+        "france": 58,
+        "noGround": 0,
+        "behind": 4,
+        "lastTurn": 1
+      },
+      "five": {
+        "changed": 51,
+        "reversed": 34,
+        "draws": 16,
+        "france": 60,
+        "noGround": 0,
+        "behind": 5,
+        "lastTurn": 0
+      },
+      "six": {
+        "changed": 49,
+        "reversed": 31,
+        "draws": 17,
+        "france": 62,
+        "noGround": 0,
+        "behind": 6,
+        "lastTurn": 0
+      },
+      "confirmedField": {
+        "changed": 36,
+        "reversed": 35,
+        "draws": 0,
+        "france": 70,
+        "noGround": 0,
+        "behind": 4,
+        "lastTurn": 1
+      },
+      "confirmed": {
+        "changed": 52,
+        "reversed": 35,
+        "draws": 16,
+        "france": 59,
+        "noGround": 0,
+        "behind": 4,
+        "lastTurn": 1
+      },
+      "sustained": {
+        "changed": 49,
+        "reversed": 26,
+        "draws": 22,
+        "france": 63,
+        "noGround": 0,
+        "behind": 7,
+        "lastTurn": 1
+      }
+    }
+  },
+  "all": {
+    "games": 576,
+    "bothStanding": 352,
+    "neitherSecured": 0,
+    "rules": {
+      "current": {
+        "changed": 0,
+        "reversed": 0,
+        "draws": 1,
+        "france": 147,
+        "noGround": 35,
+        "behind": 63,
+        "lastTurn": 1
+      },
+      "flags": {
+        "changed": 117,
+        "reversed": 116,
+        "draws": 0,
+        "france": 41,
+        "noGround": 27,
+        "behind": 43
+      },
+      "secured": {
+        "changed": 84,
+        "reversed": 63,
+        "draws": 20,
+        "france": 69,
+        "noGround": 0,
+        "behind": 0,
+        "lastTurn": 19
+      },
+      "minimum": {
+        "changed": 35,
+        "reversed": 35,
+        "draws": 1,
+        "france": 112,
+        "noGround": 0,
+        "behind": 28,
+        "lastTurn": 2
+      },
+      "priority": {
+        "changed": 64,
+        "reversed": 63,
+        "draws": 0,
+        "france": 84,
+        "noGround": 0,
+        "behind": 0,
+        "lastTurn": 18
+      },
+      "day": {
+        "changed": 93,
+        "reversed": 92,
+        "draws": 0,
+        "france": 59,
+        "noGround": 32,
+        "behind": 56,
+        "lastTurn": 0
+      },
+      "phases": {
+        "changed": 76,
+        "reversed": 54,
+        "draws": 21,
+        "france": 78,
+        "noGround": 0,
+        "behind": 20,
+        "lastTurn": 5
+      },
+      "hour": {
+        "changed": 78,
+        "reversed": 56,
+        "draws": 21,
+        "france": 75,
+        "noGround": 6,
+        "behind": 21,
+        "lastTurn": 2
+      },
+      "duration": {
+        "changed": 83,
+        "reversed": 63,
+        "draws": 19,
+        "france": 70,
+        "noGround": 0,
+        "behind": 0,
+        "lastTurn": 19
+      },
+      "three": {
+        "changed": 74,
+        "reversed": 52,
+        "draws": 21,
+        "france": 79,
+        "noGround": 0,
+        "behind": 10,
+        "lastTurn": 12
+      },
+      "four": {
+        "changed": 70,
+        "reversed": 47,
+        "draws": 22,
+        "france": 83,
+        "noGround": 0,
+        "behind": 14,
+        "lastTurn": 6
+      },
+      "five": {
+        "changed": 64,
+        "reversed": 40,
+        "draws": 23,
+        "france": 89,
+        "noGround": 0,
+        "behind": 19,
+        "lastTurn": 4
+      },
+      "six": {
+        "changed": 59,
+        "reversed": 34,
+        "draws": 24,
+        "france": 94,
+        "noGround": 0,
+        "behind": 23,
+        "lastTurn": 3
+      },
+      "confirmedField": {
+        "changed": 49,
+        "reversed": 47,
+        "draws": 1,
+        "france": 99,
+        "noGround": 0,
+        "behind": 15,
+        "lastTurn": 4
+      },
+      "confirmed": {
+        "changed": 69,
+        "reversed": 48,
+        "draws": 20,
+        "france": 84,
+        "noGround": 0,
+        "behind": 14,
+        "lastTurn": 6
+      },
+      "sustained": {
+        "changed": 60,
+        "reversed": 32,
+        "draws": 27,
+        "france": 94,
+        "noGround": 0,
+        "behind": 23,
+        "lastTurn": 4
+      }
+    }
+  },
+  "matchups": {
+    "protect vs staff": {
+      "current": {
+        "france": 42,
+        "coalition": 6,
+        "draws": 0
+      },
+      "flags": {
+        "france": 9,
+        "coalition": 39,
+        "draws": 0
+      },
+      "secured": {
+        "france": 9,
+        "coalition": 36,
+        "draws": 3
+      },
+      "minimum": {
+        "france": 12,
+        "coalition": 36,
+        "draws": 0
+      },
+      "priority": {
+        "france": 12,
+        "coalition": 36,
+        "draws": 0
+      },
+      "day": {
+        "france": 10,
+        "coalition": 38,
+        "draws": 0
+      },
+      "phases": {
+        "france": 10,
+        "coalition": 38,
+        "draws": 0
+      },
+      "hour": {
+        "france": 9,
+        "coalition": 36,
+        "draws": 3
+      },
+      "duration": {
+        "france": 9,
+        "coalition": 36,
+        "draws": 3
+      },
+      "three": {
+        "france": 9,
+        "coalition": 36,
+        "draws": 3
+      },
+      "four": {
+        "france": 9,
+        "coalition": 36,
+        "draws": 3
+      },
+      "five": {
+        "france": 9,
+        "coalition": 36,
+        "draws": 3
+      },
+      "six": {
+        "france": 9,
+        "coalition": 34,
+        "draws": 5
+      },
+      "confirmedField": {
+        "france": 12,
+        "coalition": 36,
+        "draws": 0
+      },
+      "confirmed": {
+        "france": 9,
+        "coalition": 36,
+        "draws": 3
+      },
+      "sustained": {
+        "france": 9,
+        "coalition": 30,
+        "draws": 9
+      }
+    },
+    "recover vs staff": {
+      "current": {
+        "france": 45,
+        "coalition": 2,
+        "draws": 1
+      },
+      "flags": {
+        "france": 9,
+        "coalition": 38,
+        "draws": 1
+      },
+      "secured": {
+        "france": 36,
+        "coalition": 9,
+        "draws": 3
+      },
+      "minimum": {
+        "france": 45,
+        "coalition": 2,
+        "draws": 1
+      },
+      "priority": {
+        "france": 38,
+        "coalition": 9,
+        "draws": 1
+      },
+      "day": {
+        "france": 43,
+        "coalition": 4,
+        "draws": 1
+      },
+      "phases": {
+        "france": 45,
+        "coalition": 1,
+        "draws": 2
+      },
+      "hour": {
+        "france": 39,
+        "coalition": 7,
+        "draws": 2
+      },
+      "duration": {
+        "france": 37,
+        "coalition": 9,
+        "draws": 2
+      },
+      "three": {
+        "france": 38,
+        "coalition": 7,
+        "draws": 3
+      },
+      "four": {
+        "france": 40,
+        "coalition": 5,
+        "draws": 3
+      },
+      "five": {
+        "france": 42,
+        "coalition": 4,
+        "draws": 2
+      },
+      "six": {
+        "france": 44,
+        "coalition": 3,
+        "draws": 1
+      },
+      "confirmedField": {
+        "france": 42,
+        "coalition": 5,
+        "draws": 1
+      },
+      "confirmed": {
+        "france": 41,
+        "coalition": 5,
+        "draws": 2
+      },
+      "sustained": {
+        "france": 45,
+        "coalition": 2,
+        "draws": 1
+      }
+    },
+    "protect vs protect": {
+      "current": {
+        "france": 1,
+        "coalition": 46,
+        "draws": 1
+      },
+      "flags": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "secured": {
+        "france": 0,
+        "coalition": 47,
+        "draws": 1
+      },
+      "minimum": {
+        "france": 1,
+        "coalition": 46,
+        "draws": 1
+      },
+      "priority": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "day": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "phases": {
+        "france": 0,
+        "coalition": 47,
+        "draws": 1
+      },
+      "hour": {
+        "france": 0,
+        "coalition": 47,
+        "draws": 1
+      },
+      "duration": {
+        "france": 0,
+        "coalition": 47,
+        "draws": 1
+      },
+      "three": {
+        "france": 0,
+        "coalition": 47,
+        "draws": 1
+      },
+      "four": {
+        "france": 0,
+        "coalition": 47,
+        "draws": 1
+      },
+      "five": {
+        "france": 0,
+        "coalition": 47,
+        "draws": 1
+      },
+      "six": {
+        "france": 0,
+        "coalition": 47,
+        "draws": 1
+      },
+      "confirmedField": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "confirmed": {
+        "france": 0,
+        "coalition": 47,
+        "draws": 1
+      },
+      "sustained": {
+        "france": 0,
+        "coalition": 47,
+        "draws": 1
+      }
+    },
+    "recover vs protect": {
+      "current": {
+        "france": 33,
+        "coalition": 15,
+        "draws": 0
+      },
+      "flags": {
+        "france": 36,
+        "coalition": 12,
+        "draws": 0
+      },
+      "secured": {
+        "france": 26,
+        "coalition": 11,
+        "draws": 11
+      },
+      "minimum": {
+        "france": 33,
+        "coalition": 15,
+        "draws": 0
+      },
+      "priority": {
+        "france": 33,
+        "coalition": 15,
+        "draws": 0
+      },
+      "day": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "phases": {
+        "france": 14,
+        "coalition": 21,
+        "draws": 13
+      },
+      "hour": {
+        "france": 26,
+        "coalition": 11,
+        "draws": 11
+      },
+      "duration": {
+        "france": 26,
+        "coalition": 11,
+        "draws": 11
+      },
+      "three": {
+        "france": 26,
+        "coalition": 11,
+        "draws": 11
+      },
+      "four": {
+        "france": 26,
+        "coalition": 11,
+        "draws": 11
+      },
+      "five": {
+        "france": 26,
+        "coalition": 11,
+        "draws": 11
+      },
+      "six": {
+        "france": 26,
+        "coalition": 11,
+        "draws": 11
+      },
+      "confirmedField": {
+        "france": 33,
+        "coalition": 15,
+        "draws": 0
+      },
+      "confirmed": {
+        "france": 26,
+        "coalition": 11,
+        "draws": 11
+      },
+      "sustained": {
+        "france": 26,
+        "coalition": 11,
+        "draws": 11
+      }
+    },
+    "protect vs recover": {
+      "current": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "flags": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "secured": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "minimum": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "priority": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "day": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "phases": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "hour": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "duration": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "three": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "four": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "five": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "six": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "confirmedField": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "confirmed": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "sustained": {
+        "france": 0,
+        "coalition": 47,
+        "draws": 1
+      }
+    },
+    "recover vs recover": {
+      "current": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "flags": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "secured": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "minimum": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "priority": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "day": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "phases": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "hour": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "duration": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "three": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "four": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "five": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "six": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "confirmedField": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "confirmed": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      },
+      "sustained": {
+        "france": 1,
+        "coalition": 47,
+        "draws": 0
+      }
+    },
+    "protect vs historical": {
+      "current": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "flags": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "secured": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "minimum": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "priority": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "day": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "phases": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "hour": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "duration": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "three": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "four": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "five": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "six": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "confirmedField": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "confirmed": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "sustained": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      }
+    },
+    "recover vs historical": {
+      "current": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "flags": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "secured": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "minimum": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "priority": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "day": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "phases": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "hour": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "duration": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "three": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "four": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "five": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "six": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "confirmedField": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "confirmed": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      },
+      "sustained": {
+        "france": 0,
+        "coalition": 48,
+        "draws": 0
+      }
+    }
+  }
+}

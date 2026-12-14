@@ -1,0 +1,578 @@
+[
+  {
+    "site": "waterloo",
+    "width": 64,
+    "seed": 1,
+    "turns": 88,
+    "winner": 0,
+    "points": [
+      556,
+      232
+    ],
+    "first": 1,
+    "last": 66,
+    "changes": 8,
+    "dispatches": 74,
+    "delays": 13
+  },
+  {
+    "site": "waterloo",
+    "width": 64,
+    "seed": 2,
+    "turns": 92,
+    "winner": 0,
+    "points": [
+      553,
+      271
+    ],
+    "first": 1,
+    "last": 91,
+    "changes": 20,
+    "dispatches": 153,
+    "delays": 39
+  },
+  {
+    "site": "waterloo",
+    "width": 64,
+    "seed": 3,
+    "turns": 118,
+    "winner": 1,
+    "points": [
+      505,
+      553
+    ],
+    "first": 1,
+    "last": 113,
+    "changes": 13,
+    "dispatches": 107,
+    "delays": 22
+  },
+  {
+    "site": "waterloo",
+    "width": 64,
+    "seed": 4,
+    "turns": 118,
+    "winner": 0,
+    "points": [
+      551,
+      507
+    ],
+    "first": 1,
+    "last": 110,
+    "changes": 16,
+    "dispatches": 135,
+    "delays": 18
+  },
+  {
+    "site": "waterloo",
+    "width": 64,
+    "seed": 5,
+    "turns": 102,
+    "winner": 0,
+    "points": [
+      552,
+      362
+    ],
+    "first": 1,
+    "last": 93,
+    "changes": 14,
+    "dispatches": 114,
+    "delays": 12
+  },
+  {
+    "site": "waterloo",
+    "width": 64,
+    "seed": 6,
+    "turns": 83,
+    "winner": 0,
+    "points": [
+      553,
+      190
+    ],
+    "first": 1,
+    "last": 72,
+    "changes": 12,
+    "dispatches": 97,
+    "delays": 16
+  },
+  {
+    "site": "waterloo",
+    "width": 64,
+    "seed": 7,
+    "turns": 87,
+    "winner": 0,
+    "points": [
+      554,
+      225
+    ],
+    "first": 1,
+    "last": 87,
+    "changes": 9,
+    "dispatches": 72,
+    "delays": 12
+  },
+  {
+    "site": "waterloo",
+    "width": 64,
+    "seed": 8,
+    "turns": 120,
+    "winner": 0,
+    "points": [
+      542,
+      534
+    ],
+    "first": 1,
+    "last": 120,
+    "changes": 32,
+    "dispatches": 243,
+    "delays": 46
+  },
+  {
+    "site": "waterloo",
+    "width": 64,
+    "seed": 9,
+    "turns": 95,
+    "winner": 0,
+    "points": [
+      556,
+      295
+    ],
+    "first": 1,
+    "last": 91,
+    "changes": 12,
+    "dispatches": 119,
+    "delays": 28
+  },
+  {
+    "site": "waterloo",
+    "width": 64,
+    "seed": 10,
+    "turns": 96,
+    "winner": 0,
+    "points": [
+      555,
+      305
+    ],
+    "first": 1,
+    "last": 89,
+    "changes": 8,
+    "dispatches": 80,
+    "delays": 16
+  },
+  {
+    "site": "waterloo",
+    "width": 64,
+    "seed": 11,
+    "turns": 107,
+    "winner": 0,
+    "points": [
+      553,
+      406
+    ],
+    "first": 1,
+    "last": 101,
+    "changes": 17,
+    "dispatches": 140,
+    "delays": 29
+  },
+  {
+    "site": "waterloo",
+    "width": 64,
+    "seed": 12,
+    "turns": 118,
+    "winner": 1,
+    "points": [
+      504,
+      554
+    ],
+    "first": 1,
+    "last": 114,
+    "changes": 20,
+    "dispatches": 161,
+    "delays": 20
+  },
+  {
+    "site": "austerlitz",
+    "width": 64,
+    "seed": 1,
+    "turns": 94,
+    "winner": 1,
+    "points": [
+      366,
+      564
+    ],
+    "first": 2,
+    "last": 87,
+    "changes": 12,
+    "dispatches": 107,
+    "delays": 40
+  },
+  {
+    "site": "austerlitz",
+    "width": 64,
+    "seed": 2,
+    "turns": 111,
+    "winner": 1,
+    "points": [
+      535,
+      565
+    ],
+    "first": 2,
+    "last": 108,
+    "changes": 13,
+    "dispatches": 121,
+    "delays": 38
+  },
+  {
+    "site": "austerlitz",
+    "width": 64,
+    "seed": 3,
+    "turns": 85,
+    "winner": 1,
+    "points": [
+      273,
+      565
+    ],
+    "first": 2,
+    "last": 83,
+    "changes": 12,
+    "dispatches": 115,
+    "delays": 32
+  },
+  {
+    "site": "austerlitz",
+    "width": 64,
+    "seed": 4,
+    "turns": 90,
+    "winner": 1,
+    "points": [
+      324,
+      566
+    ],
+    "first": 2,
+    "last": 90,
+    "changes": 9,
+    "dispatches": 66,
+    "delays": 22
+  },
+  {
+    "site": "austerlitz",
+    "width": 64,
+    "seed": 5,
+    "turns": 99,
+    "winner": 1,
+    "points": [
+      415,
+      565
+    ],
+    "first": 2,
+    "last": 93,
+    "changes": 14,
+    "dispatches": 123,
+    "delays": 43
+  },
+  {
+    "site": "austerlitz",
+    "width": 64,
+    "seed": 6,
+    "turns": 108,
+    "winner": 1,
+    "points": [
+      508,
+      562
+    ],
+    "first": 2,
+    "last": 107,
+    "changes": 26,
+    "dispatches": 214,
+    "delays": 58
+  },
+  {
+    "site": "austerlitz",
+    "width": 64,
+    "seed": 7,
+    "turns": 109,
+    "winner": 0,
+    "points": [
+      565,
+      515
+    ],
+    "first": 2,
+    "last": 85,
+    "changes": 14,
+    "dispatches": 127,
+    "delays": 33
+  },
+  {
+    "site": "austerlitz",
+    "width": 64,
+    "seed": 8,
+    "turns": 108,
+    "winner": 0,
+    "points": [
+      562,
+      510
+    ],
+    "first": 2,
+    "last": 106,
+    "changes": 9,
+    "dispatches": 85,
+    "delays": 39
+  },
+  {
+    "site": "austerlitz",
+    "width": 64,
+    "seed": 9,
+    "turns": 87,
+    "winner": 1,
+    "points": [
+      299,
+      561
+    ],
+    "first": 2,
+    "last": 73,
+    "changes": 9,
+    "dispatches": 90,
+    "delays": 37
+  },
+  {
+    "site": "austerlitz",
+    "width": 64,
+    "seed": 10,
+    "turns": 84,
+    "winner": 1,
+    "points": [
+      268,
+      562
+    ],
+    "first": 2,
+    "last": 65,
+    "changes": 9,
+    "dispatches": 91,
+    "delays": 37
+  },
+  {
+    "site": "austerlitz",
+    "width": 64,
+    "seed": 11,
+    "turns": 104,
+    "winner": 1,
+    "points": [
+      472,
+      560
+    ],
+    "first": 2,
+    "last": 100,
+    "changes": 16,
+    "dispatches": 148,
+    "delays": 50
+  },
+  {
+    "site": "austerlitz",
+    "width": 64,
+    "seed": 12,
+    "turns": 107,
+    "winner": 1,
+    "points": [
+      499,
+      561
+    ],
+    "first": 2,
+    "last": 107,
+    "changes": 23,
+    "dispatches": 163,
+    "delays": 71
+  },
+  {
+    "site": "leipzig",
+    "width": 64,
+    "seed": 1,
+    "turns": 120,
+    "winner": 0,
+    "points": [
+      722,
+      716
+    ],
+    "first": 1,
+    "last": 79,
+    "changes": 6,
+    "dispatches": 65,
+    "delays": 16
+  },
+  {
+    "site": "leipzig",
+    "width": 64,
+    "seed": 2,
+    "turns": 100,
+    "winner": 0,
+    "points": [
+      722,
+      478
+    ],
+    "first": 1,
+    "last": 78,
+    "changes": 16,
+    "dispatches": 123,
+    "delays": 14
+  },
+  {
+    "site": "leipzig",
+    "width": 64,
+    "seed": 3,
+    "turns": 109,
+    "winner": 1,
+    "points": [
+      586,
+      722
+    ],
+    "first": 1,
+    "last": 106,
+    "changes": 16,
+    "dispatches": 143,
+    "delays": 31
+  },
+  {
+    "site": "leipzig",
+    "width": 64,
+    "seed": 4,
+    "turns": 105,
+    "winner": 0,
+    "points": [
+      726,
+      534
+    ],
+    "first": 1,
+    "last": 103,
+    "changes": 24,
+    "dispatches": 178,
+    "delays": 23
+  },
+  {
+    "site": "leipzig",
+    "width": 64,
+    "seed": 5,
+    "turns": 119,
+    "winner": 0,
+    "points": [
+      720,
+      706
+    ],
+    "first": 1,
+    "last": 113,
+    "changes": 13,
+    "dispatches": 128,
+    "delays": 24
+  },
+  {
+    "site": "leipzig",
+    "width": 64,
+    "seed": 6,
+    "turns": 99,
+    "winner": 0,
+    "points": [
+      726,
+      462
+    ],
+    "first": 1,
+    "last": 98,
+    "changes": 14,
+    "dispatches": 113,
+    "delays": 28
+  },
+  {
+    "site": "leipzig",
+    "width": 64,
+    "seed": 7,
+    "turns": 107,
+    "winner": 1,
+    "points": [
+      564,
+      720
+    ],
+    "first": 1,
+    "last": 102,
+    "changes": 14,
+    "dispatches": 115,
+    "delays": 36
+  },
+  {
+    "site": "leipzig",
+    "width": 64,
+    "seed": 8,
+    "turns": 104,
+    "winner": 0,
+    "points": [
+      720,
+      526
+    ],
+    "first": 1,
+    "last": 103,
+    "changes": 12,
+    "dispatches": 98,
+    "delays": 24
+  },
+  {
+    "site": "leipzig",
+    "width": 64,
+    "seed": 9,
+    "turns": 108,
+    "winner": 0,
+    "points": [
+      728,
+      568
+    ],
+    "first": 1,
+    "last": 106,
+    "changes": 12,
+    "dispatches": 105,
+    "delays": 17
+  },
+  {
+    "site": "leipzig",
+    "width": 64,
+    "seed": 10,
+    "turns": 110,
+    "winner": 1,
+    "points": [
+      598,
+      722
+    ],
+    "first": 1,
+    "last": 108,
+    "changes": 13,
+    "dispatches": 114,
+    "delays": 26
+  },
+  {
+    "site": "leipzig",
+    "width": 64,
+    "seed": 11,
+    "turns": 119,
+    "winner": 0,
+    "points": [
+      724,
+      704
+    ],
+    "first": 1,
+    "last": 76,
+    "changes": 10,
+    "dispatches": 92,
+    "delays": 18
+  },
+  {
+    "site": "leipzig",
+    "width": 64,
+    "seed": 12,
+    "turns": 109,
+    "winner": 0,
+    "points": [
+      720,
+      586
+    ],
+    "first": 1,
+    "last": 99,
+    "changes": 12,
+    "dispatches": 98,
+    "delays": 21
+  }
+]

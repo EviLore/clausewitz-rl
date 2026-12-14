@@ -1,0 +1,4246 @@
+{
+  "geometry": [
+    {
+      "width": 24,
+      "metresPerHex": 233.33333333333334,
+      "maxSnapMetres": 117.52,
+      "errors": {
+        "Hougoumont": 13.23,
+        "La Haye Sainte": 56.17,
+        "Papelotte": 114.7,
+        "Mont-Saint-Jean": 100.88,
+        "Plancenoit": 95.77,
+        "La Belle Alliance": 76.9,
+        "Rossomme": 109.04,
+        "Decoster": 95.37,
+        "Wellington’s elm": 93.95,
+        "La Haye": 87.52,
+        "Smohain": 117.52,
+        "Frischermont": 60.15
+      }
+    },
+    {
+      "width": 32,
+      "metresPerHex": 175,
+      "maxSnapMetres": 92.97,
+      "errors": {
+        "Hougoumont": 34.24,
+        "La Haye Sainte": 92.97,
+        "Papelotte": 78.7,
+        "Mont-Saint-Jean": 46.78,
+        "Plancenoit": 88.18,
+        "La Belle Alliance": 50.53,
+        "Rossomme": 79.94,
+        "Decoster": 59.38,
+        "Wellington’s elm": 86.39,
+        "La Haye": 68.45,
+        "Smohain": 43.3,
+        "Frischermont": 18.34
+      }
+    },
+    {
+      "width": 48,
+      "metresPerHex": 116.66666666666667,
+      "maxSnapMetres": 63.05,
+      "errors": {
+        "Hougoumont": 57.32,
+        "La Haye Sainte": 45.65,
+        "Papelotte": 17.67,
+        "Mont-Saint-Jean": 56.12,
+        "Plancenoit": 45.57,
+        "La Belle Alliance": 29.97,
+        "Rossomme": 54.92,
+        "Decoster": 37.23,
+        "Wellington’s elm": 47.75,
+        "La Haye": 63.05,
+        "Smohain": 43,
+        "Frischermont": 35.81
+      }
+    },
+    {
+      "width": 64,
+      "metresPerHex": 87.5,
+      "maxSnapMetres": 42.86,
+      "errors": {
+        "Hougoumont": 17.74,
+        "La Haye Sainte": 31.19,
+        "Papelotte": 42.86,
+        "Mont-Saint-Jean": 29.1,
+        "Plancenoit": 32.53,
+        "La Belle Alliance": 23.93,
+        "Rossomme": 11.92,
+        "Decoster": 29.58,
+        "Wellington’s elm": 30.44,
+        "La Haye": 29.64,
+        "Smohain": 10.92,
+        "Frischermont": 38.08
+      }
+    },
+    {
+      "width": 80,
+      "metresPerHex": 70,
+      "maxSnapMetres": 34.19,
+      "errors": {
+        "Hougoumont": 19.23,
+        "La Haye Sainte": 32.6,
+        "Papelotte": 29.66,
+        "Mont-Saint-Jean": 23.85,
+        "Plancenoit": 32.54,
+        "La Belle Alliance": 26.28,
+        "Rossomme": 26.35,
+        "Decoster": 32.98,
+        "Wellington’s elm": 26.96,
+        "La Haye": 9.55,
+        "Smohain": 34.19,
+        "Frischermont": 29.6
+      }
+    },
+    {
+      "width": 96,
+      "metresPerHex": 58.333333333333336,
+      "maxSnapMetres": 32.04,
+      "errors": {
+        "Hougoumont": 29.66,
+        "La Haye Sainte": 8.21,
+        "Papelotte": 21.62,
+        "Mont-Saint-Jean": 27.53,
+        "Plancenoit": 32.04,
+        "La Belle Alliance": 27.63,
+        "Rossomme": 24.73,
+        "Decoster": 9.15,
+        "Wellington’s elm": 29.13,
+        "La Haye": 12.72,
+        "Smohain": 19.61,
+        "Frischermont": 18.34
+      }
+    },
+    {
+      "width": 128,
+      "metresPerHex": 43.75,
+      "maxSnapMetres": 22.77,
+      "errors": {
+        "Hougoumont": 16.27,
+        "La Haye Sainte": 9.64,
+        "Papelotte": 22.76,
+        "Mont-Saint-Jean": 9.05,
+        "Plancenoit": 12.34,
+        "La Belle Alliance": 13.99,
+        "Rossomme": 10.95,
+        "Decoster": 20.4,
+        "Wellington’s elm": 15.05,
+        "La Haye": 13.67,
+        "Smohain": 22.77,
+        "Frischermont": 20.36
+      }
+    }
+  ],
+  "rehearsal": {
+    "summary": {
+      "runs": 24,
+      "heldHougoumont": 24,
+      "tookLaHayeSainte": 24,
+      "firstCaptureNearSix": 24,
+      "plancenoitChanged": 24,
+      "plancenoitChangedTwiceOrMore": 24,
+      "coalitionWon": 24,
+      "joint": 24
+    },
+    "rows": [
+      {
+        "seed": 1,
+        "changes": [
+          [],
+          [
+            76,
+            108
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          105,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.8
+        ]
+      },
+      {
+        "seed": 2,
+        "changes": [
+          [],
+          [
+            79,
+            101
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          98,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.7
+        ]
+      },
+      {
+        "seed": 3,
+        "changes": [
+          [],
+          [
+            79,
+            106
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.8
+        ]
+      },
+      {
+        "seed": 4,
+        "changes": [
+          [],
+          [
+            79,
+            101
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          98,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          15.7
+        ]
+      },
+      {
+        "seed": 5,
+        "changes": [
+          [],
+          [
+            80,
+            100
+          ],
+          [],
+          [],
+          [
+            73,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          97,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.2
+        ]
+      },
+      {
+        "seed": 6,
+        "changes": [
+          [],
+          [
+            80,
+            105
+          ],
+          [],
+          [],
+          [
+            75,
+            85,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.3
+        ]
+      },
+      {
+        "seed": 7,
+        "changes": [
+          [],
+          [
+            78,
+            103
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          100,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.5
+        ]
+      },
+      {
+        "seed": 8,
+        "changes": [
+          [],
+          [
+            78,
+            106
+          ],
+          [],
+          [],
+          [
+            75,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          20.2
+        ]
+      },
+      {
+        "seed": 9,
+        "changes": [
+          [],
+          [
+            78,
+            106
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          100,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          21.1
+        ]
+      },
+      {
+        "seed": 10,
+        "changes": [
+          [],
+          [
+            80,
+            102
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          98,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.3
+        ]
+      },
+      {
+        "seed": 11,
+        "changes": [
+          [],
+          [
+            78,
+            105
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          101,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.8
+        ]
+      },
+      {
+        "seed": 12,
+        "changes": [
+          [],
+          [
+            78,
+            104
+          ],
+          [],
+          [],
+          [
+            74,
+            87,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          101,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.6
+        ]
+      },
+      {
+        "seed": 13,
+        "changes": [
+          [],
+          [
+            78,
+            104
+          ],
+          [],
+          [],
+          [
+            75,
+            85,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          100,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          19.9
+        ]
+      },
+      {
+        "seed": 14,
+        "changes": [
+          [],
+          [
+            77,
+            105
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          103,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.4
+        ]
+      },
+      {
+        "seed": 15,
+        "changes": [
+          [],
+          [
+            78,
+            107
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          103,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.2
+        ]
+      },
+      {
+        "seed": 16,
+        "changes": [
+          [],
+          [
+            79,
+            95
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            94
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          93,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.6
+        ]
+      },
+      {
+        "seed": 17,
+        "changes": [
+          [],
+          [
+            79,
+            100
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          99,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17
+        ]
+      },
+      {
+        "seed": 18,
+        "changes": [
+          [],
+          [
+            80,
+            99
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          96,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          15.8
+        ]
+      },
+      {
+        "seed": 19,
+        "changes": [
+          [],
+          [
+            78,
+            103
+          ],
+          [],
+          [],
+          [
+            74,
+            87,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          100,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.4
+        ]
+      },
+      {
+        "seed": 20,
+        "changes": [
+          [],
+          [
+            80,
+            101
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            94
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          99,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          15.9
+        ]
+      },
+      {
+        "seed": 21,
+        "changes": [
+          [],
+          [
+            79,
+            99
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          96,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.4
+        ]
+      },
+      {
+        "seed": 22,
+        "changes": [
+          [],
+          [
+            74,
+            106
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            97
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          20.7
+        ]
+      },
+      {
+        "seed": 23,
+        "changes": [
+          [],
+          [
+            79,
+            108
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17
+        ]
+      },
+      {
+        "seed": 24,
+        "changes": [
+          [],
+          [
+            79,
+            97
+          ],
+          [],
+          [],
+          [
+            75,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          95,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.1
+        ]
+      }
+    ]
+  },
+  "check": {
+    "summary": {
+      "runs": 48,
+      "heldHougoumont": 48,
+      "tookLaHayeSainte": 48,
+      "firstCaptureNearSix": 47,
+      "plancenoitChanged": 48,
+      "plancenoitChangedTwiceOrMore": 47,
+      "coalitionWon": 48,
+      "joint": 46
+    },
+    "rows": [
+      {
+        "seed": 1501,
+        "changes": [
+          [],
+          [
+            78,
+            104
+          ],
+          [],
+          [],
+          [
+            75,
+            86,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          98,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.5
+        ]
+      },
+      {
+        "seed": 1502,
+        "changes": [
+          [],
+          [
+            80,
+            98
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            94
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          95,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.6
+        ]
+      },
+      {
+        "seed": 1503,
+        "changes": [
+          [],
+          [
+            79,
+            101
+          ],
+          [],
+          [],
+          [
+            75,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          98,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.7
+        ]
+      },
+      {
+        "seed": 1504,
+        "changes": [
+          [],
+          [
+            79,
+            103
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          99,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.5
+        ]
+      },
+      {
+        "seed": 1505,
+        "changes": [
+          [],
+          [
+            78,
+            103
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          100,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.1
+        ]
+      },
+      {
+        "seed": 1506,
+        "changes": [
+          [],
+          [
+            79,
+            98
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          96,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          15.1
+        ]
+      },
+      {
+        "seed": 1507,
+        "changes": [
+          [],
+          [
+            78,
+            106
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          103,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17
+        ]
+      },
+      {
+        "seed": 1508,
+        "changes": [
+          [],
+          [
+            79,
+            104
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            97
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          101,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          20
+        ]
+      },
+      {
+        "seed": 1509,
+        "changes": [
+          [],
+          [
+            78,
+            106
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          103,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.7
+        ]
+      },
+      {
+        "seed": 1510,
+        "changes": [
+          [],
+          [
+            79,
+            91
+          ],
+          [],
+          [],
+          [
+            74
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          85,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.5
+        ]
+      },
+      {
+        "seed": 1511,
+        "changes": [
+          [],
+          [
+            79,
+            103
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            97
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          101,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.6
+        ]
+      },
+      {
+        "seed": 1512,
+        "changes": [
+          [],
+          [
+            78,
+            104
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            94
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          101,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          19.9
+        ]
+      },
+      {
+        "seed": 1513,
+        "changes": [
+          [],
+          [
+            78,
+            106
+          ],
+          [],
+          [],
+          [
+            75,
+            86,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          101,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.1
+        ]
+      },
+      {
+        "seed": 1514,
+        "changes": [
+          [],
+          [
+            79,
+            106
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.6
+        ]
+      },
+      {
+        "seed": 1515,
+        "changes": [
+          [],
+          [
+            81,
+            101
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          97,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.6
+        ]
+      },
+      {
+        "seed": 1516,
+        "changes": [
+          [],
+          [
+            77,
+            105
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.3
+        ]
+      },
+      {
+        "seed": 1517,
+        "changes": [
+          [],
+          [
+            78,
+            105
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.4
+        ]
+      },
+      {
+        "seed": 1518,
+        "changes": [
+          [],
+          [
+            78,
+            103
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          99,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.4
+        ]
+      },
+      {
+        "seed": 1519,
+        "changes": [
+          [],
+          [
+            79,
+            102
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            94
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          99,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.5
+        ]
+      },
+      {
+        "seed": 1520,
+        "changes": [
+          [],
+          [
+            78,
+            107
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          103,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          20.2
+        ]
+      },
+      {
+        "seed": 1521,
+        "changes": [
+          [],
+          [
+            80,
+            99
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          97,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          15.7
+        ]
+      },
+      {
+        "seed": 1522,
+        "changes": [
+          [],
+          [
+            77,
+            101
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          98,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.4
+        ]
+      },
+      {
+        "seed": 1523,
+        "changes": [
+          [],
+          [
+            78
+          ],
+          [],
+          [],
+          [
+            75,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          1,
+          8
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          104,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          19.2
+        ]
+      },
+      {
+        "seed": 1524,
+        "changes": [
+          [],
+          [
+            79,
+            106
+          ],
+          [],
+          [],
+          [
+            75,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          103,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.6
+        ]
+      },
+      {
+        "seed": 1525,
+        "changes": [
+          [],
+          [
+            77
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            96
+          ]
+        ],
+        "score": [
+          1,
+          8
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17
+        ]
+      },
+      {
+        "seed": 1526,
+        "changes": [
+          [],
+          [
+            78,
+            103
+          ],
+          [],
+          [],
+          [
+            75,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          101,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.5
+        ]
+      },
+      {
+        "seed": 1527,
+        "changes": [
+          [],
+          [
+            74,
+            98
+          ],
+          [],
+          [],
+          [
+            73,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          95,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.8
+        ]
+      },
+      {
+        "seed": 1528,
+        "changes": [
+          [],
+          [
+            74,
+            106
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          103,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.7
+        ]
+      },
+      {
+        "seed": 1529,
+        "changes": [
+          [],
+          [
+            77,
+            106
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          103,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.1
+        ]
+      },
+      {
+        "seed": 1530,
+        "changes": [
+          [],
+          [
+            79,
+            107
+          ],
+          [],
+          [],
+          [
+            75,
+            86,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          104,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.2
+        ]
+      },
+      {
+        "seed": 1531,
+        "changes": [
+          [],
+          [
+            79,
+            98
+          ],
+          [],
+          [],
+          [
+            73,
+            86,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          96,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16
+        ]
+      },
+      {
+        "seed": 1532,
+        "changes": [
+          [],
+          [
+            78,
+            105
+          ],
+          [],
+          [],
+          [
+            76,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.7
+        ]
+      },
+      {
+        "seed": 1533,
+        "changes": [
+          [],
+          [
+            78,
+            101
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          99,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.5
+        ]
+      },
+      {
+        "seed": 1534,
+        "changes": [
+          [],
+          [
+            71,
+            108
+          ],
+          [],
+          [],
+          [
+            74,
+            86,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          105,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.7
+        ]
+      },
+      {
+        "seed": 1535,
+        "changes": [
+          [],
+          [
+            78,
+            103
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          100,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17
+        ]
+      },
+      {
+        "seed": 1536,
+        "changes": [
+          [],
+          [
+            80,
+            92
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            90
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          89,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.8
+        ]
+      },
+      {
+        "seed": 1537,
+        "changes": [
+          [],
+          [
+            79,
+            102
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          98,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.1
+        ]
+      },
+      {
+        "seed": 1538,
+        "changes": [
+          [],
+          [
+            78,
+            104
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          100,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.8
+        ]
+      },
+      {
+        "seed": 1539,
+        "changes": [
+          [],
+          [
+            77,
+            104
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.7
+        ]
+      },
+      {
+        "seed": 1540,
+        "changes": [
+          [],
+          [
+            80,
+            102
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          98,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.4
+        ]
+      },
+      {
+        "seed": 1541,
+        "changes": [
+          [],
+          [
+            78,
+            106
+          ],
+          [],
+          [],
+          [
+            75,
+            86,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          100,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.6
+        ]
+      },
+      {
+        "seed": 1542,
+        "changes": [
+          [],
+          [
+            79,
+            98
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            94
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          96,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.3
+        ]
+      },
+      {
+        "seed": 1543,
+        "changes": [
+          [],
+          [
+            77,
+            104
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          101,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          20
+        ]
+      },
+      {
+        "seed": 1544,
+        "changes": [
+          [],
+          [
+            77,
+            101
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          98,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.3
+        ]
+      },
+      {
+        "seed": 1545,
+        "changes": [
+          [],
+          [
+            79,
+            102
+          ],
+          [],
+          [],
+          [
+            74,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          98,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          16.4
+        ]
+      },
+      {
+        "seed": 1546,
+        "changes": [
+          [],
+          [
+            78,
+            104
+          ],
+          [],
+          [],
+          [
+            75,
+            85,
+            95
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          100,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.2
+        ]
+      },
+      {
+        "seed": 1547,
+        "changes": [
+          [],
+          [
+            78,
+            106
+          ],
+          [],
+          [],
+          [
+            75,
+            85,
+            97
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          20.8
+        ]
+      },
+      {
+        "seed": 1548,
+        "changes": [
+          [],
+          [
+            77,
+            105
+          ],
+          [],
+          [],
+          [
+            75,
+            88,
+            96
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          17.1
+        ]
+      }
+    ]
+  },
+  "staff": {
+    "summary": {
+      "runs": 48,
+      "heldHougoumont": 3,
+      "tookLaHayeSainte": 47,
+      "firstCaptureNearSix": 0,
+      "plancenoitChanged": 48,
+      "plancenoitChangedTwiceOrMore": 18,
+      "coalitionWon": 48,
+      "joint": 0
+    },
+    "rows": [
+      {
+        "seed": 1501,
+        "changes": [
+          [
+            33
+          ],
+          [
+            34
+          ],
+          [
+            33,
+            81
+          ],
+          [
+            40
+          ],
+          [
+            64,
+            70,
+            94
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          93,
+          32,
+          null
+        ],
+        "strategic": [
+          0,
+          8.8
+        ]
+      },
+      {
+        "seed": 1502,
+        "changes": [
+          [
+            34
+          ],
+          [
+            36
+          ],
+          [
+            34,
+            82
+          ],
+          [
+            40
+          ],
+          [
+            64
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          93,
+          33,
+          null
+        ],
+        "strategic": [
+          0,
+          8.9
+        ]
+      },
+      {
+        "seed": 1503,
+        "changes": [
+          [
+            35
+          ],
+          [
+            34
+          ],
+          [
+            35,
+            82
+          ],
+          [
+            41
+          ],
+          [
+            66,
+            77,
+            87
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          89,
+          33,
+          null
+        ],
+        "strategic": [
+          0,
+          9.3
+        ]
+      },
+      {
+        "seed": 1504,
+        "changes": [
+          [
+            36
+          ],
+          [
+            36
+          ],
+          [
+            37,
+            82
+          ],
+          [
+            43
+          ],
+          [
+            66
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 96,
+        "broken": [
+          78,
+          35,
+          null
+        ],
+        "strategic": [
+          0,
+          5
+        ]
+      },
+      {
+        "seed": 1505,
+        "changes": [
+          [
+            32
+          ],
+          [
+            46
+          ],
+          [
+            36,
+            80
+          ],
+          [
+            43
+          ],
+          [
+            66
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          88,
+          34,
+          null
+        ],
+        "strategic": [
+          0,
+          9.7
+        ]
+      },
+      {
+        "seed": 1506,
+        "changes": [
+          [
+            37
+          ],
+          [
+            38
+          ],
+          [
+            38,
+            80,
+            86,
+            97
+          ],
+          [
+            45
+          ],
+          [
+            64,
+            72,
+            81
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          95,
+          36,
+          null
+        ],
+        "strategic": [
+          0,
+          8.6
+        ]
+      },
+      {
+        "seed": 1507,
+        "changes": [
+          [
+            33
+          ],
+          [
+            27
+          ],
+          [
+            32,
+            82
+          ],
+          [
+            38
+          ],
+          [
+            67,
+            91,
+            94
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          93,
+          31,
+          null
+        ],
+        "strategic": [
+          0,
+          8.4
+        ]
+      },
+      {
+        "seed": 1508,
+        "changes": [
+          [
+            41
+          ],
+          [
+            48
+          ],
+          [
+            41,
+            81
+          ],
+          [
+            52
+          ],
+          [
+            64,
+            70,
+            74
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          88,
+          39,
+          null
+        ],
+        "strategic": [
+          0,
+          10.1
+        ]
+      },
+      {
+        "seed": 1509,
+        "changes": [
+          [
+            46
+          ],
+          [
+            37
+          ],
+          [
+            38,
+            81
+          ],
+          [
+            44
+          ],
+          [
+            64,
+            69,
+            76
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 107,
+        "broken": [
+          86,
+          36,
+          null
+        ],
+        "strategic": [
+          0,
+          10
+        ]
+      },
+      {
+        "seed": 1510,
+        "changes": [
+          [
+            35
+          ],
+          [
+            35
+          ],
+          [
+            31,
+            81
+          ],
+          [
+            43
+          ],
+          [
+            67,
+            74,
+            82
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          93,
+          33,
+          null
+        ],
+        "strategic": [
+          0,
+          8.3
+        ]
+      },
+      {
+        "seed": 1511,
+        "changes": [
+          [],
+          [
+            37,
+            43
+          ],
+          [],
+          [],
+          [
+            61
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 68,
+        "broken": [
+          41,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          14.3
+        ]
+      },
+      {
+        "seed": 1512,
+        "changes": [
+          [],
+          [
+            22,
+            45
+          ],
+          [],
+          [],
+          [
+            64
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 69,
+        "broken": [
+          43,
+          53,
+          null
+        ],
+        "strategic": [
+          0,
+          4.9
+        ]
+      },
+      {
+        "seed": 1513,
+        "changes": [
+          [
+            47
+          ],
+          [
+            47,
+            76
+          ],
+          [
+            46,
+            79
+          ],
+          [],
+          [
+            64
+          ]
+        ],
+        "score": [
+          1,
+          8
+        ],
+        "winner": 1,
+        "turn": 81,
+        "broken": [
+          53,
+          44,
+          null
+        ],
+        "strategic": [
+          0,
+          8.8
+        ]
+      },
+      {
+        "seed": 1514,
+        "changes": [
+          [
+            35,
+            101
+          ],
+          [
+            35,
+            95
+          ],
+          [
+            35,
+            81
+          ],
+          [
+            41,
+            99
+          ],
+          [
+            67
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 105,
+        "broken": [
+          79,
+          33,
+          null
+        ],
+        "strategic": [
+          0,
+          10.4
+        ]
+      },
+      {
+        "seed": 1515,
+        "changes": [
+          [
+            35
+          ],
+          [
+            35
+          ],
+          [
+            35,
+            80
+          ],
+          [
+            42
+          ],
+          [
+            67
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          92,
+          33,
+          null
+        ],
+        "strategic": [
+          0,
+          9
+        ]
+      },
+      {
+        "seed": 1516,
+        "changes": [
+          [
+            35
+          ],
+          [
+            36
+          ],
+          [
+            55,
+            82
+          ],
+          [
+            45
+          ],
+          [
+            64,
+            72,
+            81
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          105,
+          34,
+          null
+        ],
+        "strategic": [
+          0,
+          10.5
+        ]
+      },
+      {
+        "seed": 1517,
+        "changes": [
+          [
+            32
+          ],
+          [
+            33
+          ],
+          [
+            33,
+            80
+          ],
+          [
+            39
+          ],
+          [
+            68
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          94,
+          31,
+          null
+        ],
+        "strategic": [
+          0,
+          9
+        ]
+      },
+      {
+        "seed": 1518,
+        "changes": [
+          [
+            36
+          ],
+          [
+            35
+          ],
+          [
+            34,
+            82
+          ],
+          [
+            42
+          ],
+          [
+            64
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          88,
+          33,
+          null
+        ],
+        "strategic": [
+          0,
+          9.4
+        ]
+      },
+      {
+        "seed": 1519,
+        "changes": [
+          [
+            38
+          ],
+          [
+            30,
+            79
+          ],
+          [
+            47,
+            74
+          ],
+          [
+            51
+          ],
+          [
+            64
+          ]
+        ],
+        "score": [
+          4,
+          5
+        ],
+        "winner": 1,
+        "turn": 80,
+        "broken": [
+          52,
+          44,
+          null
+        ],
+        "strategic": [
+          0,
+          7.7
+        ]
+      },
+      {
+        "seed": 1520,
+        "changes": [
+          [
+            34
+          ],
+          [
+            34
+          ],
+          [
+            33,
+            82
+          ],
+          [
+            40
+          ],
+          [
+            67
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          88,
+          32,
+          null
+        ],
+        "strategic": [
+          0,
+          9.8
+        ]
+      },
+      {
+        "seed": 1521,
+        "changes": [
+          [
+            37
+          ],
+          [
+            40
+          ],
+          [
+            36,
+            81
+          ],
+          [
+            54
+          ],
+          [
+            64,
+            72,
+            79
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          98,
+          35,
+          null
+        ],
+        "strategic": [
+          0,
+          5
+        ]
+      },
+      {
+        "seed": 1522,
+        "changes": [
+          [
+            44
+          ],
+          [
+            36,
+            77
+          ],
+          [
+            44,
+            73
+          ],
+          [
+            52,
+            80
+          ],
+          [
+            64
+          ]
+        ],
+        "score": [
+          1,
+          8
+        ],
+        "winner": 1,
+        "turn": 82,
+        "broken": [
+          54,
+          42,
+          null
+        ],
+        "strategic": [
+          0,
+          9.2
+        ]
+      },
+      {
+        "seed": 1523,
+        "changes": [
+          [
+            36
+          ],
+          [
+            36
+          ],
+          [
+            36,
+            82
+          ],
+          [
+            44
+          ],
+          [
+            66
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          88,
+          35,
+          null
+        ],
+        "strategic": [
+          0,
+          9
+        ]
+      },
+      {
+        "seed": 1524,
+        "changes": [
+          [
+            43,
+            93
+          ],
+          [
+            44,
+            82
+          ],
+          [
+            44,
+            76
+          ],
+          [
+            55,
+            85
+          ],
+          [
+            64
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 96,
+        "broken": [
+          77,
+          42,
+          null
+        ],
+        "strategic": [
+          0,
+          4.4
+        ]
+      },
+      {
+        "seed": 1525,
+        "changes": [
+          [
+            36
+          ],
+          [
+            36,
+            97
+          ],
+          [
+            35,
+            82
+          ],
+          [
+            44
+          ],
+          [
+            66
+          ]
+        ],
+        "score": [
+          4,
+          5
+        ],
+        "winner": 1,
+        "turn": 97,
+        "broken": [
+          82,
+          34,
+          null
+        ],
+        "strategic": [
+          0,
+          6
+        ]
+      },
+      {
+        "seed": 1526,
+        "changes": [
+          [
+            32
+          ],
+          [
+            46
+          ],
+          [
+            34,
+            81
+          ],
+          [
+            40
+          ],
+          [
+            67,
+            74,
+            83,
+            89,
+            92
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          91,
+          31,
+          null
+        ],
+        "strategic": [
+          0,
+          8.3
+        ]
+      },
+      {
+        "seed": 1527,
+        "changes": [
+          [
+            43
+          ],
+          [
+            35
+          ],
+          [
+            35,
+            82
+          ],
+          [
+            40
+          ],
+          [
+            66
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 104,
+        "broken": [
+          82,
+          33,
+          null
+        ],
+        "strategic": [
+          0,
+          10
+        ]
+      },
+      {
+        "seed": 1528,
+        "changes": [
+          [
+            35
+          ],
+          [
+            38
+          ],
+          [
+            36,
+            81
+          ],
+          [
+            57
+          ],
+          [
+            64,
+            72,
+            78
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          95,
+          34,
+          null
+        ],
+        "strategic": [
+          0,
+          8.6
+        ]
+      },
+      {
+        "seed": 1529,
+        "changes": [
+          [
+            38
+          ],
+          [
+            38,
+            85,
+            88
+          ],
+          [
+            35,
+            81,
+            89,
+            104
+          ],
+          [
+            47
+          ],
+          [
+            64,
+            69,
+            76
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          102,
+          36,
+          null
+        ],
+        "strategic": [
+          0,
+          10
+        ]
+      },
+      {
+        "seed": 1530,
+        "changes": [
+          [
+            50
+          ],
+          [
+            45
+          ],
+          [
+            38,
+            82
+          ],
+          [
+            54
+          ],
+          [
+            64
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 101,
+        "broken": [
+          83,
+          37,
+          null
+        ],
+        "strategic": [
+          0,
+          6.2
+        ]
+      },
+      {
+        "seed": 1531,
+        "changes": [
+          [
+            40
+          ],
+          [
+            49,
+            102
+          ],
+          [
+            39,
+            94
+          ],
+          [
+            65,
+            103
+          ],
+          [
+            64,
+            73,
+            83
+          ]
+        ],
+        "score": [
+          1,
+          8
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          91,
+          37,
+          null
+        ],
+        "strategic": [
+          0,
+          8.6
+        ]
+      },
+      {
+        "seed": 1532,
+        "changes": [
+          [
+            38
+          ],
+          [
+            39
+          ],
+          [
+            39,
+            81
+          ],
+          [
+            45
+          ],
+          [
+            64,
+            87,
+            91
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          90,
+          37,
+          null
+        ],
+        "strategic": [
+          0,
+          9.1
+        ]
+      },
+      {
+        "seed": 1533,
+        "changes": [
+          [
+            42
+          ],
+          [
+            30
+          ],
+          [
+            32,
+            74
+          ],
+          [],
+          [
+            64
+          ]
+        ],
+        "score": [
+          2,
+          7
+        ],
+        "winner": 1,
+        "turn": 75,
+        "broken": [
+          47,
+          40,
+          null
+        ],
+        "strategic": [
+          0,
+          1.8
+        ]
+      },
+      {
+        "seed": 1534,
+        "changes": [
+          [
+            38
+          ],
+          [
+            43
+          ],
+          [
+            37,
+            82
+          ],
+          [
+            45
+          ],
+          [
+            66
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 103,
+        "broken": [
+          87,
+          36,
+          null
+        ],
+        "strategic": [
+          0,
+          9
+        ]
+      },
+      {
+        "seed": 1535,
+        "changes": [
+          [
+            35
+          ],
+          [
+            35
+          ],
+          [
+            35,
+            81
+          ],
+          [
+            46
+          ],
+          [
+            67
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          88,
+          33,
+          null
+        ],
+        "strategic": [
+          0,
+          9.7
+        ]
+      },
+      {
+        "seed": 1536,
+        "changes": [
+          [
+            41,
+            102
+          ],
+          [
+            55,
+            96
+          ],
+          [
+            39,
+            86
+          ],
+          [
+            61,
+            93
+          ],
+          [
+            64,
+            72,
+            80
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          85,
+          38,
+          null
+        ],
+        "strategic": [
+          0,
+          10.4
+        ]
+      },
+      {
+        "seed": 1537,
+        "changes": [
+          [
+            39
+          ],
+          [
+            53
+          ],
+          [
+            42,
+            82
+          ],
+          [
+            49
+          ],
+          [
+            67,
+            75,
+            81
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 103,
+        "broken": [
+          80,
+          40,
+          null
+        ],
+        "strategic": [
+          0,
+          4.8
+        ]
+      },
+      {
+        "seed": 1538,
+        "changes": [
+          [
+            36
+          ],
+          [
+            38
+          ],
+          [
+            35,
+            82
+          ],
+          [
+            43
+          ],
+          [
+            67
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 105,
+        "broken": [
+          84,
+          34,
+          null
+        ],
+        "strategic": [
+          0,
+          10
+        ]
+      },
+      {
+        "seed": 1539,
+        "changes": [
+          [
+            36
+          ],
+          [
+            35
+          ],
+          [
+            36,
+            80
+          ],
+          [
+            43
+          ],
+          [
+            67
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          88,
+          34,
+          null
+        ],
+        "strategic": [
+          0,
+          7.4
+        ]
+      },
+      {
+        "seed": 1540,
+        "changes": [
+          [
+            40
+          ],
+          [
+            41
+          ],
+          [
+            41,
+            80
+          ],
+          [
+            48
+          ],
+          [
+            64
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 99,
+        "broken": [
+          83,
+          39,
+          null
+        ],
+        "strategic": [
+          0,
+          8.3
+        ]
+      },
+      {
+        "seed": 1541,
+        "changes": [
+          [
+            36
+          ],
+          [
+            34
+          ],
+          [
+            33,
+            80
+          ],
+          [
+            41
+          ],
+          [
+            64
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          86,
+          32,
+          null
+        ],
+        "strategic": [
+          0,
+          4.6
+        ]
+      },
+      {
+        "seed": 1542,
+        "changes": [
+          [
+            36
+          ],
+          [
+            35
+          ],
+          [
+            37,
+            80
+          ],
+          [
+            44
+          ],
+          [
+            67,
+            75,
+            85
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 104,
+        "broken": [
+          84,
+          34,
+          null
+        ],
+        "strategic": [
+          0,
+          9.5
+        ]
+      },
+      {
+        "seed": 1543,
+        "changes": [
+          [
+            40
+          ],
+          [
+            26
+          ],
+          [
+            41,
+            74
+          ],
+          [
+            47
+          ],
+          [
+            64
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 77,
+        "broken": [
+          50,
+          38,
+          null
+        ],
+        "strategic": [
+          0,
+          1.3
+        ]
+      },
+      {
+        "seed": 1544,
+        "changes": [
+          [
+            38
+          ],
+          [
+            40,
+            81
+          ],
+          [
+            39,
+            74
+          ],
+          [
+            48,
+            82
+          ],
+          [
+            64
+          ]
+        ],
+        "score": [
+          1,
+          8
+        ],
+        "winner": 1,
+        "turn": 85,
+        "broken": [
+          59,
+          38,
+          null
+        ],
+        "strategic": [
+          0,
+          9
+        ]
+      },
+      {
+        "seed": 1545,
+        "changes": [
+          [
+            38
+          ],
+          [
+            37
+          ],
+          [
+            38,
+            82
+          ],
+          [
+            48
+          ],
+          [
+            66
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          89,
+          36,
+          null
+        ],
+        "strategic": [
+          0,
+          9.5
+        ]
+      },
+      {
+        "seed": 1546,
+        "changes": [
+          [
+            37
+          ],
+          [
+            52
+          ],
+          [
+            36,
+            82
+          ],
+          [
+            57
+          ],
+          [
+            64,
+            69,
+            74
+          ]
+        ],
+        "score": [
+          5,
+          4
+        ],
+        "winner": 1,
+        "turn": 108,
+        "broken": [
+          90,
+          35,
+          null
+        ],
+        "strategic": [
+          0,
+          9.6
+        ]
+      },
+      {
+        "seed": 1547,
+        "changes": [
+          [],
+          [],
+          [],
+          [],
+          [
+            58
+          ]
+        ],
+        "score": [
+          0,
+          9
+        ],
+        "winner": 1,
+        "turn": 61,
+        "broken": [
+          36,
+          null,
+          null
+        ],
+        "strategic": [
+          0,
+          6.9
+        ]
+      },
+      {
+        "seed": 1548,
+        "changes": [
+          [
+            38
+          ],
+          [
+            35,
+            89
+          ],
+          [
+            38,
+            82
+          ],
+          [
+            43,
+            87
+          ],
+          [
+            66
+          ]
+        ],
+        "score": [
+          1,
+          8
+        ],
+        "winner": 1,
+        "turn": 93,
+        "broken": [
+          75,
+          36,
+          null
+        ],
+        "strategic": [
+          0,
+          5.5
+        ]
+      }
+    ]
+  }
+}

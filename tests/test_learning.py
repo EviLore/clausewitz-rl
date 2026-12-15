@@ -40,7 +40,7 @@ def test_course_matches_qwen_game_and_training_log():
 def test_course_has_navigation_checks_and_offline_copy():
     page = (DOCS / "learn.html").read_text()
     lessons = re.findall(r'<section id="([^"]+)" data-name=', page)
-    assert len(set(lessons)) == len(lessons) == 21
+    assert len(set(lessons)) == len(lessons) == 26
     bank = page.split("const questions=[")[1].split("];")[0]
     assert len(re.findall(r"^\['", bank, re.M)) == 2*len(lessons)
     for name in ("arena", "index", "benchmarks", "qwenrl"):
@@ -67,7 +67,7 @@ def test_switch_lessons_use_real_outcomes_and_locked_choices():
                               for p in game["rows"][1]["pairs"]+row["extra"]]
     assert data["fresh"] == [[r["score"] for r in p] for p in row["audit"]]
     assert len(data["trials"]) == 32 and len(data["fresh"]) == 4
-    assert 'id="meter" max="42"' in page
+    assert 'id="meter" max="52"' in page
     tree = data["tree"]
     assert tree["levels"] == [16,208,4816]
     assert [len(path) for path in tree["paths"]] == [39,15]
@@ -89,7 +89,7 @@ def test_switch_lessons_use_real_outcomes_and_locked_choices():
 def test_direct_lessons_replay_published_moves_and_return_estimates():
     page = (DOCS/"learn.html").read_text()
     data = json.loads(re.search(r"^const direct=(.*?);$", page, re.M).group(1))
-    assert 'id="meter" max="42"' in page
+    assert 'id="meter" max="52"' in page
     with zipfile.ZipFile(ROOT/"research/data/direct.zip") as source:
         def record(name):
             return json.loads(source.read("direct/"+name+".json"))
@@ -117,3 +117,27 @@ def test_direct_lessons_replay_published_moves_and_return_estimates():
                 assert frame["cells"][:-1] == [143-h if trial["side"] else h
                                                for h in choice["actions"][:-1]]
                 assert Image.open(io.BytesIO(base64.b64decode(frame["image"]))).size == (384,384)
+
+
+def test_grand_campaign_v2_lessons_match_published_json():
+    page = (DOCS / "learn.html").read_text()
+    data = json.loads(re.search(r"^const grandV2=(.*?);$", page, re.M).group(1))
+    v1 = json.loads((ROOT / "research/independent/pilot_eval_51008.json").read_text())
+    gppo = json.loads((ROOT / "research/grand_ppo/results.json").read_text())
+    r4 = json.loads((ROOT / "research/independent_v2/round4_summary.json").read_text())
+    r8 = json.loads((ROOT / "research/independent_v2/round8_summary.json").read_text())
+    cl = json.loads((ROOT / "research/independent_v2/cl_summary.json").read_text())
+
+    assert data["v1_eval"]["score"] == v1["paired_mean_score"]
+    assert data["v1_eval"]["margin"] == v1["paired_mean_margin"]
+    assert data["grand_ppo"]["episodes"] == gppo["total_episodes"]
+    assert data["grand_ppo"]["final_overall"] == gppo["final_eval"]["overall_score"]
+    assert len(data["v2_rounds"]) == len(r8["history"]) == 8
+    assert data["v2_staff"]["r4_score"] == r4["eval_vs_staff"]["overall_paired_score"]
+    assert data["v2_staff"]["r8_score"] == r8["eval_r8_vs_staff"]["overall_paired_score"]
+    assert data["v2_staff"]["r8_margin"] == r8["eval_r8_vs_staff"]["overall_paired_margin"]
+    assert data["v2_ablation"]["blank"]["aust_75001_2"] == r8["eval_r8_blank"]["by_site"]["austerlitz"]["paired_mean_score"]
+    assert data["v2_ablation"]["shuffled"]["aust_75001_2"] == r8["eval_r8_shuffled"]["by_site"]["austerlitz"]["paired_mean_score"]
+    assert data["cl"]["scores"] == cl["score_matrix"]
+    assert data["cl"]["margins"] == cl["margin_matrix"]
+    assert data["cl"]["metrics"] == cl["cl_metrics"]

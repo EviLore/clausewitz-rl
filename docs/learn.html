@@ -52,6 +52,10 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 .picture i{pointer-events:none;position:absolute;width:8.33333%;height:8.33333%;box-shadow:inset 0 0 0 2px #061220,inset 0 0 0 4px white,0 0 0 1px white}
 #directLabel{font-weight:600}#spatial select,#rehearsal select,#autonomy select{white-space:normal;min-width:0;width:100%}
 @media(max-width:570px){#spatial .lab,#credit .lab,#autonomy .lab,#rehearsal .lab{padding:12px}#rehearsal td,#rehearsal th,#spatial td,#spatial th{padding:6px 2px;font-size:12px}#rehearsal .controls label,#spatial .controls label,#autonomy .controls label{min-width:0;width:100%}}
+.cl-cell{border-radius:6px;padding:9px 6px;text-align:center;border:1px solid var(--line);background:#faf9f3}.cl-cell b{display:block;font:700 17px var(--mono)}.cl-cell small{display:block;font-size:12px;color:var(--muted)}
+.cl-hi{background:var(--soft);border-color:#89b7a5;color:var(--teal)}.cl-lo{background:#fbe6dd;border-color:#e2a793;color:var(--rust)}.cl-active{outline:2px solid var(--navy);outline-offset:1px}
+.ptr-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;max-width:264px;margin:auto;background:#d2dbd6;padding:3px;border-radius:6px}
+.ptr-grid span{aspect-ratio:1;display:block;border-radius:2px;position:relative}
 @page{size:A4;margin:20mm 17mm 18mm}
 @media print{
   *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -73,11 +77,11 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
   .print{margin-top:18px;color:var(--muted);font-size:11pt;border-left:3px solid #ce8730;padding-left:13px}
 }
 </style></head>
-<body><header><nav aria-label="Project"><b>CLAUSEWITZ / LEARN</b><a href="grand.html#lesson">Clausewitz II lab</a><a href="arena.html">Arena</a><a href="index.html">Replays</a><a href="qwenrl.html">First study</a><a href="#spatial">New lessons</a><a href="qwen-learning.pdf">PDF guide</a></nav></header>
+<body><header><nav aria-label="Project"><b>CLAUSEWITZ / LEARN</b><a href="grand.html#lesson">Clausewitz II lab</a><a href="arena.html">Arena</a><a href="index.html">Replays</a><a href="qwenrl.html">First study</a><a href="#spatial">12×12 moves</a><a href="#grand-audit">64×64 v2</a><a href="qwen-learning.pdf">PDF guide</a></nav></header>
 <div class="layout">
 <aside>
 <div class="tag">Learning path</div>
-<p id="progress" aria-live="polite"></p><progress id="meter" max="42" value="0" aria-label="Correct knowledge checks"></progress>
+<p id="progress" aria-live="polite"></p><progress id="meter" max="52" value="0" aria-label="Correct knowledge checks"></progress>
 <details open id="menu"><summary>Lessons</summary><div id="chapters"></div></details>
 <div class="flex"><button id="resume">Continue</button><button id="review">Review missed</button></div>
 <div id="saved" class="small"></div>
@@ -520,7 +524,122 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <div class="rule">A useful next experiment is to collect positions reached by Qwen itself, try several continuations from each and measure whether training on these positions improves fresh whole games.</div>
 <p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/direct/results.md">Read the move-level study</a></p>
 <p class="screen"><a class="go primary" href="transfer.html">Field lab · Explore all 25 maps →</a> <a class="go" href="value.html">Counterfactuals and memory →</a> <a class="go" href="credit.html">Who gets credit for the win? →</a></p>
-<div class="print">Try all 42 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
+<div class="print">Try all 52 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
+</section>
+<section id="grand-audit" data-name="Auditing Pilot v1">
+<div class="tag">Lesson 20 / 64×64 Self-Play Audit</div>
+<h2>Why seven updates made Pilot v1 worse</h2>
+<p class="intro">Moving from the 12×12 arena to 64×64 Clausewitz II multiplies the board 28-fold to 4,096 hexes, 41+ units, fog of war and courier delays. Our first clean self-play pilot ran eight Waterloo games and produced seven real gradient updates — yet lost its locked rematch against its own untrained start.</p>
+<p>On six unseen seat-swapped Waterloo pairs (12 full games), the final Pilot v1 checkpoint (<code>51008</code>) scored <b>37.50%</b> against its untrained initialization (95% interval 20.83% to 50.00%, mean margin −0.92). A code and numerical audit uncovered four concrete bugs hiding inside the training loop.</p>
+<div class="lab">
+<h3>Interactive · The Adam step-1 shock</h3>
+<p>Pilot v1 created a fresh <code>optim.Adam(lr=1e-5)</code> inside every game. MLX’s <code>Adam</code> defaults to <code>bias_correction=False</code>. On step 1, <code>m = 0.1·g</code> and <code>v = 0.001·g²</code>, so dividing gives <code>0.1 / √0.001 = 3.162</code> — memoryless SignSGD at <b>3.16×</b> the intended learning rate! Because the 27.3M-parameter vision projector was cast back to BF16 without FP32 master weights, it moved <b>6.4× more</b> in L2 than the random action heads despite having a <b>4.8× smaller</b> gradient.</p>
+<div class="controls">
+<label for="adamStep">Optimizer step <output id="adamStepOut"></output></label>
+<input type="range" id="adamStep" min="1" max="20" value="1" step="1">
+<label for="adamMode">Optimizer setting <select id="adamMode"><option value="off">Pilot v1: bias_correction=False (resets each game)</option><option value="on">v2 MasterAdamW: bias_correction=True (persistent)</option></select></label>
+</div>
+<div class="eq" id="adamEq"></div>
+<p id="adamNote" class="small"></p>
+<table><thead><tr><th>Component (Game 51002)</th><th>Gradient norm</th><th>Actual weight Δ</th><th>Why</th></tr></thead>
+<tbody id="v1BugRows"></tbody></table>
+</div>
+<p>Three more structural traps compounded the optimizer shock: (1) summing log-probabilities over a whole turn made a 5-order random plan (<code>logp = −61.78</code>) carry 10–30× more gradient than stopping (<code>−0.63</code>); (2) Coalition won all 7 decisive Waterloo games, so with no critic baseline every <code>+1</code> went to Coalition and every <code>−1</code> went to France; and (3) <b>47%</b> of all orders were randomly scheduled onto arbitrary future turns while 96.3% of collected turns were thrown away.</p>
+<div class="rule">Non-zero gradients and changing weights only verify plumbing. Always run a locked seat-swapped evaluation against the starting policy before scaling a training loop.</div>
+</section>
+<section id="spatial-pointer" data-name="2D spatial pointer">
+<div class="tag">Lesson 21 / Visual Architecture</div>
+<h2>Pointing on a 64×64 map instead of memorizing 4,096 slots</h2>
+<p class="intro">A blind linear layer from 32 features to 4,096 cells treats adjacent hexes as unrelated numbers. Replacing it with a convolutional 2D spatial pointer over Qwen’s own 12×12 visual tokens lets spatial tactics carry straight across unseen maps.</p>
+<p>When Qwen3.5-4B processes a 384×384 battlefield image, its vision merger outputs <b>144 fused visual tokens arranged in a 12×12 grid</b>. After passing through all 32 language layers (attending to the rules, clock and corps briefing), <code>Independent v2</code> slices those 144 spatial tokens, decodes them convolutionally (<code>12×12 → 32×32 → 64×64</code>) fused with 2D sinusoidal coordinates, and scores every legal destination by dot product with each actor’s query vector.</p>
+<div class="lab">
+<h3>Interactive · Why convolutions transfer across maps</h3>
+<p>Move the battlefield objective across the 12×12 visual token grid and switch between Pilot v1’s blind slot table and v2’s 2D spatial pointer.</p>
+<div class="controls">
+<label for="ptrMode">Target head <select id="ptrMode"><option value="conv">v2: 2D SpatialPointerDecoder (translation-equivariant)</option><option value="flat">v1: Blind nn.Linear(32, 4096) (fixed slot memory)</option></select></label>
+<label for="ptrX">Objective column (x) <output id="ptrXOut"></output></label>
+<input type="range" id="ptrX" min="1" max="10" value="6" step="1">
+<label for="ptrY">Objective row (y) <output id="ptrYOut"></output></label>
+<input type="range" id="ptrY" min="1" max="10" value="5" step="1">
+</div>
+<div class="duo">
+<div><div class="ptr-grid" id="ptrGrid" aria-label="12 by 12 target pointer heatmap"></div></div>
+<div>
+<div class="token">Peak attention <b id="ptrPeak"></b></div>
+<p id="ptrExplain" class="small"></p>
+<p class="small">Yellow outline marks the current map’s objective. Teal intensity shows where the target head places probability mass.</p>
+</div>
+</div>
+</div>
+<p>Alongside the spatial pointer, <code>v2</code> introduces <b>persistent FP32-master <code>MasterAdamW</code></b> with per-group bias correction, differential learning rates (<code>heads 3e-4</code>, <code>LoRA 1e-4</code>, <code>projector 2e-5</code>) and a 6-step projector warmup so random heads align before moving the pretrained vision tower. In Round 1, heads moved <b>6.4× more</b> than the projector (<code>0.206</code> vs <code>0.032</code>) — cleanly reversing Pilot v1’s inverted drift.</p>
+<div class="rule">Give the action head the same geometry as the world. A 2D pointer over visual tokens turns every hex update into a reusable spatial rule instead of a single memorized coordinate.</div>
+</section>
+<section id="ppo-gae" data-name="Full-game GAE & PPO">
+<div class="tag">Lesson 22 / Credit & Baselines</div>
+<h2>Learning from every turn without seat bias</h2>
+<p class="intro">Even a great architecture stalls if the credit signal rewards the easier seat instead of better decisions. Independent v2 replaces 4-turn unbaselined REINFORCE with full-trajectory GAE, a value critic, per-seat advantage centering and per-factor clipped PPO.</p>
+<p>During every game, the critic predicts the final outcome <code>V(s)</code> and auxiliary score margin on all 108–144 turns. <b>Generalized Advantage Estimation (GAE)</b> propagates the terminal <code>+1/0/−1</code> return backward smoothly through every turn. Next, advantages are centered <b>separately for France and Coalition</b> so an asymmetric map like Waterloo still rewards better-than-average French play and penalizes sloppy Coalition play. Finally, PPO clips ratios per factor and <b>averages</b> across a turn’s factors so a 1-factor <code>Stop</code> and a multi-order plan carry equal weight.</p>
+<div class="lab">
+<h3>Interactive · Critic baseline &amp; real v2 Rounds 1–8 curve</h3>
+<div class="controls">
+<label for="gaeGamma">Discount γ <output id="gaeGammaOut"></output></label>
+<input type="range" id="gaeGamma" min="950" max="999" value="995" step="1">
+<label for="gaeSeat">Sampled seat outcome <select id="gaeSeat"><option value="f">France loses on Waterloo (R = −1, critic expected −0.85)</option><option value="c">Coalition wins on Waterloo (R = +1, critic expected +0.85)</option><option value="u">France pulls an upset win (R = +1, critic expected −0.85)</option></select></label>
+</div>
+<div class="eq" id="gaeEq"></div>
+<p id="gaeNote" class="small"></p>
+<table><thead><tr><th>Round (steps)</th><th>Critic vf_loss</th><th>Aux margin loss</th><th>Policy entropy</th><th>Head Δ / Proj Δ</th></tr></thead>
+<tbody id="v2RoundRows"></tbody></table>
+</div>
+<p>Across 24 multi-map campaigns (8 rounds, 96 persistent <code>MasterAdamW</code> steps on a Colab L4), critic value loss fell over 6× (<code>0.273 → 0.044</code>), auxiliary margin loss dropped 17× (<code>0.327 → 0.019</code>), and policy entropy sharpened smoothly (<code>0.708 → 0.455–0.568</code>) without collapsing.</p>
+<div class="rule">Subtract what the seat normally expects before pushing weights. A critic baseline turns lopsided maps from a seat-bias trap into clean within-seat learning signal.</div>
+</section>
+<section id="grand-baselines" data-name="Baselines & vision">
+<div class="tag">Lesson 23 / 64×64 Benchmarks & Ablations</div>
+<h2>Specialist baselines, first wins vs. staff, and visual ablations</h2>
+<p class="intro">How hard is 64×64 Clausewitz II from sparse terminal rewards, and is Qwen actually reading the rendered map? We answered both with a fast spatial PyTorch PPO specialist and matched board ablations.</p>
+<p>First, we built <code>research/grand_ppo</code>: a 1.62M-parameter UNet spatial pointer network trained over <b>764 full campaigns</b> (92,160 steps across 12 parallel Node workers) with KataGo-style auxiliary margin and army-collapse heads. Against built-in <code>staff</code> on 36 held-out games, it slashed army collapse rates from <b>80.6% down to 36.1%</b> and doubled Waterloo Coalition win rate (<b>33.3% → 66.7%</b>, 0% collapse), while averaging <b>16.7%</b> overall — proving offensive breakthroughs against <code>staff</code> from pure terminal rewards are genuinely hard.</p>
+<p>Second, scaling pure self-play <code>Independent v2</code> from Round 4 (12 games) to Round 8 (24 games, <b>zero</b> <code>staff</code> exposure in training) produced Qwen’s <b>first autonomous win and draw against built-in <code>staff</code></b> (<code>0.00% → 12.50%</code>) and improved overall margin vs. <code>staff</code> by <b>+2.58 points</b> (<code>−7.17 → −4.58</code>, non-overlapping 95% confidence intervals).</p>
+<div class="lab">
+<h3>Interactive · Does Round 8 really use the map pixels?</h3>
+<p>Switch the board fed to the trained Round-8 checkpoint while keeping the text briefing, rules and legal action masks completely identical.</p>
+<div class="controls">
+<label for="abMode">Board input mode <select id="abMode"><option value="intact">Intact 384×384 battlefield map</option><option value="shuffled">Shuffled 16×16 patches (destroys 2D layout, keeps colors)</option><option value="blank">Blank uniform gray image (destroys all visual cues)</option></select></label>
+</div>
+<div class="trio">
+<div class="token">Austerlitz vs init <b id="abAust"></b></div>
+<div class="token">Waterloo Coalition hold <b id="abHold"></b></div>
+<div class="token">Overall margin vs init <b id="abMargin"></b></div>
+</div>
+<p id="abExplain" class="small"></p>
+<table><thead><tr><th>64×64 Player vs. built-in staff</th><th>Training</th><th>Overall score</th><th>Waterloo / Austerlitz / Leipzig</th></tr></thead>
+<tbody id="staffRows"></tbody></table>
+</div>
+<div class="rule">Separate spatial layout (shuffled patches) from global color cues (blank board). Here shuffling broke Waterloo’s learned holding tempo (86% → 54%), while blanking collapsed Austerlitz (75% → 25%).</div>
+</section>
+<section id="continual-maps" data-name="Three-map memory">
+<div class="tag">Lesson 24 / Sequential Continual Learning</div>
+<h2>Transfer and forgetting across Waterloo, Austerlitz and Leipzig</h2>
+<p class="intro">Finally, we tested continual learning directly on 64×64: train sequentially on one map at a time — Waterloo, then Austerlitz, then Leipzig — and retest all three maps after every stage.</p>
+<p>Starting from the same initial policy (<code>init=511</code>), each stage played 6 pure self-play games (2 rounds, 24 <code>MasterAdamW</code> steps) on a single map, then evaluated all three maps in locked seat-swapped matches against <code>init</code>. Select a stage below to trace both cross-map transfer and catastrophic forgetting.</p>
+<div class="lab">
+<h3>Interactive · 3×3 Continual Learning Retention Matrix</h3>
+<div class="controls">
+<label for="clStage">Inspect checkpoint after <select id="clStage"><option value="0">Stage 1 · Waterloo only (6 games)</option><option value="1">Stage 2 · Waterloo → Austerlitz (12 games)</option><option value="2">Stage 3 · Waterloo → Austerlitz → Leipzig (18 games)</option></select></label>
+</div>
+<table><thead><tr><th>After Stage</th><th>Waterloo</th><th>Austerlitz</th><th>Leipzig</th></tr></thead>
+<tbody id="clMatrixBody"></tbody></table>
+<div class="trio">
+<div class="token">Immediate avg <b id="clImm"></b></div>
+<div class="token">Final avg <b id="clFin"></b></div>
+<div class="token">Avg forgetting <b id="clFgt"></b></div>
+</div>
+<p id="clStory" class="small"></p>
+</div>
+<p>Three findings stand out. First, Stage 1 on Waterloo alone produced strong <b>zero-shot forward transfer</b> to Austerlitz (<b>87.5%</b>, margin +4.25) <em>without</em> changing order frequency (stop rate stayed ~56–61%). Second, Stage 2 swept Austerlitz <b>4W–0L (100%, +4.75)</b> while lifting Waterloo’s margin by <b>+4.00 points</b> (−2.25 → +1.75) — positive backward transfer. Third, Stage 3 jumped Leipzig by <b>+50 points</b> (25% → 75%), but caused clear <b>catastrophic forgetting</b> on Austerlitz (100% / +4.75 → 62.5% / −1.75, a −6.50 margin drop) and slipped Waterloo back to −0.75.</p>
+<div class="rule">You now have a clean, reproducible 64×64 continual-learning benchmark (Immediate 75.0%, Final 62.5%, Forgetting 18.8%). The direct next test is a matched Replay + KL-anchored arm on the exact same 18 games to measure how much Austerlitz skill rehearsal preserves.</div>
+<p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/independent_v2/README.md">Read the full Independent v2 &amp; continual-learning report</a></p>
+<div class="print">Try all 52 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
 </section>
 </main></div>
 <script>
@@ -912,6 +1031,119 @@ fullMove();
 const countScore=x=>direct.matches.filter(m=>m.score===x).length;
 put('fullScores','Across eight games Qwen made '+direct.matches.reduce((s,m)=>s+m.frames.length,0)+' decisions. The record was '+countScore(1)+' wins, '+countScore(.5)+' draws and '+countScore(0)+' losses. '+(direct.matches.every(m=>m.reason==='hq_captured' && m.score===0)?'Every loss ended with the capture of Qwen’s headquarters. The image gives headquarters the same color as other depots.':'Eight games leave substantial uncertainty about strength.'));
 
+// Verified from pilot_eval_51008.json, grand_ppo/results.json, round4/round8_summary.json and cl_summary.json.
+const grandV2={"v1_eval":{"pairs":6,"games":12,"score":0.375,"ci":[0.20833333333333334,0.5],"margin":-0.9166666666666666,"side0":{"score":0.0,"margin":-5.333333333333333,"stop":0.4969135802469136,"sched":0.4747225355301788},"side1":{"score":0.75,"margin":3.5,"stop":0.48148148148148157,"sched":0.46975201126239313},"u51002":{"grad_proj":5.961,"grad_heads":28.427,"delta_proj":0.1852,"delta_heads":0.0289,"min_logp":-61.78,"max_logp":-0.63}},"grand_ppo":{"params":1623564,"episodes":764,"steps":92160,"init_overall":0.1389,"final_overall":0.1667,"sites":{"waterloo":{"init_score":0.1667,"final_score":0.3333,"init_c0":0.5,"final_c0":0.1667,"init_c1":0.5,"final_c1":0.0,"init_s1":0.3333,"final_s1":0.6667},"austerlitz":{"init_score":0.0833,"final_score":0.0,"init_c0":1.0,"final_c0":0.3333,"init_c1":0.8333,"final_c1":0.1667,"init_s1":0.1667,"final_s1":0.0},"leipzig":{"init_score":0.1667,"final_score":0.1667,"init_c0":1.0,"final_c0":0.6667,"init_c1":1.0,"final_c1":0.6667,"init_s1":0.1667,"final_s1":0.1667}}},"v2_rounds":[{"r":1,"vf":0.2732,"aux":0.3267,"ent":0.7081,"dh":0.20593,"dl":0.06633,"dp":0.0323},{"r":2,"vf":0.0933,"aux":0.0675,"ent":0.8196,"dh":0.12822,"dl":0.02996,"dp":0.03446},{"r":3,"vf":0.0767,"aux":0.0763,"ent":0.6428,"dh":0.0867,"dl":0.02558,"dp":0.02916},{"r":4,"vf":0.044,"aux":0.0192,"ent":0.6026,"dh":0.07029,"dl":0.02518,"dp":0.03318},{"r":5,"vf":0.082,"aux":0.126,"ent":0.5462,"dh":0.12738,"dl":0.0663,"dp":0.04664},{"r":6,"vf":0.0496,"aux":0.2431,"ent":0.464,"dh":0.06726,"dl":0.03401,"dp":0.02993},{"r":7,"vf":0.0452,"aux":0.0403,"ent":0.4548,"dh":0.07231,"dl":0.02785,"dp":0.02937},{"r":8,"vf":0.0568,"aux":0.127,"ent":0.5684,"dh":0.08442,"dl":0.02271,"dp":0.02683}],"v2_staff":{"r4_score":0.0,"r4_margin":-7.166666666666667,"r4_ci":[-7.833333333333333,-6.5],"r8_score":0.125,"r8_margin":-4.583333333333333,"r8_ci":[-6.25,-2.75],"r8_sites":{"waterloo":{"score":0.0,"margin":-5.5},"austerlitz":{"score":0.25,"margin":-2.25},"leipzig":{"score":0.125,"margin":-6.0}}},"v2_ablation":{"intact":{"overall_score":0.4444444444444444,"overall_margin":0.2222222222222222,"aust_75001_2":0.75,"wat_stop_f":0.23148148148148148,"wat_stop_c":0.8611111111111112},"shuffled":{"overall_score":0.4583333333333333,"overall_margin":1.0,"aust_75001_2":0.625,"wat_stop_f":0.2685185185185185,"wat_stop_c":0.5416666666666667},"blank":{"overall_score":0.375,"overall_margin":-1.0833333333333333,"aust_75001_2":0.25,"wat_stop_f":0.41666666666666663,"wat_stop_c":0.6388888888888888}},"cl":{"stages":["waterloo","austerlitz","leipzig"],"scores":[[0.5,0.875,0.5],[0.5,1.0,0.25],[0.5,0.625,0.75]],"margins":[[-2.25,4.25,-0.5],[1.75,4.75,-2.0],[-0.75,-1.75,0.5]],"metrics":{"final_avg_score":0.625,"immediate_avg_score":0.75,"backward_transfer":-0.1875,"avg_forgetting":0.1875,"forward_transfer":0.0625},"stops":[{"waterloo":[0.648,0.579],"austerlitz":[0.612,0.558],"leipzig":[0.611,0.556]},{"waterloo":[0.343,0.338],"austerlitz":[0.312,0.326],"leipzig":[0.323,0.486]},{"waterloo":[0.287,0.218],"austerlitz":[0.277,0.25],"leipzig":[0.271,0.253]}]}};
+
+// Lesson 20: Adam step-1 SignSGD shock & Pilot v1 audit table
+function adamLab(){
+  const t=Number($('adamStep').value), off=$('adamMode').value==='off';
+  put('adamStepOut',String(t));
+  const b1=.9, b2=.999;
+  const m=1-Math.pow(b1,t), v=1-Math.pow(b2,t);
+  const mult=off?(m/Math.sqrt(v)):1.0;
+  put('adamEq','Effective step multiplier at t='+t+' = '+f(mult,3)+'× nominal learning rate ('+(off?'uncorrected m/√v':'exact bias-corrected 1.000×')+')');
+  put('adamNote',off
+    ? (t===1?'At step 1 with bias_correction=False, Adam applies 0.1/√0.001 = 3.162× the learning rate as pure sign(g). Because Pilot v1 recreated Adam every game, every update hit this 3.16× shock!':'Even at step '+t+' without bias correction, the step scale stays inflated at '+f(mult,2)+'×.')
+    : 'With bias_correction=True and persistent FP32 master weights, step 1 moves cleanly by 1.000× the per-group learning rate without BF16 snapping.');
+}
+$('adamStep').oninput=$('adamMode').onchange=adamLab;
+adamLab();
+const u5=grandV2.v1_eval.u51002;
+row('v1BugRows','Vision projector (27.3M, BF16)',[f(u5.grad_proj,2),f(u5.delta_proj,4),'6.4× larger Δ despite 4.8× smaller grad (SignSGD + BF16 snap)'],String,true);
+row('v1BugRows','Action heads (8.3M, FP32)',[f(u5.grad_heads,2),f(u5.delta_heads,4),'Only ~10% of 96 slots sampled in 4 turns'],String);
+row('v1BugRows','Locked eval 51008 vs init (12g)',['France 0W-6L','Coal. 4W-1D-1L','Paired score 37.50% (margin −0.92; 47% randomly scheduled)'],String);
+
+// Lesson 21: 12x12 SpatialPointerDecoder vs blind 4096 linear slot table
+function pointerLab(){
+  const conv=$('ptrMode').value==='conv', ox=Number($('ptrX').value), oy=Number($('ptrY').value);
+  put('ptrXOut',String(ox));put('ptrYOut',String(oy));
+  const grid=$('ptrGrid');grid.replaceChildren();
+  const tx=conv?ox:3, ty=conv?oy:8;
+  for(let y=0;y<12;y++){
+    for(let x=0;x<12;x++){
+      const cell=document.createElement('span');
+      const d=Math.hypot(x-tx,y-ty);
+      const act=conv?Math.exp(-d*d/3.5):(x===tx&&y===ty?1:0.06);
+      cell.style.background='rgba(0,105,88,'+act.toFixed(2)+')';
+      if(x===ox&&y===oy)cell.style.boxShadow='inset 0 0 0 2px #ffda92';
+      grid.append(cell);
+    }
+  }
+  put('ptrPeak',conv?'Tracks ('+ox+', '+oy+') automatically':'Stuck on old map slot (3, 8)');
+  put('ptrExplain',conv
+    ? 'Because the convolutional decoder applies identical 3×3 spatial filters everywhere on Qwen’s 12×12 visual grid, moving the yellow objective to ('+ox+', '+oy+') shifts the peak target logit with it — enabling zero-shot transfer.'
+    : 'A blind nn.Linear(32, 4096) maps each hex to an independent weight column. Learning to march to (3, 8) on Waterloo teaches nothing about an objective at ('+ox+', '+oy+') on Austerlitz.');
+}
+for(const id of ['ptrMode','ptrX','ptrY'])$(id).oninput=pointerLab;
+pointerLab();
+
+// Lesson 22: GAE & Critic baseline + real v2 Rounds 1-8 trace
+function gaeLab(){
+  const g=Number($('gaeGamma').value)/1000, mode=$('gaeSeat').value;
+  put('gaeGammaOut',f(g,3));
+  const R=mode==='f'?-1:1, V=mode==='c'?0.85:-0.85;
+  const raw50=Math.pow(g,50)*R, adv50=Math.pow(g,50)*(R-V);
+  put('gaeEq','50 turns before end · Raw REINFORCE = '+f(raw50,3)+' · With Critic baseline (R − V) = '+(adv50>=0?'+':'')+f(adv50,3));
+  put('gaeNote',mode==='f'
+    ? 'Without a baseline, every French loss hammers all French moves by '+f(raw50,2)+'. With a critic expecting −0.85, an expected loss gives only a tiny '+f(adv50,2)+' nudge.'
+    : mode==='c'
+    ? 'Coalition usually wins Waterloo (+0.85), so a routine win gives only +'+f(adv50,2)+' instead of blindly reinforcing random moves by '+f(raw50,2)+'.'
+    : 'When France pulls a genuine upset win against a −0.85 expectation, the critic delivers a huge +'+f(adv50,2)+' positive reinforcement signal!');
+}
+$('gaeGamma').oninput=$('gaeSeat').onchange=gaeLab;
+gaeLab();
+for(const r of grandV2.v2_rounds){
+  row('v2RoundRows','R'+r.r+' ('+(r.r*12)+')',[f(r.vf,4),f(r.aux,4),f(r.ent,3),f(r.dh,3)+' / '+f(r.dp,3)],String,r.r===4||r.r===8);
+}
+
+// Lesson 23: Visual grounding ablation & 64x64 staff benchmarks
+function ablationLab(){
+  const m=$('abMode').value, a=grandV2.v2_ablation[m];
+  put('abAust',pct(a.aust_75001_2));
+  put('abHold',pct(a.wat_stop_c)+' (vs France '+pct(a.wat_stop_f)+')');
+  put('abMargin',(a.overall_margin>=0?'+':'')+f(a.overall_margin,2));
+  put('abExplain',{
+    intact:'With the real 384×384 map intact, Round 8 shows a 63-point seat-adaptive holding spread on Waterloo (86.1% Coalition vs 23.1% France) and 75.0% on Austerlitz (seeds 75001–75002).',
+    shuffled:'Shuffling 16×16 patches keeps the exact color histogram while destroying 2D layout. Waterloo Coalition’s holding rate immediately plunges 32 points (86.1% → 54.2%), and Austerlitz drops to 62.5%.',
+    blank:'Replacing the board with uniform gray strips all remaining visual cues. Austerlitz collapses from 75.0% down to 25.0%, and overall margin turns negative (−1.08).'
+  }[m]);
+}
+$('abMode').onchange=ablationLab;
+ablationLab();
+const gp=grandV2.grand_ppo, vs=grandV2.v2_staff;
+row('staffRows','Grand PPO UNet (PyTorch)',['764 games (staff+SP)',pct(gp.final_overall),pct(gp.sites.waterloo.final_score)+' / '+pct(gp.sites.austerlitz.final_score)+' / '+pct(gp.sites.leipzig.final_score)],String,true);
+row('staffRows','Independent v2 · Round 4',['12 pure self-play',pct(vs.r4_score),'0% / 0% / 0% (margin '+f(vs.r4_margin,2)+')'],String);
+row('staffRows','Independent v2 · Round 8',['24 pure self-play',pct(vs.r8_score),pct(vs.r8_sites.waterloo.score)+' / '+pct(vs.r8_sites.austerlitz.score)+' / '+pct(vs.r8_sites.leipzig.score)+' (margin '+f(vs.r8_margin,2)+')'],String,true);
+
+// Lesson 24: Interactive 3x3 Continual Learning Retention Matrix
+const clNames=['Waterloo','Austerlitz','Leipzig'];
+const clStories=[
+  'After Stage 1 (Waterloo only, 6 games): zero-shot forward transfer immediately lifts Austerlitz to 87.5% (+4.25 margin) without changing stop rates (~56–61%), showing map-general spatial and tactical learning.',
+  'After Stage 2 (+6 Austerlitz games): Austerlitz hits a 4W–0L sweep (100%, +4.75) and Waterloo’s margin jumps +4.00 points (−2.25 → +1.75), while the more aggressive tempo (32% stop rate) hurts Leipzig (25%).',
+  'After Stage 3 (+6 Leipzig games): Leipzig leaps +50 points (25% → 75%, +0.50 margin), but Austerlitz suffers clear catastrophic forgetting (100% / +4.75 → 62.5% / −1.75) and Waterloo slips back to −0.75.'
+];
+function renderCL(){
+  const active=Number($('clStage').value), body=$('clMatrixBody');
+  body.replaceChildren();
+  grandV2.cl.scores.forEach((srow,i)=>{
+    const tr=body.insertRow();
+    const hdr=tr.insertCell();hdr.textContent=(i+1)+'. '+clNames[i];
+    if(i===active)tr.className='mark';
+    srow.forEach((sc,j)=>{
+      const mg=grandV2.cl.margins[i][j];
+      const td=tr.insertCell();
+      const cls='cl-cell '+(sc>=0.75?'cl-hi':sc<=0.3?'cl-lo':'')+(i===active?' cl-active':'');
+      td.innerHTML='<div class="'+cls+'"><b>'+pct(sc)+'</b><small>'+(mg>=0?'+':'')+f(mg,2)+'</small></div>';
+    });
+  });
+  put('clImm',pct(grandV2.cl.metrics.immediate_avg_score));
+  put('clFin',pct(grandV2.cl.metrics.final_avg_score));
+  put('clFgt',pct(grandV2.cl.metrics.avg_forgetting));
+  put('clStory',clStories[active]);
+}
+$('clStage').onchange=renderCL;
+renderCL();
+
 const questions=[
 ['You record one win, one draw and two losses. What is the mean score?','37.5%','25%','50%','The win and draw total 1.5 points across four games. Divide by four.'],
 ['A strategy has a 25% chance of being selected. Will it appear exactly once in four trials?','It might, but other counts are possible','Yes, every group of four must include one','It will win one in four games','Sampling is random. This probability governs selection and says nothing about the outcome.'],
@@ -954,7 +1186,17 @@ const questions=[
 ['Why give the learner without replay extra current examples?','To match the number of training updates','To include future campaigns','To guarantee the same final scores','Equal budgets help isolate the choice to revisit earlier examples.'],
 ['What comparison measures retention?','The same campaign just after learning it and again at the end','A training game and an unrelated test game','Two different campaigns played in the final stage','Keeping the evaluation maps fixed lets us measure how later training changes earlier scores.'],
 ['Why might an autonomous player reach unfamiliar positions?','Its earlier choices shape the boards that follow','The board has more cells in full games','The opponent stops playing','Training positions came from Champion. The learned policy can steer itself to other states.'],
-['What do eight autonomous games establish?','The policy can make every friendly decision end to end','A precise win rate against all opponents','That every selected move was optimal','The logs demonstrate full games. Reliable performance estimates need a larger independent comparison.']
+['What do eight autonomous games establish?','The policy can make every friendly decision end to end','A precise win rate against all opponents','That every selected move was optimal','The logs demonstrate full games. Reliable performance estimates need a larger independent comparison.'],
+['Why did recreating MLX Adam on every game cause a 3.16× update shock in Pilot v1?','MLX Adam defaults to bias_correction=False, so step 1 divides 0.1 by √0.001','The learning rate was accidentally multiplied by 3 in config.json','Four-bit quantization triples every gradient','Without bias correction, step 1 computes 0.1/√0.001 = 3.162 times the nominal learning rate as pure sign(g).'],
+['In Pilot v1, why could a winning Coalition turn still reduce the Coalition’s probability of stopping?','Multi-order plans summed many log-probabilities, giving 10–30× larger gradients than a 1-factor stop','Stopping was masked out as illegal on Coalition turns','Coalition received negative rewards whenever it won','Summing across variable numbers of factors lets long random plans swamp short stop decisions. Averaging per factor fixes this.'],
+['Why does the 2D SpatialPointerDecoder transfer better to a new map than nn.Linear(32, 4096)?','Shared 2D convolutions score visual cues wherever they appear on the map','It uses 4,096 separate weight columns per map','It ignores the rendered board image completely','Translation-equivariant convolutions over Qwen’s 12×12 visual grid apply the same spatial pattern at any coordinate on a new map.'],
+['Why keep the vision projector frozen for the first six MasterAdamW steps in v2?','So randomly initialized action heads align before perturbing pretrained visual features','Because the vision projector has no gradients in MLX','To stop the language LoRA from updating','Warming up random heads first prevents noisy early gradients from damaging the pretrained vision projector.'],
+['How does per-seat advantage centering fix Waterloo’s asymmetric reward signal?','It centers France and Coalition advantages separately so better-than-average French play gets positive credit','It awards +1 to France even when France loses','It removes all Coalition turns from training','Centering within each seat removes the constant seat win-rate offset while preserving which moves helped that side.'],
+['What is the role of the auxiliary score-margin head in v2 and Grand PPO?','It gives dense outcome supervision to shared features without altering the terminal RL win/loss objective','It replaces the terminal win/loss reward with shaped point rewards','It lets the policy peek at hidden enemy units','Auxiliary prediction heads stabilize representation learning while keeping the RL return strictly terminal.'],
+['In the Round-8 visual ablation, what did shuffling 16×16 patches isolate that a blank board alone cannot?','Dependence on 2D spatial layout while holding the image’s color histogram constant','Whether the text prompt contained hidden coordinates','Whether PyTorch is faster than MLX','A blank board removes both layout and global colors; shuffling preserves colors while destroying geometry, exposing spatial dependence.'],
+['What made Round 8’s +2.58 margin gain against built-in staff scientifically notable?','Staff was never used in training — the improvement came purely from self-play','Round 8 was trained exclusively against built-in staff','Built-in staff was weakened between Round 4 and Round 8','Keeping staff strictly outside training ensures gains against it measure genuine strategic progress rather than overfitting to one script.'],
+['In the sequential 3×3 continual-learning run, what proved Stage 1’s 87.5% Austerlitz score was real transfer and not just order-count drift?','Stop rates stayed near the untrained baseline (~56–61%) while margin jumped +4.25','Stage 1 trained on Austerlitz before Waterloo','The policy issued five scheduled orders every turn','Unchanged stop rates rule out a trivial tempo hack, pointing to genuine map-general mode and spatial improvement.'],
+['Which drop in the 3×3 matrix measures catastrophic forgetting after Stage 3 (Leipzig)?','Austerlitz falling from 100% (+4.75) after Stage 2 down to 62.5% (−1.75) after Stage 3','Leipzig rising from 25% to 75% during Stage 3','Austerlitz starting at 87.5% after Stage 1','Forgetting compares a map’s peak earlier score with its score after training on later maps — here a 37.5-point (−6.50 margin) drop on Austerlitz.']
 ];
 const pages=Array.from(document.querySelectorAll('main section')),key='clausewitz.learn.course1';
 let marks=questions.map(()=>0),current=0,storage=true;
@@ -1035,7 +1277,7 @@ pages.forEach((page,i)=>{
   q.className='quiz';controls.className='ends';
   if(i)controls.append(button('← Previous',()=>go(i-1)));
   if(i<pages.length-1)controls.append(button('Next · '+pages[i+1].dataset.name+' →',()=>go(i+1),'primary'));
-  else{const a=document.createElement('a');a.className='go primary';a.href='https://github.com/EviLore/clausewitz-rl/blob/main/research/direct/results.md';a.textContent='Read the full results →';controls.append(a)}
+  else{const a=document.createElement('a');a.className='go primary';a.href='https://github.com/EviLore/clausewitz-rl/blob/main/research/independent_v2/README.md';a.textContent='Read the 64×64 v2 & CL results →';controls.append(a)}
   page.append(q,controls);
 });
 function route(){openPage(Math.max(0,pages.findIndex(p=>'#'+p.id===location.hash)))}

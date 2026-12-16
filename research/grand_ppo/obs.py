@@ -95,6 +95,7 @@ def encode_observation(
     spatial[8] = vis
 
     own_goal_val = 0.0
+    opp_goal_val = 0.0
     total_goal_val = 0.0
     for g in obs["goals"]:
         idx = int(g["i"])
@@ -108,6 +109,7 @@ def encode_observation(
             own_goal_val += val
         elif owner >= 0:
             spatial[11, y, x] = 1.0
+            opp_goal_val += val
         else:
             spatial[12, y, x] = 1.0
 
@@ -179,6 +181,9 @@ def encode_observation(
         glob[10 + SITES.index(site)] = 1.0
     glob[13] = len(corps) / float(MAX_CORPS)
 
+    # Public-only potential Phi(s) in [-1, 1] for policy-invariant PBRS (Ng et al. 1999)
+    public_potential = float((own_goal_val - opp_goal_val) / max(total_goal_val, 1.0))
+
     # Legal target mask per active corps (computed lazily via region lookup at action time;
     # here we provide the [H*W] passable mask and region map index).
     return dict(
@@ -188,6 +193,7 @@ def encode_observation(
         corps_pos=corps_pos,
         corps_regions=corps_regions,
         corps=corps,
+        public_potential=public_potential,
     )
 
 

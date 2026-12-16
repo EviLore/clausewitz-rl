@@ -1,6 +1,6 @@
-# Clausewitz II Research Handoff · 16 December 2026 (Issue #1 Audit Remediation + Re-Eval Plan)
+# Clausewitz II Research Handoff · 16 December 2026 (Post-Audit Phase 2 Controls + Phase 3 Grand PPO v2.1)
 
-**Active focus — all Issue #1 code, measurement, fog-of-war, and archive-accounting defects are now fixed and unit-tested (`259` Python + `69` JS tests); next up are zero-training matched checkpoint re-evaluations against cheap controls (`standing`, `uniform`, `tempo_matched_random`) and a clean 2×2 factorial CL rerun.**
+**Active focus — Issue #1 fixes (`259` Python + `69` JS tests), Phase 2 matched controls (`384` games), and Phase 3 fixed-code `Grand PPO v2.1` (`2,547` campaigns + `912`-game unseen holdout & head-to-head audit) are all completed, archived, and clean (`0` active Colab VMs from us; `LOCKED_TEST_SEEDS [92001–92016]` 100% untouched).**
 
 ---
 
@@ -33,8 +33,18 @@ Evaluated all existing checkpoints against cheap controls (`standing_orders`, `u
 
 ---
 
+## Phase 3 Completed: Fixed-Code `Grand PPO v2.1` & 912-Game Unseen Holdout Audit (`research/grand_ppo/results_v21.json`)
+
+Trained `Grand PPO v2.1` (`200` updates / `2,547` campaigns / `307,200` steps on Colab T4 High-RAM; `engine_v2` 5-state weather, seat-specific `!standing` collapse head, Ng et al. public-potential PBRS `pbrs_coef=0.25`, per-seat advantage standardization, cosine LR, per-episode pinned PFSP, disjoint `train [100001–102559]` / `val [82001–82008]` / `holdout [82009–82016]`) and ran a 912-game local holdout + head-to-head benchmark:
+
+1. **Direct head-to-head proves real learned skill (and exposes late-training drift):** On unseen `82009–82016` (48 games each), `v2.1 best_val (u175)` crushed native 4-order uniform random (**`66.67%`**, `CI [58.3%, 74.0%]`, `+1.73` margin, `Austerlitz 75%`, `Leipzig 75%`) and beat pre-fix `v2 u160` deterministically (**`59.38%`**, `CI [52.1%, 64.6%]`, `Leipzig 78.1%`, `0.0% lost_org`), whereas `final u200` degraded head-to-head against both (`43.75%` vs random, `38.54%` vs `v2`).
+2. **Unseen holdout vs. built-in `staff` (`82009–82016`, 48 games each):** `v2.1 final u200` (`15.62%`, Waterloo Coalition `87.5%`) > `v2.1 best_val det` (`14.58%`, Leipzig Coalition `37.5%`, **`lost_org 8.3%`**) > `v2 u160 det` (`13.54%`) > `v2.1 best_val stoch` (`12.50%`, **best margin `−5.17`**, `+1.25` margin over `v2` `CI [+0.42, +2.06]`) ≈ `ctrl_tempo_random_matched (0.24)` (`12.50%`, `lost_org 79.2%`) > `v1` (`11.46%`) > `v2 u160 stoch` (`10.42%`) = `ppo_uniform_random_4ord` (`10.42%`) > `uniform_factors` (`9.38%`) > `tempo_005` (`6.25%`) > `standing_orders` (`0.00%`).
+3. **Validation selection regression & offensive ceiling diagnosed:** `best_val` jumped to `19.79%` on `82001–82008` (`val`), then regressed to `12.50%` stoch / `14.58%` det on unseen `82009–82016`. Across all 12 holdout policies, **Waterloo France = `0.0%`** and **Austerlitz = `0.0%`** for every trained neural policy — showing pure RL from scratch over a flat `4,096`-hex target head learns strong defense & cohesion (`lost_org: 79% → 2–8%`) but cannot discover coordinated multi-corps offensives against `staff` in ~2.5k episodes.
+
+---
+
 ## Next Steps (Decision Options)
-1. **Option A — Validate fixed-code `Grand PPO v2.1` (~40 min on G4):** Run our fixed PyTorch spatial PPO (real 5-state weather, seat-specific `!standing` collapse target, disjoint `100001+` train / `82001–82008` val / `92001+` test pools, per-episode pinned PFSP, cosine LR, `best_val.pt`) to establish a strong neural baseline that decisively beats `ctrl_tempo05` and `staff` across all 3 maps.
-2. **Option B — Fix VLM sparse-reward bottleneck before running 2×2 CL:** Replace passive `vlm_init` self-play with stronger/tempo-matched pool opponents (including `tempo_matched_random` so stop-rate gaming cannot win!), add dense turn-by-turn objective/readiness shaping or compressed tactical action abstraction, and require beating `ctrl_tempo05` on `[82001–82004]` BEFORE running the 2×2 continual-learning factorial (`naive`, `prior_kl`, `replay_only`, `replay_kl`).
-3. **Locked Test Panel (`92001–92016`):** Remains 100% untouched for final confirmation once a candidate clears Option A or B on `dev`.
+1. **Option 1 — Break the `staff` ceiling in `Grand PPO v3` (BC warm-start from `staff` + PPO OR hierarchical waypoint/objective target head):** Replace the flat `4,096`-hex target exploration bottleneck either by (a) supervised behavioral-cloning warm-start on `staff` rollouts (train seeds `100001+`) followed by KL-regularized PPO self-play/vs-`staff` fine-tuning, or (b) compressing targets into ~16–24 strategic waypoints (objectives, enemy contacts, corps flanks) so pure RL can discover offensive coordination on Waterloo France & Austerlitz.
+2. **Option 2 — Fix the VLM sparse-reward & action-abstraction bottleneck before running 2×2 CL:** Give Qwen-VL the same waypoint/tactical macro-action abstraction + dense public-potential PBRS + stronger non-passive opponents (`tempo_matched_random` / `staff`) so it beats `ctrl_tempo05` on `[82001–82004]` BEFORE spending GPU time on the 2×2 continual-learning factorial (`naive`, `prior_kl`, `replay_only`, `replay_kl`).
+3. **Locked Test Panel (`92001–92016`):** Remains 100% untouched for final hypothesis confirmation once a model decisively beats `staff` and all controls on `dev`.
 

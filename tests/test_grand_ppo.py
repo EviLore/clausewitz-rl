@@ -36,6 +36,8 @@ def test_grand_ppo_public_encoding_ignores_private_and_staff_hints():
         assert np.array_equal(e1["glob"], e2["glob"])
         assert np.array_equal(e1["corps_mask"], e2["corps_mask"])
         assert np.array_equal(e1["corps_pos"], e2["corps_pos"])
+        assert e1["public_potential"] == e2["public_potential"]
+        assert -1.0 <= e1["public_potential"] <= 1.0
 
 
 def test_grand_spatial_model_forward_backward():

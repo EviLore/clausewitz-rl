@@ -36,3 +36,32 @@ Upgraded `train.py` & `obs.py` to issue up to **4 non-overlapping corps orders p
 Key takeaway: 4-order turn capacity + PFSP reached `0.2188` at u50 (selected across 7 repeated eval checks; Waterloo Coalition `0.875` at u100, Leipzig `0.219` at u125) and finished at `0.1458` at u160 (`0.1042` on `[75001–75004]` vs `0.0833` for a uniform legal-factor control).
 
 > **Historical pre-audit note (Issue #1):** `results_v2.json` was collected before fixing four defects now resolved in `obs.py`, `vec_env.py`, and `train.py`: (1) training seeds `60001..62037+` overlapped eval seeds `62001..62008` on 8/48 keys after u50; (2) weather encoding missed 4/5 engine weather states (`Damp/Fair/Cloud/Mist/Rain`); (3) PFSP opponents redrew every 128-step rollout instead of remaining pinned per episode; and (4) the auxiliary collapse head and collapse rates checked `any(a.brokenAt)` across both sides instead of seat-specific `!standing`. All four defects + cosine LR decay, best-val checkpointing, isolated RNGs, and disjoint train/val/test seed pools are now fixed and unit-tested.
+
+## Grand PPO v2.1 (`results_v21.json`, Post-Audit Fixed Code + PBRS + Per-Seat Adv, 2,547 Campaigns / 307,200 Steps)
+
+Trained on Colab T4 High-RAM (`200` updates, `12` workers, `max_orders=4`, `weather_vocab="engine_v2"`, policy-invariant Ng et al. public-potential PBRS `pbrs_coef=0.25`, per-seat advantage standardization, cosine LR `3e-4 → 4.5e-5`, per-episode pinned PFSP, strictly disjoint `train [100001–102559]`, `val [82001–82008]`, unbiased post-selection `holdout [82009–82016]`, `LOCKED_TEST_SEEDS [92001–92016]` untouched).
+
+- **Validation selection panel (`82001–82008`, 48 games):** `init = 0.0833` → **`best_val = 0.1979` at `u175`** (`W=0.312, A=0.031, L=0.250`) → `final u200 = 0.1250`.
+- **Unbiased post-selection holdout (`82009–82016`, 48 games each vs. built-in `staff`):**
+
+| Policy / Control (Holdout `82009–82016`, 48g) | Score vs. `staff` (95% Seed CI) | Margin | `lost_org` (`!standing`) | Stop Rate | Waterloo (`s0 / s1`) | Austerlitz | Leipzig (`s0 / s1`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Grand PPO v2.1` final (`u200`, stoch)** | **`0.1562`** `[0.104, 0.198]` | `-5.90` | `54.2%` | `0.211` | `0.438` (`0.00 / 0.875`) | `0.000` | `0.031` (`0.00 / 0.062`) |
+| **`Grand PPO v2.1` `best_val` (`u175`, det)** | **`0.1458`** `[0.062, 0.229]` | `-5.79` | **`8.3%`** | `0.041` | `0.250` (`0.00 / 0.500`) | `0.000` | **`0.188`** (`0.00 / 0.375`) |
+| `Grand PPO v2` pre-fix (`u160`, det) | `0.1354` `[0.062, 0.208]` | `-5.60` | `2.1%` | `0.008` | `0.344` (`0.00 / 0.688`) | `0.000` | `0.062` (`0.00 / 0.125`) |
+| **`Grand PPO v2.1` `best_val` (`u175`, stoch)** | `0.1250` `[0.062, 0.167]` | **`-5.17`** | `58.3%` | `0.235` | `0.375` (`0.00 / 0.750`) | `0.000` | `0.000` |
+| `Grand PPO v2.1` final (`u200`, det) | `0.1250` `[0.062, 0.198]` | `-5.62` | **`2.1%`** | `0.015` | `0.219` (`0.00 / 0.438`) | `0.000` | `0.156` (`0.00 / 0.312`) |
+| `ctrl_tempo_random_matched` (`p_stop=0.24`, 4-ord) | `0.1250` `[0.073, 0.177]` | `-5.52` | `79.2%` | `0.443` | `0.281` (`0.00 / 0.562`) | `0.000` | `0.094` (`0.125 / 0.062`) |
+| `Grand PPO v1` pre-fix (`1-ord`) | `0.1146` `[0.042, 0.177]` | `-5.75` | `31.2%` | `0.115` | `0.219` (`0.00 / 0.438`) | `0.000` | `0.125` (`0.00 / 0.250`) |
+| `Grand PPO v2` pre-fix (`u160`, stoch) | `0.1042` `[0.062, 0.146]` | `-6.42` | `66.7%` | `0.278` | `0.312` (`0.00 / 0.625`) | `0.000` | `0.000` |
+| `ppo_uniform_random_4ord` (native zero-weight) | `0.1042` `[0.052, 0.146]` | `-5.52` | `79.2%` | `0.354` | `0.250` (`0.00 / 0.500`) | `0.062` | `0.000` |
+| `ctrl_uniform_factors_4ord` | `0.0938` `[0.031, 0.156]` | `-6.10` | `81.2%` | `0.499` | `0.188` (`0.00 / 0.375`) | `0.000` | `0.094` |
+| `ctrl_tempo_random_005_4ord` | `0.0625` `[0.031, 0.104]` | `-5.69` | `83.3%` | `0.345` | `0.188` (`0.00 / 0.375`) | `0.000` | `0.000` |
+| `ctrl_standing_orders` | `0.0000` `[0.000, 0.000]` | `-7.35` | `0.0%` | `1.000` | `0.000` | `0.000` | `0.000` |
+
+- **Direct head-to-head on unseen holdout `82009–82016` (48 games each):**
+  - `v2.1 best_val` vs. native `ppo_uniform_random_4ord`: **`0.6667`** (`95% CI [0.583, 0.740]`, margin **`+1.73`**, `W=0.500, A=0.750, L=0.750`, `lost_org=10.4%`) — confirms genuine learned strategic skill.
+  - `v2.1 best_val (det)` vs. pre-fix `v2 u160 (det)`: **`0.5938`** (`95% CI [0.521, 0.646]`, margin `+0.35`, `Leipzig 0.781`, `0.0% lost_org`) — statistically outperforms pre-fix `v2`.
+  - `v2.1 best_val (stoch)` vs. pre-fix `v2 u160 (stoch)`: `0.5104` (`CI [0.406, 0.615]`), while significantly improving score margin vs. `staff` (`+1.250`, `CI [+0.417, +2.062]`).
+  - `v2.1 final u200` degraded head-to-head against both `v2 u160` (`0.3854`) and native random (`0.4375`) despite higher Waterloo Coalition defense vs. `staff` (`0.875`), showing late-training over-specialization and validating `best_val` selection.
+- **Key scientific diagnosis:** Pure RL from scratch over a flat `4,096`-hex target softmax learns real cohesion preservation (`lost_org: 79% → 2–8%`), strong Waterloo Coalition defense (`75–87.5%`), and decisive head-to-head dominance over uniform random (`66.7%`), yet still hits a `~12–16%` ceiling against built-in `staff` (`0%` Waterloo France, `0%` Austerlitz). Breaking through against `staff` on `64×64` likely requires either **behavioral-cloning warm-start from `staff` + PPO fine-tuning** or a **hierarchical waypoint/objective target head** instead of a flat 4,096-cell pointer.

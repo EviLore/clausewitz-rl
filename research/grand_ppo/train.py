@@ -337,6 +337,7 @@ def train(
     ent_coef: float = 0.012,
     vf_coef: float = 0.5,
     aux_coef: float = 0.25,
+    pbrs_coef: float = 0.25,
     self_play_start: float = 0.65,
     self_play_end: float = 0.45,
     max_orders: int = 4,
@@ -462,6 +463,7 @@ def train(
             buf_val = np.zeros((T, n_envs), dtype=np.float32)
             buf_rew = np.zeros((T, n_envs), dtype=np.float32)
             buf_done = np.zeros((T, n_envs), dtype=np.float32)
+            buf_side = np.zeros((T, n_envs), dtype=np.int64)
             buf_aux_valid = np.zeros((T, n_envs), dtype=np.float32)
             buf_aux_margin = np.zeros((T, n_envs), dtype=np.float32)
             buf_aux_collapse = np.zeros((T, n_envs), dtype=np.float32)
@@ -500,6 +502,7 @@ def train(
                     buf_glob[t, i] = encs[i]["glob"]
                     buf_cpos[t, i] = encs[i]["corps_pos"]
                     buf_cmask[t, i] = encs[i]["corps_mask"]
+                    buf_side[t, i] = vec.slots[i].side
                     ep_step_indices[i].append(t)
 
                 buf_cmask_k[t] = act["cmask_steps"]
@@ -517,7 +520,10 @@ def train(
 
                 step_res = vec.step(act["orders"], opps)
                 for i, r in enumerate(step_res):
-                    buf_rew[t, i] = r["reward"]
+                    phi_prev = float(encs[i]["public_potential"])
+                    phi_next = 0.0 if r["done"] else float(r["enc"]["public_potential"])
+                    shaped_r = float(r["reward"]) + float(pbrs_coef) * (gamma * phi_next - phi_prev)
+                    buf_rew[t, i] = shaped_r
                     buf_done[t, i] = 1.0 if r["done"] else 0.0
                     if r["done"]:
                         info = r["info"]
@@ -577,10 +583,20 @@ def train(
             b_lpt = torch.from_numpy(buf_logp_t.reshape(N, K))
             b_adv = torch.from_numpy(adv.reshape(N))
             b_ret = torch.from_numpy(ret.reshape(N))
+            b_side = torch.from_numpy(buf_side.reshape(N))
             b_auxv = torch.from_numpy(buf_aux_valid.reshape(N))
             b_auxm = torch.from_numpy(buf_aux_margin.reshape(N))
             b_auxc = torch.from_numpy(buf_aux_collapse.reshape(N))
-            b_adv = (b_adv - b_adv.mean()) / (b_adv.std() + 1e-8)
+            # Per-seat advantage standardization prevents lopsided-seat reward bias (e.g., Waterloo France vs Coalition)
+            b_adv_norm = torch.zeros_like(b_adv)
+            for seat_val in (0, 1):
+                sm = b_side == seat_val
+                if int(sm.sum().item()) >= 2:
+                    sub = b_adv[sm]
+                    b_adv_norm[sm] = (sub - sub.mean()) / (sub.std() + 1e-8)
+                elif int(sm.sum().item()) == 1:
+                    b_adv_norm[sm] = 0.0
+            b_adv = b_adv_norm
 
             model.train()
             pg_losses, vf_losses, aux_losses, ent_vals = [], [], [], []
@@ -707,7 +723,10 @@ def train(
                     best_val_score = ev["overall_score"]
                     best_val_update = upd
                     torch.save(
-                        dict(model=model.state_dict(), config=dict(updates=upd, max_orders=K, seed=seed, weather_vocab="engine_v2")),
+                        dict(
+                            model=model.state_dict(),
+                            config=dict(updates=upd, max_orders=K, pbrs_coef=float(pbrs_coef), seed=seed, weather_vocab="engine_v2"),
+                        ),
                         out_dir / "best_val.pt",
                     )
                 print(
@@ -739,7 +758,7 @@ def train(
             model=model.state_dict(),
             config=dict(
                 updates=updates, n_envs=n_envs, steps_per_update=steps_per_update,
-                max_orders=K, seed=seed, weather_vocab="engine_v2",
+                max_orders=K, pbrs_coef=float(pbrs_coef), seed=seed, weather_vocab="engine_v2",
             ),
         ),
         ckpt_path,
@@ -747,6 +766,7 @@ def train(
     summary = dict(
         params=n_params,
         max_orders=K,
+        pbrs_coef=float(pbrs_coef),
         weather_vocab="engine_v2",
         engine_sha256=engine_sha256(),
         train_seed_range=[int(min(seen_train_seeds)), int(max(seen_train_seeds))],
@@ -772,6 +792,7 @@ if __name__ == "__main__":
     p.add_argument("--n-envs", type=int, default=12)
     p.add_argument("--steps", type=int, default=128)
     p.add_argument("--max-orders", type=int, default=4)
+    p.add_argument("--pbrs-coef", type=float, default=0.25)
     p.add_argument("--eval-seeds", type=int, default=8)
     p.add_argument("--eval-every", type=int, default=25)
     p.add_argument("--seed", type=int, default=42)
@@ -782,6 +803,7 @@ if __name__ == "__main__":
         n_envs=args.n_envs,
         steps_per_update=args.steps,
         max_orders=args.max_orders,
+        pbrs_coef=args.pbrs_coef,
         eval_seeds=args.eval_seeds,
         eval_every=args.eval_every,
         seed=args.seed,

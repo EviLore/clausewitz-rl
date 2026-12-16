@@ -36,20 +36,35 @@ THEATER_SHORT: dict[str, str] = {
 }
 
 
-def load_reports(output_dir: Path, methods: list[str] | None = None) -> dict[str, list[dict]]:
-    """Load saved ``run_<method>_seed<seed>.json`` reports grouped by method."""
+def load_reports(
+    output_dir: Path,
+    methods: list[str] | None = None,
+    seeds: list[int] | None = None,
+    expected_config: dict | None = None,
+) -> dict[str, list[dict]]:
+    """Load saved ``run_<method>_seed<seed>.json`` reports strictly filtered by method, seed, and config."""
+    allowed_seeds = set(int(s) for s in seeds) if seeds is not None else None
     by_method: dict[str, list[dict]] = {}
     for path in sorted(output_dir.glob("run_*_seed*.json")):
         data = json.loads(path.read_text())
         m = data.get("method")
         if not m:
             continue
-        # Ignore suffixed special runs (e.g. run_doctrine_conditioned_ppo_league_seed42.json)
-        expected_name = f"run_{m}_seed{data.get('seed')}.json"
+        seed_val = data.get("seed")
+        expected_name = f"run_{m}_seed{seed_val}.json"
         if path.name != expected_name:
             continue
         if methods is not None and m not in methods:
             continue
+        if allowed_seeds is not None and int(seed_val) not in allowed_seeds:
+            continue
+        if expected_config is not None:
+            cfg = data.get("config", {})
+            for k, v in expected_config.items():
+                if k in cfg and cfg[k] != v:
+                    raise ValueError(
+                        f"Config mismatch in {path}: field {k!r} is {cfg[k]!r}, expected {v!r}"
+                    )
         by_method.setdefault(m, []).append(data)
     # Preserve canonical CL_METHODS ordering
     ordered: dict[str, list[dict]] = {}
@@ -332,11 +347,25 @@ def run_benchmark(
     """Run all requested CRL methods across seeds, aggregate metrics, and render plots."""
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    expected_cfg = dict(
+        updates_per_theater=updates_per_theater,
+        rollout_steps=rollout_steps,
+        eval_games=eval_games,
+        d_model=d_model,
+        opponent=opponent,
+    )
     if not plot_only:
         for method in methods:
             for seed in seeds:
                 out_json = output_dir / f"run_{method}_seed{seed}.json"
                 if out_json.exists() and not overwrite:
+                    existing = json.loads(out_json.read_text()).get("config", {})
+                    for k, v in expected_cfg.items():
+                        if k in existing and existing[k] != v:
+                            raise ValueError(
+                                f"Existing {out_json} has config {k}={existing[k]!r}, expected {v!r} "
+                                "(pass --overwrite to replace)"
+                            )
                     print(f"[skip] {out_json} already exists (pass --overwrite to re-run)")
                     continue
                 run_continual_experiment(
@@ -356,7 +385,7 @@ def run_benchmark(
                     output_dir=output_dir,
                 )
 
-    reports = load_reports(output_dir, methods=methods)
+    reports = load_reports(output_dir, methods=methods, seeds=seeds, expected_config=expected_cfg)
     summary = aggregate_reports(reports)
     summary_path = output_dir / "benchmark_summary.json"
     summary_path.write_text(json.dumps(summary, indent=2))

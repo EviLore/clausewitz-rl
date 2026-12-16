@@ -184,10 +184,16 @@ class HexPolicyNet(nn.Module):
         action_mask: torch.Tensor,
         doctrine_vec: torch.Tensor | None = None,
         deterministic: bool = False,
+        generator: torch.Generator | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         logits, value, _ = self.forward(grid, globals_vec, action_mask, doctrine_vec)
         dist = Categorical(logits=logits)
-        action = logits.argmax(dim=-1) if deterministic else dist.sample()
+        if deterministic:
+            action = logits.argmax(dim=-1)
+        elif generator is not None:
+            action = torch.multinomial(dist.probs.cpu(), num_samples=1, generator=generator).squeeze(-1).to(logits.device)
+        else:
+            action = dist.sample()
         log_prob = dist.log_prob(action)
         return action, log_prob, value
 

@@ -27,7 +27,8 @@ from clausewitz.grand import GrandEnv
 from research.independent.evaluate import bootstrap_ci, summarize_pairs
 from research.independent.rollout import INIT, REVISION, save_json
 from .observation import draw_v2, prompt_v2, terrain_image
-from .orders import categorical_v2, components, decode_v2
+from .orders import CELLS, HORIZON, MAX_CORPS, MAX_UNITS, categorical_v2, components, decode_v2
+from .scenarios import DEV_EVAL_SEEDS, V2_JOINT_TRAIN_START, engine_sha256, seat_collapse_flags
 
 SITES = ("waterloo", "austerlitz", "leipzig")
 
@@ -58,6 +59,7 @@ def choose_v2(
     allow_schedule: bool = False,
     max_orders: int = 2,
     board_mode: str = "intact",
+    policy_seed: int = 0,
 ):
     import mlx.core as mx
     from .qwen import inputs_v2
@@ -68,7 +70,8 @@ def choose_v2(
     logits = {k: np.asarray(v) for k, v in outputs.items() if k not in ("value", "aux_margin")}
     val = float(outputs["value"].item())
     margin_pred = float(outputs["aux_margin"].item())
-    rng = np.random.default_rng([seed, int(obs["turn"]), int(obs["side"])])
+    rng_key = [seed, int(obs["turn"]), int(obs["side"])] if policy_seed == 0 else [int(policy_seed), seed, int(obs["turn"]), int(obs["side"])]
+    rng = np.random.default_rng(rng_key)
     factor_logps: list[float] = []
     orders, trace = decode_v2(
         obs,
@@ -86,6 +89,68 @@ def choose_v2(
         factors=len(trace),
         value=val,
         margin_pred=margin_pred,
+    )
+
+
+def choose_control_v2(
+    control: str,
+    obs: dict,
+    limit: int,
+    routes,
+    seed: int,
+    *,
+    allow_schedule: bool = False,
+    max_orders: int = 2,
+    policy_seed: int = 0,
+    target_stop_rate: float = 0.05,
+):
+    """Cheap matched control policies sharing the exact v2 legal action decoder."""
+    if control == "standing_orders":
+        return dict(orders=[], trace=[], factor_logps=[], logp=0.0, factors=0, value=0.0, margin_pred=0.0)
+
+    n = MAX_CORPS + MAX_UNITS
+    logits = {
+        "kind": np.zeros((1, 3), dtype=np.float32),
+        "actor": np.zeros((1, n), dtype=np.float32),
+        "mode": np.zeros((n, 7), dtype=np.float32),
+        "date": np.zeros((n, HORIZON), dtype=np.float32),
+        "target": np.zeros((n, CELLS), dtype=np.float32),
+        "later": np.zeros((n, 2), dtype=np.float32),
+    }
+    if control == "tempo_matched_random":
+        # Bias `kind` logit[0] (Stop) vs non-Stop so Stop probability matches `target_stop_rate`,
+        # while keeping actor/mode/target completely uniform over legal options.
+        p_stop = float(np.clip(target_stop_rate, 1e-4, 1.0 - 1e-4))
+        # In decode_v2, valid kinds are [0 (Stop), 1 (Corps)] or [0, 1, 2 (Unit)].
+        # Adjust Stop logit relative to the count of non-stop legal kinds so exact P(Stop) == p_stop.
+        has_corps = any(not c.get("broken") for c in obs.get("corps", []))
+        has_units = bool(obs.get("units"))
+        n_act_kinds = int(has_corps) + int(has_units)
+        if n_act_kinds > 0:
+            stop_logit = math.log((p_stop * n_act_kinds) / (1.0 - p_stop))
+            logits["kind"][0, 0] = stop_logit
+    elif control != "uniform_factors":
+        raise ValueError(f"Unknown control policy: {control!r}")
+
+    rng_key = [seed, int(obs["turn"]), int(obs["side"])] if policy_seed == 0 else [int(policy_seed), seed, int(obs["turn"]), int(obs["side"])]
+    rng = np.random.default_rng(rng_key)
+    factor_logps: list[float] = []
+    orders, trace = decode_v2(
+        obs,
+        routes,
+        limit,
+        categorical_v2(logits, rng, factor_logps),
+        allow_schedule=allow_schedule,
+        max_orders=max_orders,
+    )
+    return dict(
+        orders=orders,
+        trace=trace,
+        factor_logps=factor_logps,
+        logp=float(sum(factor_logps)),
+        factors=len(trace),
+        value=0.0,
+        margin_pred=0.0,
     )
 
 
@@ -214,6 +279,59 @@ def _prior_kl_loss(model, batch, trace, ref_probs):
     return sum(kl_terms) / max(len(kl_terms), 1)
 
 
+def paired_difference_summary(eval_a: dict, eval_b: dict) -> dict:
+    """Compute matched (site, seed) paired differences (eval_a - eval_b) on exact seed intersection."""
+    shared_sites = [s for s in SITES if s in eval_a["by_site"] and s in eval_b["by_site"]]
+    seed_diffs: dict[int, list[float]] = {}
+    margin_seed_diffs: dict[int, list[float]] = {}
+    by_site: dict[str, dict] = {}
+    all_score_diffs: list[float] = []
+    all_margin_diffs: list[float] = []
+
+    seeds_a = list(eval_a.get("seeds", []))
+    seeds_b = list(eval_b.get("seeds", []))
+    shared_seeds = [s for s in seeds_a if s in seeds_b]
+
+    for site in shared_sites:
+        idx_a = {sd: i for i, sd in enumerate(seeds_a)}
+        idx_b = {sd: i for i, sd in enumerate(seeds_b)}
+        sc_a = eval_a["by_site"][site]["per_seed_scores"]
+        sc_b = eval_b["by_site"][site]["per_seed_scores"]
+        mg_a = eval_a["by_site"][site].get("per_seed_margins")
+        mg_b = eval_b["by_site"][site].get("per_seed_margins")
+        s_diffs = []
+        m_diffs = []
+        for sd in shared_seeds:
+            da = float(sc_a[idx_a[sd]]) - float(sc_b[idx_b[sd]])
+            s_diffs.append(da)
+            all_score_diffs.append(da)
+            seed_diffs.setdefault(sd, []).append(da)
+            if mg_a is not None and mg_b is not None:
+                dm = float(mg_a[idx_a[sd]]) - float(mg_b[idx_b[sd]])
+                m_diffs.append(dm)
+                all_margin_diffs.append(dm)
+                margin_seed_diffs.setdefault(sd, []).append(dm)
+        by_site[site] = dict(
+            shared_seeds=shared_seeds,
+            mean_score_diff=round(float(np.mean(s_diffs)), 4) if s_diffs else 0.0,
+            mean_margin_diff=round(float(np.mean(m_diffs)), 3) if m_diffs else None,
+        )
+
+    # Cluster bootstrap over shared game seeds (each seed averages across all shared maps)
+    clustered_scores = [float(np.mean(seed_diffs[sd])) for sd in shared_seeds]
+    clustered_margins = [float(np.mean(margin_seed_diffs[sd])) for sd in shared_seeds if sd in margin_seed_diffs]
+    return dict(
+        shared_sites=shared_sites,
+        shared_seeds=shared_seeds,
+        mean_score_diff=round(float(np.mean(all_score_diffs)), 4) if all_score_diffs else 0.0,
+        score_diff_ci95_seed_clustered=[round(float(x), 4) for x in bootstrap_ci(clustered_scores)] if clustered_scores else None,
+        mean_margin_diff=round(float(np.mean(all_margin_diffs)), 3) if all_margin_diffs else None,
+        margin_diff_ci95_seed_clustered=[round(float(x), 3) for x in bootstrap_ci(clustered_margins)] if clustered_margins else None,
+        ci_conditional_on_checkpoint=True,
+        by_site=by_site,
+    )
+
+
 def evaluate_v2(
     backend_c,
     model_c,
@@ -226,23 +344,63 @@ def evaluate_v2(
     max_orders: int = 2,
     board_mode: str = "intact",
     vs_staff: bool = False,
+    challenger_control: str | None = None,
+    baseline_control: str | None = None,
+    target_stop_rate: float = 0.05,
+    policy_seed: int = 0,
+    baseline_policy_seed: int = 0,
 ):
-    """Locked seat-swapped evaluation across sites/seeds (vs frozen model or external staff)."""
-    model_c.eval()
+    """Unified locked seat-swapped evaluation across sites/seeds with full per-game provenance."""
+    if model_c is not None:
+        model_c.eval()
     if model_b is not None:
         model_b.eval()
 
     by_site = {}
     all_pair_scores = []
     all_pair_margins = []
+    seed_cluster_scores: dict[int, list[float]] = {int(sd): [] for sd in seeds}
+    seed_cluster_margins: dict[int, list[float]] = {int(sd): [] for sd in seeds}
+    per_game_records: list[dict] = []
+
+    def _pick_challenger(obs, board, limit, routes, seed):
+        if challenger_control is not None:
+            return choose_control_v2(
+                challenger_control, obs, limit, routes, seed,
+                allow_schedule=allow_schedule, max_orders=max_orders,
+                policy_seed=policy_seed, target_stop_rate=target_stop_rate,
+            )
+        return choose_v2(
+            backend_c, model_c, obs, board, limit, routes, seed,
+            allow_schedule=allow_schedule, max_orders=max_orders,
+            board_mode=board_mode, policy_seed=policy_seed,
+        )
+
+    def _pick_baseline(obs, board, limit, routes, seed):
+        if vs_staff:
+            return "staff", None
+        if baseline_control is not None:
+            p = choose_control_v2(
+                baseline_control, obs, limit, routes, seed,
+                allow_schedule=allow_schedule, max_orders=max_orders,
+                policy_seed=baseline_policy_seed, target_stop_rate=target_stop_rate,
+            )
+            return p["orders"], p
+        p = choose_v2(
+            backend_b, model_b, obs, board, limit, routes, seed,
+            allow_schedule=allow_schedule, max_orders=max_orders,
+            board_mode="intact", policy_seed=baseline_policy_seed,
+        )
+        return p["orders"], p
 
     for site in sites:
         site_pairs = []
+        site_margins = []
         for seed in seeds:
-            rec = dict(seed=seed)
+            rec = dict(seed=int(seed))
             for leg, ch_side in (("challenger_as_0", 0), ("challenger_as_1", 1)):
                 with GrandEnv() as env:
-                    a = env.reset(site=site, seed=seed)
+                    a = env.reset(site=site, seed=int(seed))
                     limit = int(env.terrain["limit"])
                     board = terrain_image(env.terrain["tiles"], int(a["width"]))
                     routes = components(env.terrain["tiles"], int(a["width"]))
@@ -250,47 +408,24 @@ def evaluate_v2(
                     while not a["done"]:
                         obs0, obs1 = a, env.view(1)
                         if ch_side == 0:
-                            p0 = choose_v2(
-                                backend_c, model_c, obs0, board, limit, routes, seed,
-                                allow_schedule=allow_schedule, max_orders=max_orders, board_mode=board_mode,
-                            )
-                            if vs_staff:
-                                o1 = "staff"
-                                p1 = dict(orders=[], factors=0, logp=0.0)
-                            else:
-                                p1 = choose_v2(
-                                    backend_b, model_b, obs1, board, limit, routes, seed,
-                                    allow_schedule=allow_schedule, max_orders=max_orders, board_mode="intact",
-                                )
-                                o1 = p1["orders"]
+                            p0 = _pick_challenger(obs0, board, limit, routes, int(seed))
                             o0 = p0["orders"]
+                            o1, p1 = _pick_baseline(obs1, board, limit, routes, int(seed))
                         else:
-                            p1 = choose_v2(
-                                backend_c, model_c, obs1, board, limit, routes, seed,
-                                allow_schedule=allow_schedule, max_orders=max_orders, board_mode=board_mode,
-                            )
-                            if vs_staff:
-                                o0 = "staff"
-                                p0 = dict(orders=[], factors=0, logp=0.0)
-                            else:
-                                p0 = choose_v2(
-                                    backend_b, model_b, obs0, board, limit, routes, seed,
-                                    allow_schedule=allow_schedule, max_orders=max_orders, board_mode="intact",
-                                )
-                                o0 = p0["orders"]
+                            o0, p0 = _pick_baseline(obs0, board, limit, routes, int(seed))
+                            p1 = _pick_challenger(obs1, board, limit, routes, int(seed))
                             o1 = p1["orders"]
                         a, reward, done = env.step(o0, opponent=o1)
+                        # Always record actual orders issued by the engine (including delegated staff plans!)
+                        issued0, issued1 = env.last_issued[0], env.last_issued[1]
                         turns_log.append([
-                            dict(orders=p0["orders"], factors=p0["factors"]),
-                            dict(orders=p1["orders"], factors=p1["factors"]),
+                            dict(orders=issued0, factors=p0["factors"] if p0 is not None else len(issued0)),
+                            dict(orders=issued1, factors=p1["factors"] if p1 is not None else len(issued1)),
                         ])
                     res = a["strategy"]["result"]
-                    a0 = a["strategy"]["armies"]
-                    a1 = env.view(1)["strategy"]["armies"]
-                    collapsed = [
-                        any(x.get("brokenAt") is not None for x in a0),
-                        any(x.get("brokenAt") is not None for x in a1),
-                    ]
+                    lost0, brk0 = seat_collapse_flags(a, 0)
+                    lost1, brk1 = seat_collapse_flags(a, 1)
+
                     def _stats(seat):
                         n = max(len(turns_log), 1)
                         stops = sum(1 for pr in turns_log if not pr[seat]["orders"])
@@ -305,37 +440,70 @@ def evaluate_v2(
                             scheduled=sched,
                             scheduled_rate=sched / max(ords, 1),
                         )
-                    rec[leg] = dict(
-                        returns=[reward, -reward],
-                        score=[s["score"] for s in res["sides"]],
-                        collapsed=collapsed,
+
+                    leg_doc = dict(
+                        returns=[int(reward), int(-reward)],
+                        score=[float(s["score"]) for s in res["sides"]],
+                        collapsed=[lost0, lost1],
+                        own_army_broken=[brk0, brk1],
+                        standing=[bool(res["sides"][0]["standing"]), bool(res["sides"][1]["standing"])],
                         seat_stats=[_stats(0), _stats(1)],
                     )
+                    rec[leg] = leg_doc
+                    per_game_records.append(
+                        dict(
+                            site=site,
+                            seed=int(seed),
+                            challenger_side=ch_side,
+                            leg=leg,
+                            challenger_return=int(leg_doc["returns"][ch_side]),
+                            challenger_margin=float(leg_doc["score"][ch_side] - leg_doc["score"][1 - ch_side]),
+                            **leg_doc,
+                        )
+                    )
                     print(
-                        f"[v2 eval mode={board_mode} vs_staff={vs_staff}] {site} seed={seed} {leg} "
-                        f"ret={[reward, -reward]} score={rec[leg]['score']}",
+                        f"[v2 eval mode={board_mode} vs_staff={vs_staff} ctrl={challenger_control}] "
+                        f"{site} seed={seed} {leg} ret={leg_doc['returns']} score={leg_doc['score']} "
+                        f"lost_org={leg_doc['collapsed']}",
                         flush=True,
                     )
             site_pairs.append(rec)
         s_sum = summarize_pairs(site_pairs)
-        by_site[site] = s_sum
-        all_pair_scores.extend(s_sum["per_seed_scores"])
         for rec in site_pairs:
             m0 = rec["challenger_as_0"]["score"][0] - rec["challenger_as_0"]["score"][1]
             m1 = rec["challenger_as_1"]["score"][1] - rec["challenger_as_1"]["score"][0]
-            all_pair_margins.append(0.5 * (m0 + m1))
+            pm = 0.5 * (m0 + m1)
+            site_margins.append(float(pm))
+            all_pair_margins.append(float(pm))
+            seed_cluster_margins[int(rec["seed"])].append(float(pm))
+        for rec, ps in zip(site_pairs, s_sum["per_seed_scores"], strict=True):
+            seed_cluster_scores[int(rec["seed"])].append(float(ps))
+        s_sum["per_seed_margins"] = site_margins
+        by_site[site] = s_sum
+        all_pair_scores.extend(s_sum["per_seed_scores"])
 
+    clustered_scores = [float(np.mean(seed_cluster_scores[int(sd)])) for sd in seeds if seed_cluster_scores[int(sd)]]
+    clustered_margins = [float(np.mean(seed_cluster_margins[int(sd)])) for sd in seeds if seed_cluster_margins[int(sd)]]
     return dict(
         board_mode=board_mode,
         vs_staff=vs_staff,
-        seeds=list(seeds),
+        challenger_control=challenger_control,
+        baseline_control=baseline_control,
+        policy_seed=int(policy_seed),
+        baseline_policy_seed=int(baseline_policy_seed),
+        engine_sha256=engine_sha256(),
+        seeds=[int(sd) for sd in seeds],
+        ci_conditional_on_checkpoint=True,
         overall_paired_score=float(np.mean(all_pair_scores)),
         overall_score_ci95=bootstrap_ci(all_pair_scores),
+        overall_score_ci95_seed_clustered=bootstrap_ci(clustered_scores),
         overall_paired_margin=float(np.mean(all_pair_margins)),
         overall_margin_ci95=bootstrap_ci(all_pair_margins),
+        overall_margin_ci95_seed_clustered=bootstrap_ci(clustered_margins),
         all_pair_scores=[float(x) for x in all_pair_scores],
         all_pair_margins=[float(x) for x in all_pair_margins],
         by_site=by_site,
+        per_game_records=per_game_records,
     )
 
 
@@ -347,12 +515,13 @@ class V2Session:
         out_dir: Path,
         *,
         init_seed: int = INIT,
-        start_seed: int = 71001,
+        start_seed: int = V2_JOINT_TRAIN_START,
         sites: tuple[str, ...] = SITES,
         allow_schedule: bool = False,
         max_orders: int = 2,
         projector_warmup_steps: int = 6,
         resume_weights: Path | None = None,
+        resume_optimizer: Path | None = None,
         init_weights: Path | None = None,
     ) -> None:
         import mlx.core as mx
@@ -389,6 +558,11 @@ class V2Session:
             weight_decay=1e-2,
             projector_warmup_steps=self.projector_warmup_steps,
         )
+        self.resumed_optimizer = False
+        if resume_optimizer is not None:
+            self.optimizer.load(Path(resume_optimizer), self.model)
+            self.resumed_optimizer = True
+        self.session_start_opt_steps = int(self.optimizer.step_count)
         self.grad_fn = nn.value_and_grad(self.model, _ppo_decision_loss)
         self.kl_grad_fn = nn.value_and_grad(self.model, _prior_kl_loss)
         self.history: list[dict] = []
@@ -396,7 +570,8 @@ class V2Session:
         self.last_episodes: list[dict] = []
         print(
             f"[v2] session ready trainable={self.counts} sites={self.sites} "
-            f"resumed={resume_weights is not None}",
+            f"resumed_weights={resume_weights is not None} resumed_opt={self.resumed_optimizer} "
+            f"opt_step={self.optimizer.step_count}",
             flush=True,
         )
 
@@ -622,7 +797,9 @@ class V2Session:
             round=rnd,
             games=round_games,
             n_samples=len(samples),
+            round_opt_steps=len(opt_logs),
             opt_steps=self.optimizer.step_count,
+            session_opt_steps=self.optimizer.step_count - self.session_start_opt_steps,
             pg_loss=round(float(np.mean(pg_logs)), 4),
             vf_loss=round(float(np.mean(vf_logs)), 4),
             aux_loss=round(float(np.mean(aux_logs)), 4),
@@ -941,8 +1118,8 @@ def train_v2(
 
     visual_ablation = None
     if run_visual_ablation:
-        ab_seeds = eval_seeds[:1]
-        print(f"[v2] Running visual ablation (blank / shuffled vs init) on seeds={ab_seeds}...", flush=True)
+        ab_seeds = list(eval_seeds)
+        print(f"[v2] Running matched visual ablation (blank / shuffled vs init) on exact seeds={ab_seeds}...", flush=True)
         eval_blank = evaluate_v2(
             backend, model, backend_init, model_init, sites, ab_seeds,
             allow_schedule=allow_schedule, max_orders=max_orders, board_mode="blank", vs_staff=False,
@@ -956,6 +1133,8 @@ def train_v2(
             intact_score=eval_vs_init["overall_paired_score"],
             blank_score=eval_blank["overall_paired_score"],
             shuffled_score=eval_shuffled["overall_paired_score"],
+            intact_minus_blank=paired_difference_summary(eval_vs_init, eval_blank),
+            intact_minus_shuffled=paired_difference_summary(eval_vs_init, eval_shuffled),
             blank=eval_blank,
             shuffled=eval_shuffled,
         )

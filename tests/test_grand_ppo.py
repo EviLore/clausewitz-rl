@@ -96,7 +96,51 @@ def test_grand_ppo_smoke_train_step(tmp_path):
         eval_seeds=1,
     )
     assert (tmp_path / "grand_ppo_v2.pt").exists()
+    assert (tmp_path / "best_val.pt").exists()
     assert (tmp_path / "summary_v2.json").exists()
     assert summary["max_orders"] == 4
     assert summary["total_steps"] == 16
     assert 0.0 <= summary["final_eval"]["overall_score"] <= 1.0
+
+
+@node
+def test_grand_ppo_weather_vocab_and_validation():
+    from research.grand_ppo.obs import WEATHERS
+
+    with GrandEnv() as env:
+        obs = env.reset(site="waterloo", seed=82001, side=0)
+        terrain_ch = encode_terrain(env.terrain["tiles"], obs["width"])
+        routes = components(env.terrain["tiles"], obs["width"])
+        seen = set()
+        for w in ("Damp", "Fair", "Cloud", "Mist", "Rain"):
+            obs_w = copy.deepcopy(obs)
+            obs_w["weather"] = w
+            enc = encode_observation(obs_w, terrain_ch, env.terrain["limit"], "waterloo", routes)
+            oh = enc["glob"][5:10]
+            assert oh.sum() == 1.0
+            seen.add(int(np.argmax(oh)))
+        assert seen == set(range(len(WEATHERS)))
+        obs_bad = copy.deepcopy(obs)
+        obs_bad["weather"] = "Blizzard"
+        with pytest.raises(ValueError, match="Unknown engine weather"):
+            encode_observation(obs_bad, terrain_ch, env.terrain["limit"], "waterloo", routes)
+
+
+@node
+def test_grand_ppo_eval_rng_isolation_and_disjoint_guard(tmp_path):
+    from research.grand_ppo.train import evaluate_vs_staff
+    from research.independent_v2.scenarios import GRAND_PPO_TRAIN_START
+
+    model = GrandSpatialActorCritic(width=32)
+    device = torch.device("cpu")
+    torch.manual_seed(111)
+    ev1 = evaluate_vs_staff(model, device, sites=("waterloo",), seeds=[82001], n_envs=2, max_orders=4, policy_seed=77)
+    # Perturb global Torch RNG completely; isolated per-game RNG must yield identical games!
+    torch.manual_seed(999999)
+    _ = torch.randn(500)
+    ev2 = evaluate_vs_staff(model, device, sites=("waterloo",), seeds=[82001], n_envs=2, max_orders=4, policy_seed=77)
+    assert ev1["per_game_records"] == ev2["per_game_records"]
+
+    # Overlapping train/val seeds must be rejected immediately
+    with pytest.raises(ValueError, match="Seed panel overlap"):
+        train(tmp_path, updates=1, n_envs=2, steps_per_update=8, val_seed_list=[GRAND_PPO_TRAIN_START])

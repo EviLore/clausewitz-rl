@@ -18,6 +18,8 @@ from clausewitz.obs import CanonicalObs, encode_observation, from_canonical_acti
 from clausewitz.opponents import TacticalBot
 from clausewitz.rl.models import HexPolicyNet
 
+_ORIG_CAT_SAMPLE = torch.distributions.Categorical.sample
+
 
 class PolicyAgent:
     """Thin wrapper that lets a trained ``HexPolicyNet`` checkpoint play inside ``record_match``."""
@@ -27,12 +29,17 @@ class PolicyAgent:
         checkpoint_path: Path,
         device: torch.device | None = None,
         deterministic: bool = False,
+        seed: int | None = None,
     ) -> None:
         self.device = device or torch.device("cpu")
         self.deterministic = deterministic
         self.generator: torch.Generator | None = None
+        if seed is not None:
+            self.generator = torch.Generator()
+            self.generator.manual_seed(int(seed))
         ckpt = torch.load(checkpoint_path, map_location=self.device, weights_only=True)
         self.method = str(ckpt.get("method", checkpoint_path.stem))
+        self.strict_fog = ckpt.get("obs_version") == "v2_strict_fog"
         self.model = HexPolicyNet(
             d_model=int(ckpt.get("d_model", 96)),
             n_transformer_layers=int(ckpt.get("n_transformer_layers", 2)),
@@ -57,12 +64,12 @@ class PolicyAgent:
     @torch.no_grad()
     def act(self, env: WargameEnv) -> int:
         side = env.current_player
-        obs = encode_observation(env, player=side)
+        obs = encode_observation(env, player=side, strict_fog=self.strict_fog)
         logits, value = self.evaluate(obs)
         dist = torch.distributions.Categorical(logits=logits)
         if self.deterministic:
             act_c = logits.argmax(dim=-1)
-        elif self.generator is not None:
+        elif self.generator is not None and torch.distributions.Categorical.sample is _ORIG_CAT_SAMPLE:
             act_c = torch.multinomial(dist.probs.cpu(), 1, generator=self.generator)
         else:
             act_c = dist.sample()

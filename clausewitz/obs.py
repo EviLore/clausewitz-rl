@@ -61,8 +61,23 @@ def from_canonical_action(action: int, player: int) -> int:
     return to_canonical_action(action, player)
 
 
-def encode_observation(env: WargameEnv, player: int | None = None) -> CanonicalObs:
-    """Encode the battlefield from ``player``'s Fog-of-War canonical perspective."""
+OBS_VERSION = "v2_strict_fog"
+LEGACY_OBS_VERSION = "v1_public_totals"
+
+
+def encode_observation(
+    env: WargameEnv,
+    player: int | None = None,
+    *,
+    strict_fog: bool = True,
+) -> CanonicalObs:
+    """Encode the battlefield from ``player``'s Fog-of-War canonical perspective.
+
+    When ``strict_fog=True`` (default, ``v2_strict_fog``), opponent HP and morale
+    globals are computed strictly from spotted enemy units so concealed enemy
+    state never leaks into global features. Pass ``strict_fog=False`` only when
+    evaluating legacy ``v1_public_totals`` checkpoints.
+    """
     p = env.current_player if player is None else int(player)
     other = 1 - p
     flat = np.zeros((OBS_CHANNELS, N_HEX), dtype=np.float32)
@@ -130,13 +145,26 @@ def encode_observation(env: WargameEnv, player: int | None = None) -> CanonicalO
         active_sup = 1.0 if active.in_supply else 0.0
         active_friction = env.command_friction_prob(active)
 
+    if strict_fog:
+        spotted_enemies = [u for u in env.alive_units(other) if vis_units[u.uid]]
+        enemy_max_hp = sum(u.max_hp for u in env.units if u.owner == other) or 1.0
+        enemy_hp_frac = float(sum(u.hp for u in spotted_enemies) / enemy_max_hp)
+        enemy_morale = (
+            float(sum(u.morale for u in spotted_enemies) / len(spotted_enemies))
+            if spotted_enemies
+            else 0.0
+        )
+    else:
+        enemy_hp_frac = env.hp_fraction(other)
+        enemy_morale = env.mean_morale(other)
+
     g_scalars = np.array(
         [
             env.turn / max(env.doctrine.max_turns, 1),
             env.hp_fraction(p),
-            env.hp_fraction(other),
+            enemy_hp_frac,
             env.mean_morale(p),
-            env.mean_morale(other),
+            enemy_morale,
             env.node_share(p),
             env.node_share(other),
             float(vis_map.mean()),

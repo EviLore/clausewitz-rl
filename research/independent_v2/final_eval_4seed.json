@@ -1593,5 +1593,6 @@
         "weights_sha256": "29c74687aa85b26404204cb03041b12c1c639fd525d8d88b336b393238458bb9"
       }
     }
-  }
+  },
+  "historical_audit_note": "Pre-Issue-#1 historical archive: CIs are checkpoint-conditional; CL KL arms used pre-fix terrain cache and weight-only Stage-2 resume; vs_staff baseline stop rates were placeholders."
 }

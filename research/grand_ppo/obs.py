@@ -12,7 +12,9 @@ from research.independent.orders import MAX_CORPS, UNTARGETED
 
 UNIT_TYPES = ("line", "light", "horse", "guard", "staff")
 UNIT_TYPE_INDEX = {name: i for i, name in enumerate(UNIT_TYPES)}
-WEATHERS = ("clear", "rain", "mud", "fog", "dusk")
+# Matches docs/grand/engine.js weather vocabulary exactly: Damp, Fair, Cloud, Mist, Rain
+WEATHERS = ("damp", "fair", "cloud", "mist", "rain")
+LEGACY_WEATHERS = ("clear", "rain", "mud", "fog", "dusk")
 SITES = ("waterloo", "austerlitz", "leipzig")
 
 # Spatial channels:
@@ -51,7 +53,11 @@ def active_corps_info(obs: dict, routes: tuple[dict, np.ndarray]):
     """Return active non-broken corps slots (0..MAX_CORPS-1) with their lead hex and reachable region."""
     cells, region = routes
     units = {u["id"]: u for u in obs["units"]}
-    broken = {a["name"] for a in obs["strategy"]["armies"] if a.get("brokenAt") is not None}
+    broken = {
+        a["name"]
+        for a in obs["strategy"]["armies"]
+        if int(a.get("side", obs["side"])) == int(obs["side"]) and a.get("brokenAt") is not None
+    }
     info = {}
     for slot, c in enumerate(obs["corps"]):
         if slot >= MAX_CORPS or c.get("army") in broken:
@@ -77,6 +83,8 @@ def encode_observation(
     limit: int,
     site: str,
     routes: tuple[dict, np.ndarray],
+    *,
+    legacy_weather: bool = False,
 ) -> dict[str, np.ndarray]:
     """Encode a public GrandEnv observation into spatial, global, corps-pos, and legal masks."""
     h, w = int(obs["height"]), int(obs["width"])
@@ -150,7 +158,10 @@ def encode_observation(
     glob = np.zeros(N_GLOBAL_FEATURES, dtype=np.float32)
     glob[0] = turn / max(float(limit), 1.0)
     glob[1] = float(obs["side"])
-    armies = obs["strategy"]["armies"]
+    armies = [
+        a for a in obs["strategy"]["armies"]
+        if int(a.get("side", obs["side"])) == int(obs["side"])
+    ]
     if armies:
         glob[2] = float(np.mean([a.get("cohesion", 0) for a in armies])) / 100.0
         committed = sum(float(a.get("committed", 0)) for a in armies)
@@ -158,9 +169,12 @@ def encode_observation(
         glob[3] = ready / max(committed, 1.0)
         glob[14] = 1.0 if any(a.get("brokenAt") is not None for a in armies) else 0.0
     glob[4] = own_goal_val / max(total_goal_val, 1.0)
-    w_name = str(obs.get("weather", "clear")).lower()
-    if w_name in WEATHERS:
-        glob[5 + WEATHERS.index(w_name)] = 1.0
+    w_name = str(obs.get("weather", "fair")).lower()
+    vocab = LEGACY_WEATHERS if legacy_weather else WEATHERS
+    if w_name in vocab:
+        glob[5 + vocab.index(w_name)] = 1.0
+    elif not legacy_weather:
+        raise ValueError(f"Unknown engine weather state {w_name!r}; expected one of {WEATHERS}")
     if site in SITES:
         glob[10 + SITES.index(site)] = 1.0
     glob[13] = len(corps) / float(MAX_CORPS)

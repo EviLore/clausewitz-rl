@@ -1,55 +1,29 @@
-# Clausewitz II Research Handoff · 16 December 2026 (3-Arm CL, PFSP v2.1 & 4-Seed Update)
+# Clausewitz II Research Handoff · 16 December 2026 (Issue #1 Audit Remediation + Re-Eval Plan)
 
-**Next experiment — break the self-play tempo trap (mix stronger/diverse opponents or visual/KL anchor into `v2.1` + add cosine LR & best-checkpoint tracking to `Grand PPO v2`).**
-
-All five blocks of the autonomous Colab GPU research sprint (`Grand PPO v2`, `CL Arm A: Prior-KL`, `CL Arm B: Equal-Budget Replay + Prior-KL`, `Joint v2.1 + PFSP R9→14`, and high-power 4-seed + external `vs_staff` evaluation) finished cleanly on Colab L4 & G4 GPUs using `mlx[cuda]` 0.32.5, synced locally, stopped our VM cleanly, passed the full pytest suite, and are integrated into the [interactive learning course](docs/learn.html#forgetting-fix) (Lessons 20–25, 27 lessons / 54 checks).
+**Active focus — all Issue #1 code, measurement, fog-of-war, and archive-accounting defects are now fixed and unit-tested (`259` Python + `69` JS tests); next up are zero-training matched checkpoint re-evaluations against cheap controls (`standing`, `uniform`, `tempo_matched_random`) and a clean 2×2 factorial CL rerun.**
 
 ---
 
-## Summary of Completed Experiments
+## Issue #1 Remediation Summary (All Verified in Code & Tests)
 
-### 1. `64×64` Spatial PyTorch PPO v2 (`research/grand_ppo/results_v2.json`)
-- Upgraded to **`max_orders=4`** (running the `64×64` UNet once per turn) + **PFSP warm-start** (`self_play_start=0.65 → 0.30`) over **2,037 campaigns** (`245,760` steps, 160 updates, 48-game locked eval vs. `staff`).
-- **Peak overall vs. `staff` (`u50`, 635 eps):** **`0.2188`** (margin `-5.06`), unlocking our **first Austerlitz breakthroughs (`0.094`, both France `0.125` and Coalition `0.062`)**.
-- **Peak Waterloo Coalition (`u100`):** **`0.875`** (`7/8` wins vs. `staff`; Waterloo `0.438`). **Peak Leipzig (`u125`):** **`0.219`** (`France 0.312`; overall `0.1979`).
-- **Late-stage oscillation (`u160`):** Settled at `0.1458` under constant `lr=3e-4` as `staff` share rose to 70% — clear signal to add cosine LR decay + best-checkpoint saving.
-
-### 2. Three-Arm Equal-Budget Sequential Continual Learning (`research/independent_v2/final_eval_4seed.json`)
-All three arms share the **exact same Stage-1 Waterloo checkpoint** (`sha256=5a224f0e...`) and **strictly equal 18-game / 72-step budget** (`seeds 81001–81018`):
-
-| CL Arm | 2-Seed Final `W / A / L` | 2-Seed Forgetting / BWT / FWT | **4-Seed Final `vs init`** (`24g`) | **4-Seed Austerlitz** | **External `vs staff`** (`12g`) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Naive** (`6W→6A→6L`) | `0.50 / 0.625 / 0.75` (`0.625`) | `0.1875 / -0.1875 / +0.0625` | `0.4375` (`-1.92`) | `0.312` (`-3.88`) | **`0.2083`** (`-5.58`, `W=0.375`, `L=0.250`) |
-| **Arm A: Prior-KL** (`kl=0.20`, 48 states/map, 0 replay) | `0.50 / 1.00 / 0.125` (`0.542`) | **`0.0000 / 0.0000 / +0.1250`** | `0.4167` (`-0.83`) | **`0.562` (`+1.00`)** | `0.1667` (**`-5.17` best CL margin**) |
-| **Arm B: Replay + Prior-KL** (`kl=0.15`, `6W→4A2W→4L1W1A`) | `0.50 / 0.50 / 0.75` (`0.583`) | `0.1875* / 0.0000 / +0.1250` | **`0.5000` (`-0.29`)** | **`0.625` (`+1.00`)** | `0.0833` (`-6.50`) |
-
-- **Exact stability–plasticity frontier:** `Prior-KL (kl=0.20)` eliminated 2-seed forgetting (`0.0000`) and lifted 4-seed Austerlitz by `+4.88` margin (`0.312 / -3.88 → 0.562 / +1.00`) with zero extra VRAM or rollouts, at the cost of stiff Stage-3 Leipzig learning (`0.125`). `Replay + Prior-KL (kl=0.15)` broke that rigidity (Leipzig `0.750 / +4.00` on 2-seed) and won **#1 4-seed overall CL retention (`0.5000`, Austerlitz `0.625 / +1.00`)**.
-- **Curriculum tempo bonus vs. `staff`:** `CL Naive` (`~27%` stop rate, `~1.28` orders/turn) hit **`0.2083` vs. `staff`** (Waterloo Coalition `0.750`, Leipzig France `0.500`) after only 18 pure self-play games and zero `staff` exposure — matching `Grand PPO v2`'s peak (`0.2188`) with 35× fewer games!
-
-### 3. Joint `v2.1 + PFSP` Scaling & The Self-Play Tempo Trap (`research/independent_v2/round14_summary.json`)
-- Resumed from `final_r8.safetensors` for Rounds 9–14 (`42` total campaigns / `168` steps) with rollout-only PFSP over `[init, R4, R8, R10, R12]`.
-- **4-Seed Locked Eval vs. `init` (`[75001–75004]`, 24 games):** **`0.7500`** (`95% CI [0.625, 0.875]`, margin **`+2.75`**, `CI [+0.88, +4.54]`) — beating `init` across every map (**Waterloo `0.625`** including first French wins/draws `0.250`, **Austerlitz `0.750`**, **Leipzig `0.875`** with Side 1 jumping `0.000 → 0.750`), holding across both seed halves (`0.875` on `75001–75002`, `0.625` on `75003–75004`).
-- **Self-Play Tempo Trap (Diagnosed by Visual Ablation + `vs_staff`):** `R14` pushed `stop_rate` down to `1–7%` (`1.84–1.96` orders/turn), overwhelming passive `init` even on **`blank` (`0.750`, `+3.00`)** and **`shuffled` (`0.833`, `+3.00`)** boards while regressing to **`0.0417` (`-6.21`)** against coordinated `staff`. Internal self-play Elo diverged from out-of-distribution tactical strength — demonstrating why external benchmarks, visual ablations, and 4+ seed evaluation are all mandatory.
+1. **Per-episode terrain identity in `PriorKLBuffer` (`research/independent_v2/continual.py`):** Fixed the bug where `shared_board = site_eps[0]["board"]` reused seed `81007`'s terrain for all Austerlitz anchor states. Now stores each episode's own `board`, `seed`, and `terrain_sha256`.
+2. **Full-state `MasterAdamW` continuity & 2×2 factorial CL (`train.py`, `continual.py`):** Added `resume_optimizer` support to `V2Session` & `SequentialCLSession`, stage optimizer checkpointing, `replay_only` mode (`CL_MODES = ("naive", "prior_kl", "replay_only", "replay_kl")`), post-acquisition `avg_forgetting` (with legacy `avg_forgetting_incl_pretrain` labeled separately), and exact save/resume next-step unit testing.
+3. **Seat-specific collapse & real `staff` order telemetry (`docs/grand/worker.cjs`, `clausewitz/grand.py`, `scenarios.py`, `vec_env.py`, `train.py`, `evaluate.py`):** Fixed terminal `armies` filtering (`!standing` + own-side `brokenAt`), and returned exact engine-issued plans (`issued[s]`) per side from `worker.cjs` so `vs_staff` baseline stop rates reflect actual staff orders instead of dummy zeros.
+4. **Disjoint seed panels, weather encoding, pinned PFSP & isolated RNGs (`scenarios.py`, `research/grand_ppo/{obs,vec_env,train}.py`):** Enforced strictly disjoint `train` (`100001+` / `200001+` / `250001+`), `dev` (`82001–82016`), and never-consulted `locked_test` (`92001–92016`) pools; aligned weather vocabulary with `engine.js` (`Damp/Fair/Cloud/Mist/Rain`); pinned PFSP opponents per episode until reset with safe snapshot eviction; isolated per-game/per-seat Torch RNGs; and added cosine LR + `best_val.pt`.
+5. **Unified controls, paired differences & exact step accounting (`research/independent_v2/train.py`, `round14_summary.json`):** Added `standing_orders`, `uniform_factors`, and `tempo_matched_random` controls + `paired_difference_summary` + per-game records; fixed R14's logged optimizer step total (`156` actual vs. `168` previously reported); labeled all Dec 15 pre-audit archives and checkpoint-conditional CIs transparently.
+6. **12×12 fog-of-war, Arena visibility, benchmark filtering & per-example EWC Fisher (`clausewitz/{obs,llm/prompting,server,replay,benchmark,cl/methods,rl/models,rl/ppo}.py`, `docs/arena.html`):** Versioned strict fog (`v2_strict_fog`) so concealed enemy HP/morale cannot alter `globals[2, 4]` or staff briefings; sent per-seat `vis_units0/1` to `arena.html` and seeded Arena checkpoint `PolicyAgent` generators; enforced strict seed/config filtering in `benchmark.load_reports`; fixed `EWCAnchor` to average squared per-example gradients.
 
 ---
 
-## Local Checkpoints & Reproduction
-
-Local binary tensors stay untracked under `results/`:
-- `results/grand_ppo/grand_ppo.pt` & `results/grand_ppo_v2/grand_ppo_v2.pt`
-- `results/independent_v2/init.safetensors`, `final.safetensors` (R4), `final_r8.safetensors` (R8), `final_r14.safetensors` (R14)
-- `results/independent_v2_cl/stage_{1,2,3}_*.safetensors` (Naive)
-- `results/independent_v2_cl_pkl/stage_{2,3}_*.safetensors` & `waterloo_kl_buffer.pkl` (Prior-KL)
-- `results/independent_v2_cl_rkl/stage_{2,3}_*.safetensors` (Replay + Prior-KL)
-
-Run all unit & data-integrity checks locally:
-```sh
-.venv/bin/python -m pytest -q tests/test_independent.py tests/test_grand_ppo.py tests/test_independent_v2.py tests/test_learning.py tests/test_grand.py
-```
+## Pre-Audit Historical Baseline Archives (Labeled Clearly)
+- `research/grand_ppo/results_v2.json` (`u50` peak `0.2188`, `u160` `0.1458` / `0.1042` on `75001–75004` vs `0.0833` uniform legal control — pre-fix seed overlap, weather vocab, PFSP redraw, either-side collapse label).
+- `research/independent_v2/round14_summary.json` (`42` games / `156` logged steps; `0.7500` 4-seed `vs init` [`17W–2D–5L`, Waterloo France `0W–2D–2L`, Coalition stop `23.4%`], `0.0417` `vs staff` — below `0.0833` uniform control).
+- `research/independent_v2/cl_{summary,prior_kl_summary,replay_kl_summary}.json` & `final_eval_4seed.json` (Dec 15 exploratory 3-arm runs prior to per-episode terrain cache & full-state Stage-2 resume fixes).
 
 ---
 
-## Proposed Next Experiments
-1. **Cure the Self-Play Tempo Trap in `v2.2`:** Keep `Prior-KL` gentle (`kl_coef=0.08–0.10`) or add a stop-rate/entropy regularizer + stronger League opponents (e.g., seeding `CL Naive Stage 3` and `Grand PPO v2 u50` — or a pure-RL stronger self-play curriculum — into the PFSP pool) so high-tempo order spam gets punished instead of rewarded.
-2. **Adaptive KL Annealing for Continual Learning (`kl_coef: 0.20 → 0.10` or per-factor KL):** Combine `Prior-KL`'s zero forgetting on Austerlitz with `Replay+Prior-KL`'s Stage-3 Leipzig plasticity by annealing `kl_coef` down in Stage 3 (when 2 maps compete in the buffer) or applying KL only to `target` & `mode` while keeping `kind` flexible.
-3. **Stabilize `Grand PPO v2`:** Add cosine LR decay (`3e-4 → 3e-5`), best-eval checkpoint saving, and a 50/50 PFSP floor (`self_play_end=0.50`) so `Grand PPO v2` locks in and builds past its `0.2188` u50 / `0.875` Waterloo Coalition peaks.
+## Next Steps (In Exact Audit Order)
+1. **Zero-training matched re-evaluation of existing checkpoints on clean disjoint dev panel (`82001–82006`):** Compare `init`, `R4`, `R8`, `R14`, all 3 CL Stage-3 checkpoints, and `Grand PPO v1/v2` (using `legacy_weather=True` for old `.pt` files) against `staff`, `standing_orders`, `uniform_factors`, and `tempo_matched_random` (matched to R14's stop rate), plus aligned intact/shuffled/blank ablations on identical keys.
+2. **Clean 2×2 Factorial Continual Learning Rerun (`Naive`, `Prior-KL(0.15)`, `Replay-only`, `Replay+Prior-KL(0.15)`):** Branch all 4 arms from one full-state `(weights + MasterAdamW)` Stage-1 cut with fixed per-episode `PriorKLBuffer`, equal `kl_coef`, and identical dev-panel evaluation at every stage.
+3. **Final locked test panel (`92001–92016`):** Only consult once after model/method decisions are frozen.
+

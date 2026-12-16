@@ -30,11 +30,13 @@ function request(r) {
   if (r.op === "view") return game.view(check(r.side ?? side));
   if (r.op !== "step") throw Error("Unknown request");
   const old = game.plans.slice();
+  const issued = [[], []];
   try {
     for (const [s, orders] of [
       [side, r.orders],
       [1 - side, r.opponent],
     ]) {
+      const before = game.plans[s].length;
       if (orders === "staff") game.delegate(s);
       else if (orders === "historical") game.historicalOrders(s);
       else if (Number.isInteger(orders?.focus)) game.delegate(s, orders.focus, orders.at);
@@ -42,6 +44,7 @@ function request(r) {
         if (!Array.isArray(orders)) throw Error("Expected orders or staff");
         for (const order of orders) game.plan(s, order);
       }
+      issued[s] = game.plans[s].slice(before).map((p) => ({ ...p }));
     }
   } catch (e) {
     game.plans = old;
@@ -49,7 +52,7 @@ function request(r) {
   }
   game.step();
   const reward = game.done && game.winner !== -1 ? (game.winner === side ? 1 : -1) : 0;
-  return { observation: game.view(side), reward, done: game.done };
+  return { observation: game.view(side), reward, done: game.done, issued };
 }
 readline.createInterface({ input: process.stdin }).on("line", (line) => {
   try {

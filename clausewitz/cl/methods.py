@@ -88,9 +88,9 @@ class EWCAnchor:
         n_samples = grids.size(0)
         n_batches = 0
 
+        total_examples = 0
         for start in range(0, n_samples, batch_size):
             end = min(start + batch_size, n_samples)
-            model.zero_grad(set_to_none=True)
             logits, _, _ = model(
                 grids[start:end],
                 globals_vec[start:end],
@@ -99,18 +99,21 @@ class EWCAnchor:
             )
             log_probs = F.log_softmax(logits, dim=-1)
             probs = log_probs.exp().detach()
-            # Expected log-likelihood under current policy (true Fisher approximation)
             sampled_actions = torch.multinomial(probs, num_samples=1).squeeze(-1)
-            selected_lp = log_probs.gather(1, sampled_actions.unsqueeze(-1)).squeeze(-1).mean()
-            selected_lp.backward()
-            for n, p in model.named_parameters():
-                if p.requires_grad and p.grad is not None:
-                    new_fisher[n] += p.grad.detach().pow(2)
-            n_batches += 1
+            selected_lps = log_probs.gather(1, sampled_actions.unsqueeze(-1)).squeeze(-1)
+            # True diagonal Fisher: average squared PER-EXAMPLE gradients (so opposing sample gradients
+            # cannot cancel and the Fisher estimate does not shrink as 1 / batch_size).
+            for i in range(selected_lps.shape[0]):
+                model.zero_grad(set_to_none=True)
+                selected_lps[i].backward(retain_graph=(i + 1 < selected_lps.shape[0]))
+                for n, p in model.named_parameters():
+                    if p.requires_grad and p.grad is not None:
+                        new_fisher[n] += p.grad.detach().pow(2)
+                total_examples += 1
 
         model.zero_grad(set_to_none=True)
         for n in new_fisher:
-            new_fisher[n] /= max(n_batches, 1)
+            new_fisher[n] /= max(total_examples, 1)
             if n in self.fisher:
                 self.fisher[n] = self.gamma * self.fisher[n] + new_fisher[n]
             else:

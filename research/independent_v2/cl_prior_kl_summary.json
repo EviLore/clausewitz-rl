@@ -1075,5 +1075,6 @@
     "backward_transfer": 0.0,
     "avg_forgetting": 0.0,
     "forward_transfer": 0.125
-  }
+  },
+  "historical_audit_note": "Pre-Issue-#1 historical exploratory run: Stage 2 used weight-only resume (fresh MasterAdamW) and PriorKLBuffer reused seed 81007 terrain for all Austerlitz anchor states. Superseded by fixed-code 2x2 factorial rerun."
 }

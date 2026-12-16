@@ -1159,11 +1159,20 @@
           }
         }
 
-        // PASS 4: 3D Unit Pieces with smooth march interpolation
+        // PASS 4: 3D Unit Pieces with smooth march interpolation (filtered by engine per-seat unit visibility!)
+        const visSet0 = Array.isArray(state.vis_units0) ? new Set(state.vis_units0) : null;
+        const visSet1 = Array.isArray(state.vis_units1) ? new Set(state.vis_units1) : null;
+        const isUnitVisible = (u) => {
+          if (fogMode === 'blue' && u.owner === 1) return visSet0 ? visSet0.has(u.uid) : Boolean(state.vis0[u.pos]);
+          if (fogMode === 'red' && u.owner === 0) return visSet1 ? visSet1.has(u.uid) : Boolean(state.vis1[u.pos]);
+          return true;
+        };
         for (const u of state.units) {
           if (!u.alive) continue;
-          if (fogMode === 'blue' && u.owner === 1 && !state.vis0[u.pos]) continue;
-          if (fogMode === 'red' && u.owner === 0 && !state.vis1[u.pos]) continue;
+          if (!isUnitVisible(u)) {
+            moveAnims.delete(u.uid);
+            continue;
+          }
           let [x, y] = hexCenter(u.pos, size, ox, oy);
           const anim = moveAnims.get(u.uid);
           if (anim) {
@@ -1385,8 +1394,12 @@
         const dp = state.doctrine_params || {};
 
         let hoveredUnit = state.units.find((u) => u.alive && u.pos === hoverHex) || null;
-        if (hoveredUnit && hidden) {
-          if ((fogMode === 'blue' && hoveredUnit.owner === 1) || (fogMode === 'red' && hoveredUnit.owner === 0)) {
+        if (hoveredUnit) {
+          const visSet0 = Array.isArray(state.vis_units0) ? new Set(state.vis_units0) : null;
+          const visSet1 = Array.isArray(state.vis_units1) ? new Set(state.vis_units1) : null;
+          if (fogMode === 'blue' && hoveredUnit.owner === 1 && !(visSet0 ? visSet0.has(hoveredUnit.uid) : state.vis0[hoverHex])) {
+            hoveredUnit = null;
+          } else if (fogMode === 'red' && hoveredUnit.owner === 0 && !(visSet1 ? visSet1.has(hoveredUnit.uid) : state.vis1[hoverHex])) {
             hoveredUnit = null;
           }
         }

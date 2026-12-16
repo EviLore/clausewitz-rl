@@ -163,6 +163,7 @@ def test_forgetting_fix_and_v21_lesson_matches_published_json():
         assert d["cl_arms"][arm]["eval4_score"] == ev4["cl_arms"][arm]["vs_init_4seed"]["overall_paired_score"]
         assert d["cl_arms"][arm]["staff_score"] == ev4["cl_arms"][arm]["vs_staff_2seed"]["overall_paired_score"]
     assert d["v21_r14"]["games"] == r14["protocol"]["total_games"] == 42
+    assert d["v21_r14"]["steps"] == r14["protocol"]["total_opt_steps"] == 156
     assert d["v21_r14"]["vs_init_score"] == r14["eval_r14_vs_init_4seed"]["overall_paired_score"]
     assert d["v21_r14"]["vs_staff_score"] == r14["eval_r14_vs_staff_4seed"]["overall_paired_score"]
     assert d["v21_r14"]["blank_score"] == r14["eval_r14_blank_2seed"]["overall_paired_score"]

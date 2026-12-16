@@ -9,6 +9,7 @@ import numpy as np
 
 from clausewitz.grand import GrandEnv
 from research.independent.orders import components
+from research.independent_v2.scenarios import seat_collapse_flags
 from .obs import encode_observation, encode_terrain
 
 
@@ -28,8 +29,9 @@ class EnvSlot:
 class VecGrandEnv:
     """Runs N persistent Node GrandEnv subprocesses concurrently via thread pool."""
 
-    def __init__(self, n_envs: int, max_workers: int | None = None) -> None:
+    def __init__(self, n_envs: int, max_workers: int | None = None, *, legacy_weather: bool = False) -> None:
         self.n_envs = int(n_envs)
+        self.legacy_weather = bool(legacy_weather)
         self._pool = ThreadPoolExecutor(max_workers=max_workers or min(n_envs, 16))
         self.slots = [EnvSlot(env=GrandEnv()) for _ in range(self.n_envs)]
 
@@ -55,8 +57,8 @@ class VecGrandEnv:
         s.routes = components(s.env.terrain["tiles"], int(obs["width"]))
         s.obs = obs
         s.opp_obs = s.env.view(1 - s.side)
-        enc = encode_observation(obs, s.terrain_ch, s.limit, s.site, s.routes)
-        enc_opp = encode_observation(s.opp_obs, s.terrain_ch, s.limit, s.site, s.routes)
+        enc = encode_observation(obs, s.terrain_ch, s.limit, s.site, s.routes, legacy_weather=self.legacy_weather)
+        enc_opp = encode_observation(s.opp_obs, s.terrain_ch, s.limit, s.site, s.routes, legacy_weather=self.legacy_weather)
         return enc, enc_opp
 
     def reset_all(
@@ -85,8 +87,7 @@ class VecGrandEnv:
             res = obs["strategy"]["result"]["sides"]
             own_score = float(res[s.side]["score"])
             opp_score = float(res[1 - s.side]["score"])
-            armies = obs["strategy"]["armies"]
-            collapsed = any(a.get("brokenAt") is not None for a in armies)
+            lost_org, own_broken = seat_collapse_flags(obs, s.side)
             info = dict(
                 site=s.site,
                 side=s.side,
@@ -95,12 +96,14 @@ class VecGrandEnv:
                 margin=own_score - opp_score,
                 own_score=own_score,
                 opp_score=opp_score,
-                collapsed=collapsed,
+                collapsed=lost_org,
+                own_army_broken=own_broken,
+                standing=bool(res[s.side]["standing"]),
                 turns=int(obs["turn"]),
             )
             return dict(enc=None, enc_opp=None, reward=float(reward), done=True, info=info)
-        enc = encode_observation(obs, s.terrain_ch, s.limit, s.site, s.routes)
-        enc_opp = encode_observation(s.opp_obs, s.terrain_ch, s.limit, s.site, s.routes)
+        enc = encode_observation(obs, s.terrain_ch, s.limit, s.site, s.routes, legacy_weather=self.legacy_weather)
+        enc_opp = encode_observation(s.opp_obs, s.terrain_ch, s.limit, s.site, s.routes, legacy_weather=self.legacy_weather)
         return dict(enc=enc, enc_opp=enc_opp, reward=float(reward), done=False, info=info)
 
     def step(self, orders_list: list[Any], opponents_list: list[Any]) -> list[dict[str, Any]]:

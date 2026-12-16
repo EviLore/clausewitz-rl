@@ -2,7 +2,7 @@
   "protocol": {
     "rounds_total": 14,
     "total_games": 42,
-    "total_opt_steps": 168,
+    "total_opt_steps": 156,
     "pfsp_start_round": 9,
     "pfsp_pool": [
       "v2_init",
@@ -11,7 +11,8 @@
       "round_10",
       "round_12"
     ],
-    "resumed_from_r8_sha256": "0d57b0bf5b6f07772367df78e1cfafba8137e02f01ec0c11776bb7225d95b685"
+    "resumed_from_r8_sha256": "0d57b0bf5b6f07772367df78e1cfafba8137e02f01ec0c11776bb7225d95b685",
+    "total_opt_steps_note": "Recomputed from logged step counters (48 + 48 + 60 = 156; PFSP rounds run 10 steps on 80 learner samples)."
   },
   "trainable": {
     "projector": 27271680,
@@ -1832,5 +1833,6 @@
     "checkpoint": "final.safetensors",
     "weights_sha256": "a08876255d340e613fcda3e440f156479c2ee561fd6693cbf8e0ccb8272d39cd"
   },
-  "final_r14_weights_sha256": "a08876255d340e613fcda3e440f156479c2ee561fd6693cbf8e0ccb8272d39cd"
+  "final_r14_weights_sha256": "a08876255d340e613fcda3e440f156479c2ee561fd6693cbf8e0ccb8272d39cd",
+  "historical_audit_note": "Pre-Issue-#1 historical archive: win/draw/loss scores and margins are exact, but collapse rates reflect either-side collapse, vs_staff baseline stop rates were placeholders, and bootstrap CIs are conditional on this fixed checkpoint."
 }

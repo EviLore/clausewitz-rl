@@ -460,12 +460,15 @@ def evaluate_on_theater(
                     sample_globals.append(obs.globals)
                     sample_doctrines.append(obs.doctrine)
 
+            eval_gen = torch.Generator()
+            eval_gen.manual_seed(int(seed) * 1009 + len(sample_grids) + sum(e.n_decisions for e in envs))
             act_c, _, _ = model.act(
                 torch.from_numpy(b_g).to(device),
                 torch.from_numpy(b_gv).to(device),
                 torch.from_numpy(b_m).to(device),
                 torch.from_numpy(b_d).to(device),
                 deterministic=False,
+                generator=eval_gen,
             )
             act_np = act_c.cpu().numpy()
             still_active: list[int] = []

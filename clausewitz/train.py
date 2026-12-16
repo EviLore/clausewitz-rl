@@ -19,6 +19,7 @@ from clausewitz.cl.methods import (
 )
 from clausewitz.cl.metrics import compute_cl_metrics
 from clausewitz.doctrine import THEATER_ORDER
+from clausewitz.obs import OBS_VERSION
 from clausewitz.maps import ALL_SITES, DEFAULT_BOARD_SHAPE
 from clausewitz.rl.models import HexPolicyNet
 from clausewitz.rl.ppo import (
@@ -104,6 +105,7 @@ def run_continual_experiment(
         torch.save(
             {
                 "method": f"{method}{sfx}{stage}",
+                "obs_version": OBS_VERSION,
                 "d_model": d_model,
                 "n_transformer_layers": n_transformer_layers,
                 "n_heads": 4,

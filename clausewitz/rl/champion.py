@@ -32,7 +32,7 @@ from clausewitz.cl.methods import CLMethodConfig, PolicyKLAnchor
 from clausewitz.doctrine import DOCTRINE_DIM, THEATER_ORDER
 from clausewitz.game import N_ACTIONS, WargameEnv
 from clausewitz.hexgrid import COLS, ROWS
-from clausewitz.obs import GLOBAL_DIM, OBS_CHANNELS, encode_observation, to_canonical_action
+from clausewitz.obs import GLOBAL_DIM, OBS_CHANNELS, OBS_VERSION, encode_observation, to_canonical_action
 from clausewitz.opponents import TacticalBot
 from clausewitz.rl.models import HexPolicyNet
 from clausewitz.rl.ppo import (
@@ -390,6 +390,7 @@ def train_champion(
     torch.save(
         {
             "method": "champion_ppo",
+            "obs_version": OBS_VERSION,
             "d_model": d_model,
             "n_transformer_layers": n_transformer_layers,
             "n_heads": 4,

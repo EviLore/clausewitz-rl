@@ -2656,5 +2656,6 @@
     },
     "overall_score": 0.2188,
     "overall_margin": -5.062
-  }
+  },
+  "historical_audit_note": "Pre-Issue-#1 historical run: training seeds 60001..62037 overlapped eval seeds 62001..62008 on 8/48 keys after u50, weather vocab missed 4/5 engine states, PFSP opponents redrew every 128 steps, and aux collapse head used either-side brokenAt."
 }

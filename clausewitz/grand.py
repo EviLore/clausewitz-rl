@@ -29,6 +29,7 @@ class GrandEnv:
             encoding="utf-8",
         )
         self.terrain: dict[str, Any] = {}
+        self.last_issued: list[list[dict[str, Any]]] = [[], []]
 
     def __enter__(self) -> Self:
         return self
@@ -71,6 +72,7 @@ class GrandEnv:
     ) -> tuple[dict[str, Any], int, bool]:
         """Resolve simultaneous plans. Empty lists keep existing standing orders."""
         result = self._request("step", orders=orders, opponent=opponent)
+        self.last_issued = result.get("issued", [[], []])
         return result["observation"], result["reward"], result["done"]
 
     def view(self, side: int) -> dict[str, Any]:

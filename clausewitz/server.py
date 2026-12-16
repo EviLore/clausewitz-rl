@@ -132,7 +132,7 @@ class AgentRegistry:
 
         self.register(AgentSpec(agent_id=agent_id, label=disp, kind="llm", factory=_factory))
 
-    def _load_checkpoint(self, path: Path, deterministic: bool) -> PolicyAgent:
+    def _load_checkpoint(self, path: Path, deterministic: bool, seed: int | None = None) -> PolicyAgent:
         key = (path.resolve(), bool(deterministic))
         with self._lock:
             agent = self._ckpt_cache.get(key)
@@ -140,8 +140,15 @@ class AgentRegistry:
                 device = torch.device("cpu")  # single-step live inference is ~2ms on CPU
                 agent = PolicyAgent(path, device=device, deterministic=deterministic)
                 self._ckpt_cache[key] = agent
-            # Share the read-only network, but keep last_telemetry local to each seat.
-            return copy(agent)
+            # Share the read-only network, but keep last_telemetry and RNG local to each seat.
+            cloned = copy(agent)
+            if seed is not None:
+                gen = torch.Generator()
+                gen.manual_seed(int(seed))
+                cloned.generator = gen
+            else:
+                cloned.generator = None
+            return cloned
 
     def _discover_checkpoints(self) -> list[AgentSpec]:
         specs: list[AgentSpec] = []
@@ -177,7 +184,7 @@ class AgentRegistry:
             agent_id = f"ckpt:{stem}"
 
             def _make(p: Path) -> AgentFactory:
-                return lambda _seed, det: self._load_checkpoint(p, deterministic=det)
+                return lambda seed, det: self._load_checkpoint(p, deterministic=det, seed=seed)
 
             specs.append(AgentSpec(agent_id=agent_id, label=label, kind="checkpoint", factory=_make(path)))
         return specs
@@ -591,6 +598,8 @@ class ArenaManager:
         playable = int(np.sum(env.terrain != 4)) or 1
         vis0_arr = env.visibility_map(0)
         vis1_arr = env.visibility_map(1)
+        vis_units0 = [int(uid) for uid in np.flatnonzero(env.visible_units(0))]
+        vis_units1 = [int(uid) for uid in np.flatnonzero(env.visible_units(1))]
         vis_pct0 = round(float(np.sum(vis0_arr)) / playable, 3)
         vis_pct1 = round(float(np.sum(vis1_arr)) / playable, 3)
 
@@ -646,6 +655,8 @@ class ArenaManager:
             "depot_owner": env.depot_owner.tolist(),
             "vis0": vis0_arr.astype(int).tolist(),
             "vis1": vis1_arr.astype(int).tolist(),
+            "vis_units0": vis_units0,
+            "vis_units1": vis_units1,
             "sup0": (env.supply_dist[0] >= 0).astype(int).tolist(),
             "sup1": (env.supply_dist[1] >= 0).astype(int).tolist(),
             "sup_dist0": env.supply_dist[0].astype(int).tolist(),

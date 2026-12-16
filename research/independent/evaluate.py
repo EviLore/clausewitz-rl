@@ -102,18 +102,20 @@ def play_match(site, seed, seat0_fn, seat1_fn, meta):
                     flush=True,
                 )
         result = a["strategy"]["result"]
-        armies_0 = a["strategy"]["armies"]
-        armies_1 = env.view(1)["strategy"]["armies"]
-        collapsed = [
-            any(ar.get("brokenAt") is not None for ar in armies_0),
-            any(ar.get("brokenAt") is not None for ar in armies_1),
+        armies = a["strategy"]["armies"]
+        # On terminal turns `strategy.armies` contains BOTH sides — filter strictly by seat!
+        own_broken = [
+            any(int(ar.get("side", -1)) == seat and ar.get("brokenAt") is not None for ar in armies)
+            for seat in (0, 1)
         ]
+        lost_org = [not bool(result["sides"][seat]["standing"]) for seat in (0, 1)]
         return dict(
             config=dict(site=site, game_seed=seed, **meta),
             turns=turns,
             returns=[reward, -reward],
             score=[s["score"] for s in result["sides"]],
-            collapsed=collapsed,
+            collapsed=lost_org,
+            own_army_broken=own_broken,
             seat_stats=[_summarize_seat_turns(turns, 0), _summarize_seat_turns(turns, 1)],
             elapsed_seconds=round(time.monotonic() - start, 2),
         )

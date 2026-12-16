@@ -560,3 +560,113 @@ def test_vision_map_renderer_and_llm_benchmark_plot(tmp_path):
     ]
     fig = plot_llm_benchmark(sample_reports, tmp_path / "llm_bench.png")
     assert fig.exists() and fig.stat().st_size > 5000
+
+
+def test_12x12_strict_fog_concealed_unit_invariance():
+    """Halving concealed enemy HP/morale must not change any obs tensor or strict staff briefing."""
+    from clausewitz.llm.prompting import serialize_staff_briefing
+
+    env = WargameEnv(seed=42)
+    p = env.current_player
+    vis_u = env.visible_units(p)
+    concealed = next(u for u in env.alive_units(1 - p) if not vis_u[u.uid])
+    obs_before = encode_observation(env, p, strict_fog=True)
+    brief_before = serialize_staff_briefing(env, p, strict_fog=True)
+    concealed.hp *= 0.5
+    concealed.morale *= 0.5
+    obs_after = encode_observation(env, p, strict_fog=True)
+    brief_after = serialize_staff_briefing(env, p, strict_fog=True)
+    assert np.array_equal(obs_before.grid, obs_after.grid)
+    assert np.array_equal(obs_before.globals, obs_after.globals)
+    assert np.array_equal(obs_before.action_mask, obs_after.action_mask)
+    assert brief_before == brief_after
+
+
+def test_arena_concealed_unit_on_visible_terrain_and_seeded_policy(tmp_path):
+    """Arena state must send per-seat unit visibility and honor checkpoint agent seeds."""
+    from clausewitz.doctrine import Terrain
+    from clausewitz.server import AgentRegistry, ArenaManager
+
+    # Find or construct a concealed enemy unit sitting on a visible cover hex
+    env = WargameEnv(seed=42)
+    p0_vis = env.visibility_map(0)
+    vis_u0 = env.visible_units(0)
+    enemy = next(u for u in env.alive_units(1) if not vis_u0[u.uid])
+    # Place enemy in a visible COVER tile at distance >= 3 from all player 0 units so tile is visible but unit is concealed
+    from clausewitz.hexgrid import DISTANCE
+    p0_positions = [u.pos for u in env.alive_units(0)]
+    target_hex = next(
+        h for h in range(144)
+        if p0_vis[h] and env.unit_at(h) is None and min(DISTANCE[h, p] for p in p0_positions) >= 3
+    )
+    env.terrain[target_hex] = int(Terrain.COVER)
+    enemy.pos = target_hex
+    env._cache.clear()
+    assert env.visibility_map(0)[enemy.pos]
+    assert not env.visible_units(0)[enemy.uid]
+
+    reg = AgentRegistry(checkpoints_dir=tmp_path)
+    # Save a tiny dummy checkpoint and verify AgentRegistry passes `seed` into PolicyAgent.generator
+    net = HexPolicyNet(d_model=32, n_transformer_layers=1, n_heads=4, condition_on_doctrine=False)
+    ckpt = tmp_path / "naive_ppo_seed42.pt"
+    torch.save(
+        dict(method="naive_ppo", d_model=32, n_transformer_layers=1, n_heads=4, condition_on_doctrine=False, state_dict=net.state_dict()),
+        ckpt,
+    )
+    reg2 = AgentRegistry(checkpoints_dir=tmp_path)
+    spec = reg2.get("ckpt:naive_ppo_seed42")
+    a1 = spec.factory(101, False)
+    a2 = spec.factory(202, False)
+    assert a1.generator is not None and a2.generator is not None
+    assert a1.generator.initial_seed() == 101 and a2.generator.initial_seed() == 202
+
+    mgr = ArenaManager(registry=reg)
+    st = mgr.create_game(theater="schwerpunkt", seed=42, p0_agent="human", p1_agent="random")
+    match = mgr._games[st["game_id"]]
+    match.env = env
+    out = mgr._serialize(match)
+    assert enemy.uid not in out["vis_units0"]
+    assert out["vis0"][enemy.pos] == 1
+
+
+def test_benchmark_load_reports_filters_exact_seeds_and_config(tmp_path):
+    import json
+    from clausewitz.benchmark import load_reports
+
+    for sd, upd in ((42, 60), (43, 60)):
+        (tmp_path / f"run_naive_ppo_seed{sd}.json").write_text(
+            json.dumps(dict(method="naive_ppo", seed=sd, config=dict(updates_per_theater=upd)))
+        )
+    loaded = load_reports(tmp_path, methods=["naive_ppo"], seeds=[42], expected_config=dict(updates_per_theater=60))
+    assert [r["seed"] for r in loaded["naive_ppo"]] == [42]
+    with pytest.raises(ValueError, match="Config mismatch"):
+        load_reports(tmp_path, methods=["naive_ppo"], seeds=[42], expected_config=dict(updates_per_theater=99))
+
+
+def test_ewc_per_example_fisher_independent_of_batch_size():
+    """Analytical check: opposing per-example gradients must not cancel in EWC Fisher."""
+
+    class ToyLinearPolicy(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.w = torch.nn.Parameter(torch.zeros(1))
+
+        def forward(self, grids, globals_vec, masks, doctrines):
+            # grids[:, 0, 0, 0] is +1 or -1; logit0 = w*x, logit1 = 0 -> at w=0, p=(0.5, 0.5)
+            # For either sampled action a in {0, 1}, d/dw log p(a|x) = +/- 0.5 * x -> squared = 0.25 * x^2 = 0.25!
+            x = grids[:, 0, 0, 0]
+            logits = torch.stack([self.w * x, torch.zeros_like(x)], dim=-1)
+            return logits, torch.zeros_like(x), logits
+
+    grids = torch.zeros((2, 1, 1, 1))
+    grids[0, 0, 0, 0] = 1.0
+    grids[1, 0, 0, 0] = -1.0
+    dummy = torch.zeros((2, 1))
+
+    e1 = EWCAnchor()
+    e1.consolidate(ToyLinearPolicy(), grids, dummy, dummy, dummy, batch_size=1)
+    e2 = EWCAnchor()
+    e2.consolidate(ToyLinearPolicy(), grids, dummy, dummy, dummy, batch_size=2)
+    # Exact analytical Fisher for Bernoulli(0.5) with |x|=1 is 0.25 regardless of batch_size!
+    assert np.isclose(float(e1.fisher["w"].item()), 0.25, atol=1e-5)
+    assert np.isclose(float(e2.fisher["w"].item()), 0.25, atol=1e-5)

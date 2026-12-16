@@ -20,3 +20,17 @@ Evaluated on 36 locked held-out games vs. built-in `staff` (`6` seeds × `3` map
 | **Overall (36 games)** | `0.1389` | **`0.1667`** | `80.6%` | **`36.1%`** |
 
 Key takeaway: pure terminal rewards + auxiliary outcome heads cut army collapse rates by more than half across every map and doubled Waterloo Coalition win rate against `staff` (`0.333 → 0.667`), while highlighting how challenging offensive breakthroughs on `64×64` remain from sparse terminal outcomes alone.
+
+## Grand PPO v2 (`results_v2.json`, Multi-Order `max_orders=4` + PFSP Warm-Start, 2,037 Campaigns / 245,760 Steps)
+
+Upgraded `train.py` & `obs.py` to issue up to **4 non-overlapping corps orders per turn** (running the `64×64` UNet once per turn) and seeded a **Prioritized Fictitious Self-Play (PFSP)** warm-start (`self_play_start=0.65 → self_play_end=0.30`). Evaluated on **48 locked held-out games** (`8` seeds × `3` maps × `2` seats) vs. built-in `staff`:
+
+| Checkpoint | Overall vs. `staff` | Overall Margin | Waterloo (`s0 / s1`) | Austerlitz (`s0 / s1`) | Leipzig (`s0 / s1`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Init (`u0`) | `0.0833` | `-6.04` | `0.188` (`0.00 / 0.375`) | `0.000` (`0.00 / 0.00`) | `0.062` (`0.00 / 0.125`) |
+| **Peak Overall (`u50`, 635 eps)** | **`0.2188`** | `-5.06` | `0.375` (`0.00 / 0.750`) | **`0.094` (`0.125 / 0.062`)** | `0.188` (`0.125 / 0.250`) |
+| Peak Waterloo (`u100`, 1,272 eps) | `0.1667` | `-5.79` | **`0.438` (`0.00 / 0.875`)** | `0.000` | `0.062` (`0.125 / 0.00`) |
+| Peak Leipzig (`u125`, 1,592 eps) | `0.1979` | `-5.21` | `0.375` (`0.00 / 0.750`) | `0.000` | **`0.219` (`0.312 / 0.125`)** |
+| Final (`u160`, 2,037 eps) | `0.1458` | `-5.83` | `0.281` (`0.00 / 0.562`) | `0.031` (`0.00 / 0.062`) | `0.125` (`0.00 / 0.250`) |
+
+Key takeaway: 4-order turn capacity + PFSP unlocked **Waterloo Coalition `87.5%`** (u100), **Leipzig `21.9%`** (u125, France `31.2%`), and our **first Austerlitz breakthroughs** vs. `staff` (`9.4%` at u50, overall peak **`0.2188`**). Running constant `lr=3e-4` while annealing self-play down to `30%` caused late-stage oscillation (`0.2188 → 0.1458`), motivating cosine LR decay and best-checkpoint retention in future PyTorch runs.

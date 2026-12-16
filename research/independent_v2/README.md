@@ -37,4 +37,28 @@ Trained sequentially (2 rounds = 6 games per stage, 18 games / 72 `MasterAdamW` 
   - **Immediate avg score:** **`0.750`** (each stage strongly learned its target map: Austerlitz `1.000`, Leipzig `0.250 → 0.750`)
   - **Final avg score:** **`0.625`** (`CI [0.500, 0.792]`)
   - **Forward transfer (FWT):** **`+0.0625`** (`+0.375` zero-shot on Austerlitz after Waterloo; `-0.250` on Leipzig after Austerlitz)
-  - **Backward transfer (BWT) / Avg forgetting:** **`-0.1875` / `0.1875`** — Stage 3 (`Leipzig`) caused clear forgetting on Austerlitz (`1.000 / +4.75 → 0.625 / -1.75`, `-6.50` margin loss) and Waterloo (`+1.75 → -0.75`), creating a clean, reproducible `64×64` continual-learning benchmark for testing replay and KL anchoring next.
+  - **Backward transfer (BWT) / Avg forgetting:** **`-0.1875` / `0.1875`** — Stage 3 (`Leipzig`) caused clear forgetting on Austerlitz (`1.000 / +4.75 → 0.625 / -1.75`, `-6.50` margin loss) and Waterloo (`+1.75 → -0.75`), creating a clean, reproducible `64×64` continual-learning benchmark.
+
+## Three-Arm Equal-Budget Continual Learning (`cl_prior_kl_summary.json`, `cl_replay_kl_summary.json`, `final_eval_4seed.json`)
+
+Branched cleanly from the exact same Stage-1 Waterloo checkpoint (`sha256=5a224f0e...`) across the strictly equal **18-game / 72-step** budget (`seeds 81001–81018`), then verified with high-power **4-seed locked evaluation** (`[75001–75004]`, 24 games) and external **`vs staff`** matches (`[75001, 75002]`, 12 games):
+
+| CL Arm (18g / 72 steps) | 2-Seed Final `W / A / L` | 2-Seed Forgetting / BWT / FWT | **4-Seed Final `vs init`** (`24g`) | **4-Seed Austerlitz** | **External `vs staff`** (`12g`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Naive** (`6W→6A→6L`) | `0.50 / 0.625 / 0.75` (`0.625`) | `0.1875 / -0.1875 / +0.0625` | `0.4375` (`-1.92`) | `0.312` (`-3.88`) | **`0.2083`** (`-5.58`, `W=0.375`, `L=0.250`) |
+| **Arm A: Prior-KL** (`kl=0.20`, 48 states/map, 0 replay) | `0.50 / 1.00 / 0.125` (`0.542`) | **`0.0000 / 0.0000 / +0.1250`** | `0.4167` (`-0.83`) | **`0.562` (`+1.00`)** | `0.1667` (**`-5.17` best CL margin**) |
+| **Arm B: Replay + Prior-KL** (`kl=0.15`, `6W→4A2W→4L1W1A`) | `0.50 / 0.50 / 0.75` (`0.583`) | `0.1875* / 0.0000 / +0.1250` | **`0.5000` (`-0.29`)** | **`0.625` (`+1.00`)** | `0.0833` (`-6.50`) |
+
+*\*Arm B's `forgetting=0.1875` reflects Stage 1's zero-shot Austerlitz peak (`0.875`) before Stage 2; actual Stage 2 → Stage 3 backward transfer (`BWT`) was `0.0000`.*
+
+- **Exact stability–plasticity frontier:** `Prior-KL (kl=0.20)` eliminated 2-seed forgetting (`0.1875 → 0.0000`) and lifted 4-seed Austerlitz retention by **`+0.250` / `+4.88` margin** (`0.312 / -3.88 → 0.562 / +1.00`) with zero extra VRAM or rollouts, but stiffened Stage 3 Leipzig learning (`0.125` 2-seed / `0.188` 4-seed). `Replay + Prior-KL (kl=0.15)` broke that rigidity, recovering Stage 3 Leipzig (`0.750 / +4.00` on 2-seed) and achieving the **highest 4-seed retention overall (`0.5000`, Austerlitz `0.625 / +1.00`)**.
+- **Curriculum tempo bonus vs. `staff`:** With only 18 pure self-play games and zero `staff` exposure, `CL Naive`'s balanced tempo (`~27%` stop rate, `~1.28` orders/turn) scored **`0.2083` vs. `staff`** (Waterloo Coalition `0.750` `+1.50` margin, Leipzig France `0.500`), matching `Grand PPO v2`'s peak (`0.2188`) with 35× fewer games.
+
+## Joint `v2.1 + PFSP` Scaling & The Self-Play Tempo Trap (`round14_summary.json`, 42 Total Campaigns / 168 Steps)
+
+Resumed from `final_r8.safetensors` for Rounds 9–14 with rollout-only **Prioritized Fictitious Self-Play (PFSP)** (1/3 of games against frozen snapshots `[init, R4, R8, R10, R12]` loaded during rollout and freed before backward):
+
+- **4-Seed Locked Eval vs. `init` (`[75001–75004]`, 24 games):** **`0.7500`** (`95% CI [0.625, 0.875]`, margin **`+2.75`**, `CI [+0.88, +4.54]`) — cleanly beating `init` across every map (**Waterloo `0.625`** with first French wins/draws `0.250`, **Austerlitz `0.750`**, **Leipzig `0.875`** with Side 1 jumping `0.000 → 0.750`, curing Round 8's cycling!). Held up across both seed halves (`0.875` on `[75001, 75002]`, `0.625` on `[75003, 75004]`).
+- **The Self-Play Tempo Trap (Exposed by Visual Ablation & `vs staff`):**
+  - `v2.1 R14` drove its `stop_rate` down to `1–7%` (`1.84–1.96` orders/turn), creating an ultra-aggressive rush that crushed passive `init` even under **`blank` (`0.750`, `+3.00`)** and **`shuffled` (`0.833`, `+3.00`)** boards (intact `[75001, 75002]` still held a `+0.125` edge at `0.875`, preserving Waterloo's `23%` Coalition hold rate).
+  - Against coordinated external **`staff`** (`[75001–75004]`, 24 games), however, reckless order-spamming regressed from R8's `0.125` (`-4.58`) to **`0.0417` (`-6.21`)** — proving that internal self-play dominance against weak snapshots can actively diverge from out-of-distribution tactical robustness unless anchored by stronger opponents or tempo/visual regularization.

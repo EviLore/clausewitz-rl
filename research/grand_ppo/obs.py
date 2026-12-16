@@ -189,3 +189,31 @@ def build_order(obs: dict, corps: dict, actor_choice: int, mode_idx: int, target
     if mode not in UNTARGETED:
         order["target"] = int(target_cell)
     return [order]
+
+
+def build_orders_multi(
+    obs: dict,
+    corps: dict,
+    actors: list[int],
+    modes: list[int],
+    targets: list[int],
+) -> list[dict]:
+    """Decode up to K sequential corps picks into a deduplicated legal order list."""
+    orders: list[dict] = []
+    seen_corps: set[int] = set()
+    for a, m, t in zip(actors, modes, targets):
+        if a <= 0:
+            break
+        slot = int(a) - 1
+        if slot not in corps:
+            continue
+        cid = int(corps[slot]["corps_id"])
+        if cid in seen_corps:
+            continue
+        seen_corps.add(cid)
+        mode = obs["modes"][int(m)]
+        order = dict(c=cid, mode=mode)
+        if mode not in UNTARGETED:
+            order["target"] = int(t)
+        orders.append(order)
+    return orders

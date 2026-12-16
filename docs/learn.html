@@ -81,7 +81,7 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <div class="layout">
 <aside>
 <div class="tag">Learning path</div>
-<p id="progress" aria-live="polite"></p><progress id="meter" max="52" value="0" aria-label="Correct knowledge checks"></progress>
+<p id="progress" aria-live="polite"></p><progress id="meter" max="54" value="0" aria-label="Correct knowledge checks"></progress>
 <details open id="menu"><summary>Lessons</summary><div id="chapters"></div></details>
 <div class="flex"><button id="resume">Continue</button><button id="review">Review missed</button></div>
 <div id="saved" class="small"></div>
@@ -637,9 +637,35 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <p id="clStory" class="small"></p>
 </div>
 <p>Three findings stand out. First, Stage 1 on Waterloo alone produced strong <b>zero-shot forward transfer</b> to Austerlitz (<b>87.5%</b>, margin +4.25) <em>without</em> changing order frequency (stop rate stayed ~56–61%). Second, Stage 2 swept Austerlitz <b>4W–0L (100%, +4.75)</b> while lifting Waterloo’s margin by <b>+4.00 points</b> (−2.25 → +1.75) — positive backward transfer. Third, Stage 3 jumped Leipzig by <b>+50 points</b> (25% → 75%), but caused clear <b>catastrophic forgetting</b> on Austerlitz (100% / +4.75 → 62.5% / −1.75, a −6.50 margin drop) and slipped Waterloo back to −0.75.</p>
-<div class="rule">You now have a clean, reproducible 64×64 continual-learning benchmark (Immediate 75.0%, Final 62.5%, Forgetting 18.8%). The direct next test is a matched Replay + KL-anchored arm on the exact same 18 games to measure how much Austerlitz skill rehearsal preserves.</div>
-<p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/independent_v2/README.md">Read the full Independent v2 &amp; continual-learning report</a></p>
-<div class="print">Try all 52 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
+<div class="rule">You now have a clean, reproducible 64×64 continual-learning benchmark (Immediate 75.0%, Final 62.5%, Forgetting 18.8%). The direct next test is a matched Prior-KL and Replay+Prior-KL arm on the exact same 18 games to measure how much Austerlitz skill anchoring preserves.</div>
+</section>
+<section id="forgetting-fix" data-name="Forgetting & tempo">
+<div class="tag">Lesson 25 / Stability–Plasticity &amp; Self-Play Tempo</div>
+<h2>Fighting forgetting, PFSP self-play, and the tempo trap</h2>
+<p class="intro">Can we stop Austerlitz forgetting without choking Leipzig learning — and does scaling self-play with an opponent pool automatically produce a stronger player against built-in staff?</p>
+<p>To isolate forgetting cleanly, we branched two equal-budget continual-learning arms from the exact same Stage-1 Waterloo checkpoint across the same 18-game budget (72 <code>MasterAdamW</code> steps). <b>Arm A (Prior-State Behavioral KL)</b> captures 48 compact prior-map states per completed stage (~1.2 MB in CPU RAM, zero extra VRAM or rollouts) and adds exact forward KL <code>KL(p_ref || q_new)</code> (<code>kl_coef=0.20</code>). <b>Arm B (Equal-Budget Replay + Prior-KL)</b> blends live prior-map games (<code>6W → 4A+2W → 4L+1W+1A</code>) with gentler anchoring (<code>kl_coef=0.15</code>). We then ran high-power <b>4-seed evaluations</b> (<code>[75001–75004]</code>, 24 games) and external matches against built-in <code>staff</code>.</p>
+<div class="lab">
+<h3>Interactive · Three-arm Continual Learning &amp; Frontier Comparison</h3>
+<div class="controls">
+<label for="clArmSelect">Inspect 18-game continual-learning arm <select id="clArmSelect"><option value="naive">Naive Sequential (6W → 6A → 6L)</option><option value="prior_kl">Arm A · Prior-State Behavioral KL (kl=0.20, zero replay)</option><option value="replay_kl">Arm B · Equal-Budget Live Replay + Prior-KL (kl=0.15)</option></select></label>
+</div>
+<table><thead><tr><th>After Stage</th><th>Waterloo</th><th>Austerlitz</th><th>Leipzig</th></tr></thead>
+<tbody id="clArmMatrixBody"></tbody></table>
+<div class="trio">
+<div class="token">2-seed Forgetting / BWT <b id="clArmFgt"></b></div>
+<div class="token">4-seed Final vs init <b id="clArm4"></b></div>
+<div class="token">External vs staff <b id="clArmStaff"></b></div>
+</div>
+<p id="clArmStory" class="small"></p>
+<table><thead><tr><th>64×64 Model (Frontier Run)</th><th>Training Budget</th><th>4-Seed vs init</th><th>vs built-in staff</th><th>Key Diagnostic</th></tr></thead>
+<tbody id="frontierRows"></tbody></table>
+</div>
+<p>Three sharp empirical lessons emerged. First, <b>Prior-KL (kl=0.20) completely eliminated forgetting</b> on the 2-seed matrix (<code>0.00%</code> forgetting, <code>0.000</code> BWT) and boosted 4-seed Austerlitz retention from <code>31.2% (−3.88)</code> to <code>56.2% (+1.00)</code> — nearly +5 points of margin — but stiffened Stage 3 Leipzig learning (<code>12.5%</code>). <b>Arm B (Replay + Prior-KL)</b> broke that rigidity, recovering Leipzig to <code>75.0% (+4.00)</code> on 2-seed while earning the highest 4-seed continual-learning score overall (<b><code>50.0%</code></b>, Austerlitz <code>62.5% / +1.00</code>).</p>
+<p>Second, upgrading <code>Grand PPO v2</code> to 4 orders/turn plus PFSP warm-start over <b>2,037 campaigns</b> pushed Waterloo Coalition to <b>87.5%</b> at u100, Leipzig to <b>21.9%</b> at u125, and unlocked our first Austerlitz breakthroughs vs. <code>staff</code> (<b>21.88%</b> overall peak at u50) before constant-LR oscillation settled at 14.58%.</p>
+<p>Third, scaling Joint <code>v2.1 + PFSP</code> through Round 14 (42 games, playing 1/3 of games against frozen snapshots) cured Round 8’s Leipzig cycling and surged to a statistically clear <b>75.00%</b> against <code>init</code> across 4 unseen seeds (<code>95% CI [62.5%, 87.5%]</code>, margin <code>+2.75</code>; Waterloo <code>62.5%</code>, Austerlitz <code>75.0%</code>, Leipzig <code>87.5%</code>). Yet external evaluation caught a classic <b>self-play tempo trap</b>: R14 drove its stop rate down to <code>1–7%</code> (~1.9 orders/turn), overwhelming passive <code>init</code> even on blank/shuffled boards (<code>75.0% / 83.3%</code>) while falling to <b>4.17%</b> against coordinated <code>staff</code>. By contrast, moderate-tempo <b>CL Naive</b> (~27% stop rate, ~1.28 orders/turn) scored <b>20.83%</b> against <code>staff</code> (Waterloo Coalition <code>75%</code>, Leipzig France <code>50%</code>) after only 18 pure self-play games — matching Grand PPO v2’s peak with 35× fewer games and zero <code>staff</code> exposure.</p>
+<div class="rule">High internal self-play Elo does not guarantee external tactical strength. Pair locked multi-seed evaluations (4+ seeds) with external opponents and visual ablations — otherwise tempo exploits against weak self-play snapshots hide in plain sight.</div>
+<p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/independent_v2/README.md">Read the full Independent v2, 3-arm CL &amp; 4-seed report</a></p>
+<div class="print">Try all 54 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
 </section>
 </main></div>
 <script>
@@ -1144,6 +1170,41 @@ function renderCL(){
 $('clStage').onchange=renderCL;
 renderCL();
 
+// Lesson 25: Verified from results_v2.json, cl_prior_kl_summary.json, cl_replay_kl_summary.json, round14_summary.json and final_eval_4seed.json.
+const grandV21={"ppo_v2":{"episodes":2037,"steps":245760,"max_orders":4,"init_overall":0.0833,"peak_update":50,"peak_overall":0.2188,"peak_sites":{"waterloo":0.375,"austerlitz":0.0938,"leipzig":0.1875},"u100_wat_s1":0.875,"u125_lei":0.2188,"final_overall":0.1458},"cl_arms":{"naive":{"label":"Naive Sequential (6W \u2192 6A \u2192 6L)","scores":[[0.5,0.875,0.5],[0.5,1.0,0.25],[0.5,0.625,0.75]],"margins":[[-2.25,4.25,-0.5],[1.75,4.75,-2.0],[-0.75,-1.75,0.5]],"metrics":{"final_avg_score":0.625,"immediate_avg_score":0.75,"backward_transfer":-0.1875,"avg_forgetting":0.1875,"forward_transfer":0.0625},"eval4_score":0.4375,"eval4_margin":-1.917,"eval4_aust":0.3125,"eval4_aust_margin":-3.875,"staff_score":0.20833333333333334,"staff_margin":-5.583333333333333},"prior_kl":{"label":"Arm A \u00b7 Prior-State Behavioral KL (kl=0.20, zero replay)","scores":[[0.5,0.875,0.5],[0.5,1.0,0.375],[0.5,1.0,0.125]],"margins":[[-2.25,4.25,-0.5],[-1.25,3.0,-3.0],[0.5,3.75,-4.5]],"metrics":{"final_avg_score":0.5417,"immediate_avg_score":0.5417,"backward_transfer":0.0,"avg_forgetting":0.0,"forward_transfer":0.125},"eval4_score":0.4167,"eval4_margin":-0.833,"eval4_aust":0.5625,"eval4_aust_margin":1.0,"staff_score":0.16666666666666666,"staff_margin":-5.166666666666667},"replay_kl":{"label":"Arm B \u00b7 Equal-Budget Live Replay + Prior-KL (kl=0.15)","scores":[[0.5,0.875,0.5],[0.5,0.5,0.375],[0.5,0.5,0.75]],"margins":[[-2.25,4.25,-0.5],[-2.25,0.25,-2.0],[-0.25,1.5,4.0]],"metrics":{"final_avg_score":0.5833,"immediate_avg_score":0.5833,"backward_transfer":0.0,"avg_forgetting":0.1875,"forward_transfer":0.125},"eval4_score":0.5,"eval4_margin":-0.292,"eval4_aust":0.625,"eval4_aust_margin":1.0,"staff_score":0.08333333333333333,"staff_margin":-6.5}},"v21_r14":{"games":42,"steps":168,"vs_init_score":0.75,"vs_init_ci":[0.625,0.875],"vs_init_margin":2.75,"vs_init_sites":{"waterloo":0.625,"austerlitz":0.75,"leipzig":0.875},"vs_staff_score":0.041666666666666664,"vs_staff_margin":-6.208333333333333,"blank_score":0.75,"shuffled_score":0.8333333333333334}};
+
+const clArmStories={
+  naive:'Naive sequential PPO learns Leipzig strongly (+50 pts to 75%), but suffers clear Austerlitz forgetting (100% → 62.5% on 2-seed; 31.2% / −3.88 on 4-seed). Surprisingly, its balanced ~27% stop rate scored 20.83% vs built-in staff!',
+  prior_kl:'Prior-State Behavioral KL (kl=0.20, 48 cached states/map) eliminated 2-seed forgetting completely (0.00% forgetting, 0.000 BWT) and boosted 4-seed Austerlitz to 56.2% (+1.00, +4.88 margin saved!), while over-constraining Stage 3 Leipzig (12.5%).',
+  replay_kl:'Equal-Budget Replay + Prior-KL (kl=0.15, 6W → 4A+2W → 4L+1W+1A) restored Stage 3 Leipzig (75%, +4.00 on 2-seed), kept BWT=0.000, and won #1 4-seed CL retention (50.0%, Austerlitz 62.5% / +1.00), though its higher stop rate hurt vs staff (8.33%).'
+};
+function renderCLArm(){
+  const key=$('clArmSelect').value, arm=grandV21.cl_arms[key], body=$('clArmMatrixBody');
+  body.replaceChildren();
+  arm.scores.forEach((srow,i)=>{
+    const tr=body.insertRow();
+    const hdr=tr.insertCell();hdr.textContent=(i+1)+'. '+clNames[i];
+    if(i===2)tr.className='mark';
+    srow.forEach((sc,j)=>{
+      const mg=arm.margins[i][j], td=tr.insertCell();
+      const cls='cl-cell '+(sc>=0.75?'cl-hi':sc<=0.3?'cl-lo':'')+(i===2?' cl-active':'');
+      td.innerHTML='<div class="'+cls+'"><b>'+pct(sc)+'</b><small>'+(mg>=0?'+':'')+f(mg,2)+'</small></div>';
+    });
+  });
+  put('clArmFgt',pct(arm.metrics.avg_forgetting)+' / '+(arm.metrics.backward_transfer>=0?'+':'')+f(arm.metrics.backward_transfer,3));
+  put('clArm4',pct(arm.eval4_score)+' (Aust '+pct(arm.eval4_aust)+')');
+  put('clArmStaff',pct(arm.staff_score)+' ('+f(arm.staff_margin,2)+')');
+  put('clArmStory',clArmStories[key]);
+}
+$('clArmSelect').onchange=renderCLArm;
+renderCLArm();
+const pv2=grandV21.ppo_v2, r14d=grandV21.v21_r14, ca=grandV21.cl_arms;
+row('frontierRows','Grand PPO v2 (4-ord + PFSP)',[pv2.episodes+'g (staff+SP)','—',pct(pv2.peak_overall)+' peak / '+pct(pv2.final_overall)+' fin','Waterloo Coal. 87.5% (u100), first Austerlitz 9.4% (u50)'],String,true);
+row('frontierRows','VLM CL Naive (Stage 3)',['18g pure self-play',pct(ca.naive.eval4_score)+' (Aust '+pct(ca.naive.eval4_aust)+')',pct(ca.naive.staff_score)+' ('+f(ca.naive.staff_margin,2)+')','Balanced ~27% stop rate; highest VLM score vs staff!'],String,true);
+row('frontierRows','VLM CL Prior-KL (kl=0.20)',['18g pure self-play',pct(ca.prior_kl.eval4_score)+' (Aust '+pct(ca.prior_kl.eval4_aust)+')',pct(ca.prior_kl.staff_score)+' ('+f(ca.prior_kl.staff_margin,2)+')','0.00% 2-seed forgetting; best CL margin vs staff (−5.17)'],String);
+row('frontierRows','VLM CL Replay + Prior-KL',['18g equal-budget',pct(ca.replay_kl.eval4_score)+' (Aust '+pct(ca.replay_kl.eval4_aust)+')',pct(ca.replay_kl.staff_score)+' ('+f(ca.replay_kl.staff_margin,2)+')','#1 4-seed CL retention (50.0%) & Austerlitz (62.5%)'],String);
+row('frontierRows','Joint v2.1 + PFSP (R14)',[r14d.games+'g pure self-play',pct(r14d.vs_init_score)+' (+'+f(r14d.vs_init_margin,2)+')',pct(r14d.vs_staff_score)+' ('+f(r14d.vs_staff_margin,2)+')','Cured cycling (CI [62.5%, 87.5%]), but 1–7% stop rush!'],String,true);
+
 const questions=[
 ['You record one win, one draw and two losses. What is the mean score?','37.5%','25%','50%','The win and draw total 1.5 points across four games. Divide by four.'],
 ['A strategy has a 25% chance of being selected. Will it appear exactly once in four trials?','It might, but other counts are possible','Yes, every group of four must include one','It will win one in four games','Sampling is random. This probability governs selection and says nothing about the outcome.'],
@@ -1196,7 +1257,9 @@ const questions=[
 ['In the Round-8 visual ablation, what did shuffling 16×16 patches isolate that a blank board alone cannot?','Dependence on 2D spatial layout while holding the image’s color histogram constant','Whether the text prompt contained hidden coordinates','Whether PyTorch is faster than MLX','A blank board removes both layout and global colors; shuffling preserves colors while destroying geometry, exposing spatial dependence.'],
 ['What made Round 8’s +2.58 margin gain against built-in staff scientifically notable?','Staff was never used in training — the improvement came purely from self-play','Round 8 was trained exclusively against built-in staff','Built-in staff was weakened between Round 4 and Round 8','Keeping staff strictly outside training ensures gains against it measure genuine strategic progress rather than overfitting to one script.'],
 ['In the sequential 3×3 continual-learning run, what proved Stage 1’s 87.5% Austerlitz score was real transfer and not just order-count drift?','Stop rates stayed near the untrained baseline (~56–61%) while margin jumped +4.25','Stage 1 trained on Austerlitz before Waterloo','The policy issued five scheduled orders every turn','Unchanged stop rates rule out a trivial tempo hack, pointing to genuine map-general mode and spatial improvement.'],
-['Which drop in the 3×3 matrix measures catastrophic forgetting after Stage 3 (Leipzig)?','Austerlitz falling from 100% (+4.75) after Stage 2 down to 62.5% (−1.75) after Stage 3','Leipzig rising from 25% to 75% during Stage 3','Austerlitz starting at 87.5% after Stage 1','Forgetting compares a map’s peak earlier score with its score after training on later maps — here a 37.5-point (−6.50 margin) drop on Austerlitz.']
+['Which drop in the 3×3 matrix measures catastrophic forgetting after Stage 3 (Leipzig)?','Austerlitz falling from 100% (+4.75) after Stage 2 down to 62.5% (−1.75) after Stage 3','Leipzig rising from 25% to 75% during Stage 3','Austerlitz starting at 87.5% after Stage 1','Forgetting compares a map’s peak earlier score with its score after training on later maps — here a 37.5-point (−6.50 margin) drop on Austerlitz.'],
+['In the 3-arm continual-learning study, what stability–plasticity tradeoff separated Prior-KL (kl=0.20) from Equal-Budget Replay + Prior-KL (kl=0.15)?','Prior-KL cut 2-seed forgetting to 0% but stiffened Leipzig (12.5%), whereas Replay + Prior-KL restored Leipzig (75%) and earned the highest 4-seed retention (50%)','Prior-KL increased forgetting while Replay + Prior-KL trained for twice as many games','Both arms gave identical scores on every map and seed','All three arms used the exact same 18-game budget. Strong Prior-KL preserved Austerlitz completely at the cost of Stage 3 plasticity; blending live replay with gentler KL balanced both.'],
+['Why did Joint v2.1 + PFSP (Round 14) surge to 75.0% vs. init across 4 seeds while dropping to 4.17% against built-in staff?','It learned a high-tempo rush (~1.9 orders/turn, 1–7% stop rate) that overwhelms passive init even on blank boards but walks into coordinated staff defenses','Built-in staff was given extra armies during Round 14 evaluation','PFSP disabled the value critic and stopped all gradient updates','Self-play score against weak internal snapshots can diverge from out-of-distribution tactical strength — which is why external benchmarks and visual ablations are essential.']
 ];
 const pages=Array.from(document.querySelectorAll('main section')),key='clausewitz.learn.course1';
 let marks=questions.map(()=>0),current=0,storage=true;

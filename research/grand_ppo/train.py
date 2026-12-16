@@ -1,4 +1,13 @@
-"""Batched PyTorch PPO + GAE + auxiliary outcome trainer for 64x64 Clausewitz II."""
+"""Batched PyTorch PPO + GAE + auxiliary outcome trainer for 64x64 Clausewitz II.
+
+v2 upgrades:
+  - Multi-order turn capacity (up to `max_orders=4` corps orders per turn while
+    running the 64x64 UNet spatial trunk only ONCE per turn, eliminating the
+    1-order/turn mobilization handicap vs. built-in `staff`).
+  - PFSP (Prioritized Fictitious Self-Play) warm-start annealing into `staff` +
+    historical snapshot pool so offensive seats (Waterloo France, Austerlitz)
+    get balanced 50/50 win signal from update 1 instead of sparse-reward desert.
+"""
 from __future__ import annotations
 
 import argparse
@@ -15,10 +24,14 @@ from torch.distributions import Categorical
 
 from research.independent.orders import UNTARGETED
 from .model import GrandSpatialActorCritic
-from .obs import N_CELLS, N_GLOBAL_FEATURES, N_MODES, N_SPATIAL_CHANNELS, SITES, build_order
+from .obs import (
+    N_CELLS,
+    N_GLOBAL_FEATURES,
+    N_SPATIAL_CHANNELS,
+    SITES,
+    build_orders_multi,
+)
 from .vec_env import VecGrandEnv
-
-UNTARGETED_MODES = None  # Populated from obs["modes"]
 
 
 def _target_mask_for(routes, region_id: int) -> np.ndarray:
@@ -38,79 +51,116 @@ def act_batch(
     slots,
     device: torch.device,
     deterministic: bool = False,
+    max_orders: int = 4,
 ):
+    """Run spatial UNet once per turn and sample up to `max_orders` non-overlapping corps orders."""
     B = len(encs)
+    K = max(1, int(max_orders))
     spatial = torch.from_numpy(np.stack([e["spatial"] for e in encs])).to(device)
     glob = torch.from_numpy(np.stack([e["glob"] for e in encs])).to(device)
     corps_pos = torch.from_numpy(np.stack([e["corps_pos"] for e in encs])).to(device)
-    corps_mask = torch.from_numpy(np.stack([e["corps_mask"] for e in encs])).to(device)
+    base_cmask = np.stack([e["corps_mask"] for e in encs]).copy()  # [B, 17]
+    cmask_t = torch.from_numpy(base_cmask).to(device)
 
-    out = model.forward_heads(spatial, glob, corps_pos, corps_mask)
-    actor_dist = Categorical(logits=out["actor_logits"])
-    actor = out["actor_logits"].argmax(dim=-1) if deterministic else actor_dist.sample()
-    logp_actor = actor_dist.log_prob(actor)
+    out = model.forward_heads(spatial, glob, corps_pos, cmask_t)
+    # Keep raw unmasked actor logits (re-masked per micro-step k)
+    raw_ctx = out["ctx"]
+    raw_d64 = out["d64"]
+    raw_cfeats = out["c_feats"]
+    base_actor_logits = out["actor_logits"]  # already -1e9 on initially invalid slots
 
-    mode_logits, target_logits = model.mode_and_target_logits(
-        out["ctx"], out["d64"], out["c_feats"], actor
-    )
-    mode_dist = Categorical(logits=mode_logits)
-    mode = mode_logits.argmax(dim=-1) if deterministic else mode_dist.sample()
-    logp_mode = mode_dist.log_prob(mode)
+    cur_cmask = base_cmask.copy()
+    still_going = np.ones(B, dtype=np.bool_)
 
-    # Mask reachable targets for each env's selected corps
-    t_masks = np.zeros((B, N_CELLS), dtype=np.bool_)
-    is_active = (actor > 0).cpu().numpy()
-    actor_np = actor.cpu().numpy()
-    mode_np = mode.cpu().numpy()
-    has_target = np.zeros(B, dtype=np.bool_)
+    actor_arr = np.zeros((B, K), dtype=np.int64)
+    mode_arr = np.zeros((B, K), dtype=np.int64)
+    target_arr = np.zeros((B, K), dtype=np.int64)
+    step_valid = np.zeros((B, K), dtype=np.bool_)
+    is_active = np.zeros((B, K), dtype=np.bool_)
+    has_target = np.zeros((B, K), dtype=np.bool_)
+    cmask_steps = np.zeros((B, K, 17), dtype=np.bool_)
+    tmask_steps = np.zeros((B, K, N_CELLS), dtype=np.bool_)
+    lpa_arr = np.zeros((B, K), dtype=np.float32)
+    lpm_arr = np.zeros((B, K), dtype=np.float32)
+    lpt_arr = np.zeros((B, K), dtype=np.float32)
 
-    for i in range(B):
-        if is_active[i]:
-            slot = int(actor_np[i]) - 1
-            mode_name = slots[i].obs["modes"][int(mode_np[i])]
-            if mode_name not in UNTARGETED:
-                has_target[i] = True
-                reg = int(encs[i]["corps_regions"][slot])
-                t_masks[i] = _target_mask_for(slots[i].routes, reg)
+    for k in range(K):
+        cmask_steps[:, k] = cur_cmask
+        step_valid[:, k] = still_going
+        mask_k_t = torch.from_numpy(cur_cmask).to(device)
+        a_logits_k = base_actor_logits.masked_fill(~mask_k_t, -1e9)
+        actor_dist = Categorical(logits=a_logits_k)
+        actor_k = a_logits_k.argmax(dim=-1) if deterministic else actor_dist.sample()
+        lpa_k = actor_dist.log_prob(actor_k)
+
+        mode_logits_k, target_logits_k = model.mode_and_target_logits(
+            raw_ctx, raw_d64, raw_cfeats, actor_k
+        )
+        mode_dist = Categorical(logits=mode_logits_k)
+        mode_k = mode_logits_k.argmax(dim=-1) if deterministic else mode_dist.sample()
+        lpm_k = mode_dist.log_prob(mode_k)
+
+        actor_np = actor_k.cpu().numpy()
+        mode_np = mode_k.cpu().numpy()
+        act_now = still_going & (actor_np > 0)
+        t_masks = np.zeros((B, N_CELLS), dtype=np.bool_)
+        has_t_now = np.zeros(B, dtype=np.bool_)
+
+        for i in range(B):
+            if act_now[i]:
+                slot = int(actor_np[i]) - 1
+                mode_name = slots[i].obs["modes"][int(mode_np[i])]
+                if mode_name not in UNTARGETED:
+                    has_t_now[i] = True
+                    reg = int(encs[i]["corps_regions"][slot])
+                    t_masks[i] = _target_mask_for(slots[i].routes, reg)
+                else:
+                    t_masks[i, 0] = True
+                # Mask out chosen corps so it cannot be picked twice in the same turn
+                cur_cmask[i, int(actor_np[i])] = False
             else:
                 t_masks[i, 0] = True
-        else:
-            t_masks[i, 0] = True
+                still_going[i] = False
 
-    t_mask_t = torch.from_numpy(t_masks).to(device)
-    masked_t_logits = target_logits.masked_fill(~t_mask_t, -1e9)
-    target_dist = Categorical(logits=masked_t_logits)
-    target = masked_t_logits.argmax(dim=-1) if deterministic else target_dist.sample()
-    logp_target = target_dist.log_prob(target)
+        t_mask_t = torch.from_numpy(t_masks).to(device)
+        masked_t_logits = target_logits_k.masked_fill(~t_mask_t, -1e9)
+        target_dist = Categorical(logits=masked_t_logits)
+        target_k = masked_t_logits.argmax(dim=-1) if deterministic else target_dist.sample()
+        lpt_k = target_dist.log_prob(target_k)
 
-    has_target_t = torch.from_numpy(has_target).to(device)
-    is_active_t = torch.from_numpy(is_active).to(device)
-    # Normalized per-decision logp components (stored separately for clean PPO ratio)
-    total_logp = (
-        logp_actor
-        + is_active_t.float() * logp_mode
-        + has_target_t.float() * logp_target
-    )
+        actor_arr[:, k] = actor_np
+        mode_arr[:, k] = mode_np
+        target_arr[:, k] = target_k.cpu().numpy()
+        is_active[:, k] = act_now
+        has_target[:, k] = has_t_now
+        tmask_steps[:, k] = t_masks
+        lpa_arr[:, k] = lpa_k.cpu().numpy()
+        lpm_arr[:, k] = lpm_k.cpu().numpy()
+        lpt_arr[:, k] = lpt_k.cpu().numpy()
 
-    orders_list = []
-    target_np = target.cpu().numpy()
-    for i in range(B):
-        orders_list.append(
-            build_order(slots[i].obs, encs[i]["corps"], int(actor_np[i]), int(mode_np[i]), int(target_np[i]))
+    orders_list = [
+        build_orders_multi(
+            slots[i].obs,
+            encs[i]["corps"],
+            actor_arr[i].tolist(),
+            mode_arr[i].tolist(),
+            target_arr[i].tolist(),
         )
-
+        for i in range(B)
+    ]
     return dict(
         orders=orders_list,
-        actor=actor_np,
-        mode=mode_np,
-        target=target_np,
+        actor=actor_arr,
+        mode=mode_arr,
+        target=target_arr,
+        step_valid=step_valid,
         is_active=is_active,
         has_target=has_target,
-        target_mask=t_masks,
-        logp_actor=logp_actor.cpu().numpy(),
-        logp_mode=logp_mode.cpu().numpy(),
-        logp_target=logp_target.cpu().numpy(),
-        logp=total_logp.cpu().numpy(),
+        cmask_steps=cmask_steps,
+        tmask_steps=tmask_steps,
+        logp_actor=lpa_arr,
+        logp_mode=lpm_arr,
+        logp_target=lpt_arr,
         value=out["value"].cpu().numpy(),
     )
 
@@ -121,6 +171,7 @@ def evaluate_vs_staff(
     sites: tuple[str, ...] = SITES,
     seeds: list[int] | None = None,
     n_envs: int = 12,
+    max_orders: int = 4,
 ) -> dict:
     """Seat-swapped evaluation against built-in staff on held-out seeds across all sites."""
     model.eval()
@@ -142,12 +193,11 @@ def evaluate_vs_staff(
             live_ids = [i for i, a in enumerate(alive) if a]
             live_encs = [encs[i] for i in live_ids]
             live_slots = [vec.slots[i] for i in live_ids]
-            act = act_batch(model, live_encs, live_slots, device, deterministic=False)
+            act = act_batch(model, live_encs, live_slots, device, deterministic=False, max_orders=max_orders)
             orders = [[] for _ in range(vec.n_envs)]
             opps = ["staff" for _ in range(vec.n_envs)]
             for k, env_i in enumerate(live_ids):
                 orders[env_i] = act["orders"][k]
-            # Step only live envs
             futs = [
                 vec._pool.submit(vec._step_one, env_i, orders[env_i], opps[env_i])
                 for env_i in live_ids
@@ -198,7 +248,7 @@ def evaluate_vs_staff(
 
 def train(
     out_dir: Path,
-    updates: int = 80,
+    updates: int = 160,
     n_envs: int = 12,
     steps_per_update: int = 128,
     ppo_epochs: int = 4,
@@ -207,10 +257,12 @@ def train(
     gamma: float = 0.995,
     gae_lambda: float = 0.95,
     clip_eps: float = 0.2,
-    ent_coef: float = 0.015,
+    ent_coef: float = 0.012,
     vf_coef: float = 0.5,
-    aux_coef: float = 0.2,
-    self_play_frac: float = 0.25,
+    aux_coef: float = 0.25,
+    self_play_start: float = 0.65,
+    self_play_end: float = 0.30,
+    max_orders: int = 4,
     seed: int = 42,
     eval_seeds: int = 8,
 ):
@@ -219,22 +271,32 @@ def train(
     torch.manual_seed(seed)
     np.random.seed(seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"[grand_ppo] device={device} n_envs={n_envs} updates={updates}", flush=True)
+    K = max(1, int(max_orders))
+    print(f"[grand_ppo] device={device} n_envs={n_envs} updates={updates} max_orders={K}", flush=True)
 
     model = GrandSpatialActorCritic(width=64).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, eps=1e-5, weight_decay=1e-4)
     n_params = sum(p.numel() for p in model.parameters())
     print(f"[grand_ppo] params={n_params:,}", flush=True)
 
-    # Initial held-out eval before training
     t0 = time.monotonic()
     eval_seed_list = list(range(62001, 62001 + eval_seeds))
-    init_eval = evaluate_vs_staff(model, device, seeds=eval_seed_list, n_envs=n_envs)
-    print(f"[grand_ppo] init eval ({time.monotonic()-t0:.1f}s): overall={init_eval['overall_score']:.4f} {init_eval['by_site']}", flush=True)
+    init_eval = evaluate_vs_staff(model, device, seeds=eval_seed_list, n_envs=n_envs, max_orders=K)
+    print(
+        f"[grand_ppo] init eval ({time.monotonic()-t0:.1f}s): overall={init_eval['overall_score']:.4f} "
+        f"(W={init_eval['by_site']['waterloo']['score']:.3f} A={init_eval['by_site']['austerlitz']['score']:.3f} L={init_eval['by_site']['leipzig']['score']:.3f})",
+        flush=True,
+    )
 
     rng = np.random.default_rng(seed)
     train_seed_counter = 60000
-    opponent_pool: list[GrandSpatialActorCritic] = []
+    # Seed PFSP opponent pool with initial snapshot so self-play works from update 1!
+    init_snap = copy.deepcopy(model).eval()
+    for p in init_snap.parameters():
+        p.requires_grad_(False)
+    opponent_pool: list[GrandSpatialActorCritic] = [init_snap]
+    pool_wins: list[float] = [1.0]
+    pool_games: list[float] = [2.0]
     history = []
 
     def next_env_cfg():
@@ -244,6 +306,13 @@ def train(
         side = train_seed_counter % 2
         return site, train_seed_counter, side
 
+    def pick_pfsp_idx() -> int:
+        # PFSP: weight historical snapshots by (1 - wr)^2 so harder opponents get sampled more often
+        wrs = np.array([w / max(g, 1.0) for w, g in zip(pool_wins, pool_games)], dtype=np.float64)
+        weights = (1.0 - wrs + 0.15) ** 2
+        probs = weights / weights.sum()
+        return int(rng.choice(len(opponent_pool), p=probs))
+
     with VecGrandEnv(n_envs) as vec:
         init_cfgs = [next_env_cfg() for _ in range(n_envs)]
         encs, opp_encs = vec.reset_all(
@@ -251,31 +320,33 @@ def train(
             [c[1] for c in init_cfgs],
             [c[2] for c in init_cfgs],
         )
-        # Track episode buffers for terminal auxiliary targets (margin, collapse)
-        ep_start_step = [0] * n_envs
         ep_returns_window: list[dict] = []
 
         for upd in range(1, updates + 1):
             t_u = time.monotonic()
             model.eval()
             T = steps_per_update
-            # Pick a frozen self-play opponent for a fraction of envs if pool non-empty
-            use_sp = [bool(opponent_pool and rng.random() < self_play_frac) for _ in range(n_envs)]
-            sp_opp = opponent_pool[int(rng.integers(0, len(opponent_pool)))] if opponent_pool else None
+            frac = (upd - 1) / max(updates - 1, 1)
+            sp_prob = self_play_start + frac * (self_play_end - self_play_start)
+            use_sp = [bool(rng.random() < sp_prob) for _ in range(n_envs)]
+            sp_idx = pick_pfsp_idx()
+            sp_opp = opponent_pool[sp_idx]
 
             buf_spatial = np.zeros((T, n_envs, N_SPATIAL_CHANNELS, 64, 64), dtype=np.float32)
             buf_glob = np.zeros((T, n_envs, N_GLOBAL_FEATURES), dtype=np.float32)
             buf_cpos = np.zeros((T, n_envs, 16), dtype=np.int64)
             buf_cmask = np.zeros((T, n_envs, 17), dtype=np.bool_)
-            buf_actor = np.zeros((T, n_envs), dtype=np.int64)
-            buf_mode = np.zeros((T, n_envs), dtype=np.int64)
-            buf_target = np.zeros((T, n_envs), dtype=np.int64)
-            buf_active = np.zeros((T, n_envs), dtype=np.bool_)
-            buf_hastgt = np.zeros((T, n_envs), dtype=np.bool_)
-            buf_tmask = np.zeros((T, n_envs, N_CELLS), dtype=np.bool_)
-            buf_logp_a = np.zeros((T, n_envs), dtype=np.float32)
-            buf_logp_m = np.zeros((T, n_envs), dtype=np.float32)
-            buf_logp_t = np.zeros((T, n_envs), dtype=np.float32)
+            buf_cmask_k = np.zeros((T, n_envs, K, 17), dtype=np.bool_)
+            buf_actor = np.zeros((T, n_envs, K), dtype=np.int64)
+            buf_mode = np.zeros((T, n_envs, K), dtype=np.int64)
+            buf_target = np.zeros((T, n_envs, K), dtype=np.int64)
+            buf_valid = np.zeros((T, n_envs, K), dtype=np.bool_)
+            buf_active = np.zeros((T, n_envs, K), dtype=np.bool_)
+            buf_hastgt = np.zeros((T, n_envs, K), dtype=np.bool_)
+            buf_tmask = np.zeros((T, n_envs, K, N_CELLS), dtype=np.bool_)
+            buf_logp_a = np.zeros((T, n_envs, K), dtype=np.float32)
+            buf_logp_m = np.zeros((T, n_envs, K), dtype=np.float32)
+            buf_logp_t = np.zeros((T, n_envs, K), dtype=np.float32)
             buf_val = np.zeros((T, n_envs), dtype=np.float32)
             buf_rew = np.zeros((T, n_envs), dtype=np.float32)
             buf_done = np.zeros((T, n_envs), dtype=np.float32)
@@ -286,21 +357,20 @@ def train(
             ep_step_indices: list[list[int]] = [[] for _ in range(n_envs)]
 
             for t in range(T):
-                act = act_batch(model, encs, vec.slots, device, deterministic=False)
+                act = act_batch(model, encs, vec.slots, device, deterministic=False, max_orders=K)
                 opps: list = ["staff"] * n_envs
-                if sp_opp is not None:
-                    sp_ids = [i for i in range(n_envs) if use_sp[i]]
-                    if sp_ids:
-                        # Build temporary view-compatible wrappers for opponent
-                        opp_act = act_batch(
-                            sp_opp,
-                            [opp_encs[i] for i in sp_ids],
-                            [type("S", (), dict(obs=vec.slots[i].opp_obs, routes=vec.slots[i].routes))() for i in sp_ids],
-                            device,
-                            deterministic=False,
-                        )
-                        for k, ei in enumerate(sp_ids):
-                            opps[ei] = opp_act["orders"][k]
+                sp_ids = [i for i in range(n_envs) if use_sp[i]]
+                if sp_ids:
+                    opp_act = act_batch(
+                        sp_opp,
+                        [opp_encs[i] for i in sp_ids],
+                        [type("S", (), dict(obs=vec.slots[i].opp_obs, routes=vec.slots[i].routes))() for i in sp_ids],
+                        device,
+                        deterministic=False,
+                        max_orders=K,
+                    )
+                    for k_i, ei in enumerate(sp_ids):
+                        opps[ei] = opp_act["orders"][k_i]
 
                 for i in range(n_envs):
                     buf_spatial[t, i] = encs[i]["spatial"]
@@ -309,12 +379,14 @@ def train(
                     buf_cmask[t, i] = encs[i]["corps_mask"]
                     ep_step_indices[i].append(t)
 
+                buf_cmask_k[t] = act["cmask_steps"]
                 buf_actor[t] = act["actor"]
                 buf_mode[t] = act["mode"]
                 buf_target[t] = act["target"]
+                buf_valid[t] = act["step_valid"]
                 buf_active[t] = act["is_active"]
                 buf_hastgt[t] = act["has_target"]
-                buf_tmask[t] = act["target_mask"]
+                buf_tmask[t] = act["tmask_steps"]
                 buf_logp_a[t] = act["logp_actor"]
                 buf_logp_m[t] = act["logp_mode"]
                 buf_logp_t[t] = act["logp_target"]
@@ -326,8 +398,12 @@ def train(
                     buf_done[t, i] = 1.0 if r["done"] else 0.0
                     if r["done"]:
                         info = r["info"]
+                        info["vs_sp"] = use_sp[i]
                         ep_returns_window.append(info)
-                        # Backfill KataGo-style auxiliary outcome targets for this episode's steps in buffer
+                        if use_sp[i]:
+                            sc = 1.0 if info["reward"] > 0 else 0.5 if info["reward"] == 0 else 0.0
+                            pool_wins[sp_idx] += sc
+                            pool_games[sp_idx] += 1.0
                         for st in ep_step_indices[i]:
                             buf_aux_valid[st, i] = 1.0
                             buf_aux_margin[st, i] = float(np.clip(info["margin"] / 8.0, -2.0, 2.0))
@@ -339,7 +415,6 @@ def train(
                         encs[i] = r["enc"]
                         opp_encs[i] = r["enc_opp"]
 
-            # Bootstrap last value
             with torch.no_grad():
                 last_spatial = torch.from_numpy(np.stack([e["spatial"] for e in encs])).to(device)
                 last_glob = torch.from_numpy(np.stack([e["glob"] for e in encs])).to(device)
@@ -347,7 +422,6 @@ def train(
                 last_cmask = torch.from_numpy(np.stack([e["corps_mask"] for e in encs])).to(device)
                 last_val = model.forward_heads(last_spatial, last_glob, last_cpos, last_cmask)["value"].cpu().numpy()
 
-            # Compute GAE advantages & returns
             adv = np.zeros((T, n_envs), dtype=np.float32)
             last_gae = np.zeros(n_envs, dtype=np.float32)
             for t in reversed(range(T)):
@@ -358,27 +432,27 @@ def train(
                 adv[t] = last_gae
             ret = adv + buf_val
 
-            # Flatten batch
             N = T * n_envs
             b_spatial = torch.from_numpy(buf_spatial.reshape(N, N_SPATIAL_CHANNELS, 64, 64))
             b_glob = torch.from_numpy(buf_glob.reshape(N, N_GLOBAL_FEATURES))
             b_cpos = torch.from_numpy(buf_cpos.reshape(N, 16))
             b_cmask = torch.from_numpy(buf_cmask.reshape(N, 17))
-            b_actor = torch.from_numpy(buf_actor.reshape(N))
-            b_mode = torch.from_numpy(buf_mode.reshape(N))
-            b_target = torch.from_numpy(buf_target.reshape(N))
-            b_active = torch.from_numpy(buf_active.reshape(N))
-            b_hastgt = torch.from_numpy(buf_hastgt.reshape(N))
-            b_tmask = torch.from_numpy(buf_tmask.reshape(N, N_CELLS))
-            b_lpa = torch.from_numpy(buf_logp_a.reshape(N))
-            b_lpm = torch.from_numpy(buf_logp_m.reshape(N))
-            b_lpt = torch.from_numpy(buf_logp_t.reshape(N))
+            b_cmask_k = torch.from_numpy(buf_cmask_k.reshape(N, K, 17))
+            b_actor = torch.from_numpy(buf_actor.reshape(N, K))
+            b_mode = torch.from_numpy(buf_mode.reshape(N, K))
+            b_target = torch.from_numpy(buf_target.reshape(N, K))
+            b_valid = torch.from_numpy(buf_valid.reshape(N, K))
+            b_active = torch.from_numpy(buf_active.reshape(N, K))
+            b_hastgt = torch.from_numpy(buf_hastgt.reshape(N, K))
+            b_tmask = torch.from_numpy(buf_tmask.reshape(N, K, N_CELLS))
+            b_lpa = torch.from_numpy(buf_logp_a.reshape(N, K))
+            b_lpm = torch.from_numpy(buf_logp_m.reshape(N, K))
+            b_lpt = torch.from_numpy(buf_logp_t.reshape(N, K))
             b_adv = torch.from_numpy(adv.reshape(N))
             b_ret = torch.from_numpy(ret.reshape(N))
             b_auxv = torch.from_numpy(buf_aux_valid.reshape(N))
             b_auxm = torch.from_numpy(buf_aux_margin.reshape(N))
             b_auxc = torch.from_numpy(buf_aux_collapse.reshape(N))
-
             b_adv = (b_adv - b_adv.mean()) / (b_adv.std() + 1e-8)
 
             model.train()
@@ -393,42 +467,57 @@ def train(
                         b_cpos[mb].to(device),
                         b_cmask[mb].to(device),
                     )
-                    act_mb = b_actor[mb].to(device)
-                    mode_mb = b_mode[mb].to(device)
-                    tgt_mb = b_target[mb].to(device)
-                    active_mb = b_active[mb].to(device).float()
-                    hastgt_mb = b_hastgt[mb].to(device).float()
                     adv_mb = b_adv[mb].to(device)
                     ret_mb = b_ret[mb].to(device)
 
-                    dist_a = Categorical(logits=out["actor_logits"])
-                    lpa_new = dist_a.log_prob(act_mb)
-                    ent_a = dist_a.entropy()
-
-                    mode_logits, target_logits = model.mode_and_target_logits(
-                        out["ctx"], out["d64"], out["c_feats"], act_mb
-                    )
-                    dist_m = Categorical(logits=mode_logits)
-                    lpm_new = dist_m.log_prob(mode_mb)
-                    ent_m = dist_m.entropy()
-
-                    tmask_mb = b_tmask[mb].to(device)
-                    dist_t = Categorical(logits=target_logits.masked_fill(~tmask_mb, -1e9))
-                    lpt_new = dist_t.log_prob(tgt_mb)
-                    ent_t = dist_t.entropy()
-
-                    # Per-factor clipped PPO surrogate (prevents target head from swamping stop/actor)
                     def clip_pg(lp_new, lp_old, weight):
                         ratio = torch.exp((lp_new - lp_old).clamp(-10.0, 10.0))
                         s1 = ratio * adv_mb
                         s2 = torch.clamp(ratio, 1.0 - clip_eps, 1.0 + clip_eps) * adv_mb
                         return -(torch.minimum(s1, s2) * weight).sum() / weight.sum().clamp(min=1.0)
 
-                    pg_a = clip_pg(lpa_new, b_lpa[mb].to(device), torch.ones_like(active_mb))
-                    pg_m = clip_pg(lpm_new, b_lpm[mb].to(device), active_mb)
-                    pg_t = clip_pg(lpt_new, b_lpt[mb].to(device), hastgt_mb)
-                    pg_loss = pg_a + pg_m + pg_t
+                    pg_total = torch.tensor(0.0, device=device)
+                    ent_total = torch.tensor(0.0, device=device)
+                    k_active_steps = 0.0
+                    for k in range(K):
+                        val_k = b_valid[mb, k].to(device).float()
+                        if val_k.sum() < 1.0:
+                            continue
+                        k_active_steps += 1.0
+                        cmk = b_cmask_k[mb, k].to(device)
+                        act_k = b_actor[mb, k].to(device)
+                        mode_k = b_mode[mb, k].to(device)
+                        tgt_k = b_target[mb, k].to(device)
+                        active_k = b_active[mb, k].to(device).float()
+                        hastgt_k = b_hastgt[mb, k].to(device).float()
 
+                        a_logits_k = out["actor_logits"].masked_fill(~cmk, -1e9)
+                        dist_a = Categorical(logits=a_logits_k)
+                        lpa_new = dist_a.log_prob(act_k)
+                        ent_a = (dist_a.entropy() * val_k).sum() / val_k.sum().clamp(min=1.0)
+
+                        mode_logits_k, target_logits_k = model.mode_and_target_logits(
+                            out["ctx"], out["d64"], out["c_feats"], act_k
+                        )
+                        dist_m = Categorical(logits=mode_logits_k)
+                        lpm_new = dist_m.log_prob(mode_k)
+                        ent_m = (dist_m.entropy() * active_k).sum() / active_k.sum().clamp(min=1.0)
+
+                        tmk = b_tmask[mb, k].to(device)
+                        dist_t = Categorical(logits=target_logits_k.masked_fill(~tmk, -1e9))
+                        lpt_new = dist_t.log_prob(tgt_k)
+                        ent_t = (dist_t.entropy() * hastgt_k).sum() / hastgt_k.sum().clamp(min=1.0)
+
+                        pg_k = (
+                            clip_pg(lpa_new, b_lpa[mb, k].to(device), val_k)
+                            + clip_pg(lpm_new, b_lpm[mb, k].to(device), active_k)
+                            + clip_pg(lpt_new, b_lpt[mb, k].to(device), hastgt_k)
+                        )
+                        pg_total = pg_total + pg_k
+                        ent_total = ent_total + (ent_a + ent_m + 0.25 * ent_t)
+
+                    pg_loss = pg_total / max(k_active_steps, 1.0)
+                    ent = ent_total / max(k_active_steps, 1.0)
                     vf_loss = F.mse_loss(out["value"], ret_mb)
 
                     auxv_mb = b_auxv[mb].to(device)
@@ -437,14 +526,7 @@ def train(
                     aux_c_loss = (F.binary_cross_entropy_with_logits(out["aux_collapse"], b_auxc[mb].to(device), reduction="none") * auxv_mb).sum() / denom
                     aux_loss = aux_m_loss + aux_c_loss
 
-                    # Normalized entropy across heads
-                    ent = (
-                        ent_a.mean()
-                        + (ent_m * active_mb).sum() / active_mb.sum().clamp(min=1.0)
-                        + 0.25 * (ent_t * hastgt_mb).sum() / hastgt_mb.sum().clamp(min=1.0)
-                    )
                     loss = pg_loss + vf_coef * vf_loss + aux_coef * aux_loss - ent_coef * ent
-
                     optimizer.zero_grad()
                     loss.backward()
                     nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -455,13 +537,18 @@ def train(
                     aux_losses.append(float(aux_loss.item()))
                     ent_vals.append(float(ent.item()))
 
-            if upd % 15 == 0:
+            if upd % 12 == 0:
                 snap = copy.deepcopy(model).eval()
                 for p in snap.parameters():
                     p.requires_grad_(False)
                 opponent_pool.append(snap)
-                if len(opponent_pool) > 6:
-                    opponent_pool.pop(0)
+                pool_wins.append(1.0)
+                pool_games.append(2.0)
+                if len(opponent_pool) > 8:
+                    # Always preserve index 0 (initial anchor) and pop oldest middle snapshot
+                    opponent_pool.pop(1)
+                    pool_wins.pop(1)
+                    pool_games.pop(1)
 
             recent = ep_returns_window[-48:]
             train_wr = float(np.mean([1.0 if r["reward"] > 0 else 0.5 if r["reward"] == 0 else 0.0 for r in recent])) if recent else 0.5
@@ -469,6 +556,7 @@ def train(
                 update=upd,
                 steps=upd * N,
                 episodes=len(ep_returns_window),
+                sp_prob=round(sp_prob, 3),
                 train_score_48=round(train_wr, 4),
                 pg_loss=round(float(np.mean(pg_losses)), 4),
                 vf_loss=round(float(np.mean(vf_losses)), 4),
@@ -476,47 +564,60 @@ def train(
                 entropy=round(float(np.mean(ent_vals)), 3),
                 sec=round(time.monotonic() - t_u, 2),
             )
-            if upd % 20 == 0 or upd == updates:
-                ev = evaluate_vs_staff(model, device, seeds=eval_seed_list, n_envs=n_envs)
+            if upd % 25 == 0 or upd == updates:
+                ev = evaluate_vs_staff(model, device, seeds=eval_seed_list, n_envs=n_envs, max_orders=K)
                 row["eval"] = ev
                 print(
-                    f"[grand_ppo] upd={upd}/{updates} eps={row['episodes']} "
+                    f"[grand_ppo] upd={upd}/{updates} eps={row['episodes']} sp={sp_prob:.2f} "
                     f"train48={train_wr:.3f} eval_vs_staff={ev['overall_score']:.4f} "
                     f"(W={ev['by_site']['waterloo']['score']:.3f} A={ev['by_site']['austerlitz']['score']:.3f} L={ev['by_site']['leipzig']['score']:.3f}) "
                     f"vf={row['vf_loss']:.3f} {row['sec']}s",
                     flush=True,
                 )
-            elif upd % 5 == 0:
+            elif upd % 10 == 0:
                 print(
-                    f"[grand_ppo] upd={upd}/{updates} eps={row['episodes']} "
+                    f"[grand_ppo] upd={upd}/{updates} eps={row['episodes']} sp={sp_prob:.2f} "
                     f"train48={train_wr:.3f} pg={row['pg_loss']:.3f} vf={row['vf_loss']:.3f} "
                     f"aux={row['aux_loss']:.3f} ent={row['entropy']:.2f} {row['sec']}s",
                     flush=True,
                 )
             history.append(row)
 
-    ckpt_path = out_dir / "grand_ppo.pt"
-    torch.save(dict(model=model.state_dict(), config=dict(updates=updates, n_envs=n_envs, steps_per_update=steps_per_update, seed=seed)), ckpt_path)
+    ckpt_path = out_dir / "grand_ppo_v2.pt"
+    torch.save(
+        dict(model=model.state_dict(), config=dict(updates=updates, n_envs=n_envs, steps_per_update=steps_per_update, max_orders=K, seed=seed)),
+        ckpt_path,
+    )
     summary = dict(
         params=n_params,
+        max_orders=K,
         total_steps=updates * n_envs * steps_per_update,
         total_episodes=len(ep_returns_window),
         init_eval=init_eval,
         final_eval=history[-1]["eval"],
         history=history,
     )
-    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (out_dir / "summary_v2.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(f"[grand_ppo] DONE. Final eval vs staff: {summary['final_eval']['overall_score']:.4f}", flush=True)
     return summary
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--out", type=Path, default=Path("results/grand_ppo"))
-    p.add_argument("--updates", type=int, default=80)
+    p.add_argument("--out", type=Path, default=Path("results/grand_ppo_v2"))
+    p.add_argument("--updates", type=int, default=160)
     p.add_argument("--n-envs", type=int, default=12)
     p.add_argument("--steps", type=int, default=128)
+    p.add_argument("--max-orders", type=int, default=4)
     p.add_argument("--eval-seeds", type=int, default=8)
     p.add_argument("--seed", type=int, default=42)
     args = p.parse_args()
-    train(args.out, updates=args.updates, n_envs=args.n_envs, steps_per_update=args.steps, eval_seeds=args.eval_seeds, seed=args.seed)
+    train(
+        args.out,
+        updates=args.updates,
+        n_envs=args.n_envs,
+        steps_per_update=args.steps,
+        max_orders=args.max_orders,
+        eval_seeds=args.eval_seeds,
+        seed=args.seed,
+    )

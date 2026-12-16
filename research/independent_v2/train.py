@@ -196,6 +196,24 @@ def _ppo_decision_loss(model, batch, trace, old_lps, adv, ret_target, margin_tar
     return total, (pg_loss, vf_loss, aux_loss, mean_ent, mean_ratio)
 
 
+def _prior_kl_loss(model, batch, trace, ref_probs):
+    """Exact forward KL(p_ref || q_new) averaged across decision factors on cached prior-map states."""
+    import mlx.core as mx
+    import mlx.nn as nn
+
+    outputs = model(batch)
+    kl_terms = []
+    for p, p_ref_np in zip(trace, ref_probs, strict=True):
+        valid_idx = mx.array(p.valid)
+        logits = outputs[p.head][p.actor, valid_idx].astype(mx.float32)
+        log_q = nn.log_softmax(logits)
+        p_ref = mx.array(p_ref_np, dtype=mx.float32)
+        log_p = mx.log(mx.maximum(p_ref, 1e-8))
+        kl = mx.sum(mx.where(p_ref > 1e-8, p_ref * (log_p - log_q), 0.0))
+        kl_terms.append(kl)
+    return sum(kl_terms) / max(len(kl_terms), 1)
+
+
 def evaluate_v2(
     backend_c,
     model_c,
@@ -310,10 +328,13 @@ def evaluate_v2(
     return dict(
         board_mode=board_mode,
         vs_staff=vs_staff,
+        seeds=list(seeds),
         overall_paired_score=float(np.mean(all_pair_scores)),
         overall_score_ci95=bootstrap_ci(all_pair_scores),
         overall_paired_margin=float(np.mean(all_pair_margins)),
         overall_margin_ci95=bootstrap_ci(all_pair_margins),
+        all_pair_scores=[float(x) for x in all_pair_scores],
+        all_pair_margins=[float(x) for x in all_pair_margins],
         by_site=by_site,
     )
 
@@ -369,12 +390,27 @@ class V2Session:
             projector_warmup_steps=self.projector_warmup_steps,
         )
         self.grad_fn = nn.value_and_grad(self.model, _ppo_decision_loss)
+        self.kl_grad_fn = nn.value_and_grad(self.model, _prior_kl_loss)
         self.history: list[dict] = []
+        self.pfsp_stats: dict[str, dict[str, float]] = {}
+        self.last_episodes: list[dict] = []
         print(
             f"[v2] session ready trainable={self.counts} sites={self.sites} "
             f"resumed={resume_weights is not None}",
             flush=True,
         )
+
+    def _pick_pfsp_snapshot(self, opponent_pool: list[Path], rng: np.random.Generator) -> Path:
+        paths = [Path(p) for p in opponent_pool]
+        weights = []
+        for p in paths:
+            st = self.pfsp_stats.setdefault(p.name, dict(wins=1.0, games=2.0))
+            wr = st["wins"] / max(st["games"], 1.0)
+            weights.append((1.0 - wr + 0.15) ** 2)
+        w = np.asarray(weights, dtype=np.float64)
+        probs = w / w.sum()
+        idx = int(rng.choice(len(paths), p=probs))
+        return paths[idx]
 
     def run_round(
         self,
@@ -384,36 +420,77 @@ class V2Session:
         update_turns_per_game: int = 16,
         ppo_epochs: int = 2,
         micro_batch: int = 16,
+        round_sites: list[str] | tuple[str, ...] | None = None,
+        opponent_pool: list[Path] | None = None,
+        prior_kl_buffer=None,
+        kl_coef: float = 0.0,
+        kl_batch: int = 4,
     ) -> dict:
         import mlx.core as mx
         from mlx.utils import tree_map
-        from clausewitz.llm.route_learning import save
-        from .qwen import inputs_v2
+        from clausewitz.llm.route_learning import restore, save
+        from .qwen import inputs_v2, load_v2
 
         t_r = time.monotonic()
         self.model.eval()
         rng = np.random.default_rng(self.start_seed + rnd * 997)
         samples = []
         round_games = []
+        self.last_episodes = []
         base_idx = (rnd - 1) * games_per_round
+        pfsp_game_idx = (rnd - 1) % games_per_round if opponent_pool else -1
 
         for g in range(games_per_round):
             idx_global = base_idx + g
-            site = self.sites[idx_global % len(self.sites)]
+            if round_sites is not None:
+                site = str(round_sites[g % len(round_sites)])
+            else:
+                site = self.sites[idx_global % len(self.sites)]
             g_seed = self.start_seed + idx_global
+
+            opp_backend = None
+            opp_model = None
+            learner_side = None
+            opp_name = "self"
+            if opponent_pool and g == pfsp_game_idx:
+                snap_path = self._pick_pfsp_snapshot(opponent_pool, rng)
+                opp_name = snap_path.name
+                learner_side = (rnd - 1) % 2
+                mx.clear_cache()
+                opp_backend, opp_model, _ = load_v2(self.init_seed)
+                restore(opp_model, mx.load(str(snap_path)))
+                opp_model.eval()
+
             ep = collect_selfplay_episode(
                 self.backend,
                 self.model,
                 site,
                 g_seed,
+                opponent_backend=opp_backend,
+                opponent_model=opp_model,
+                learner_side=learner_side,
                 allow_schedule=self.allow_schedule,
                 max_orders=self.max_orders,
             )
+            if opp_model is not None:
+                sc = (
+                    1.0 if ep["returns"][learner_side] > 0
+                    else 0.5 if ep["returns"][learner_side] == 0
+                    else 0.0
+                )
+                st = self.pfsp_stats.setdefault(opp_name, dict(wins=1.0, games=2.0))
+                st["wins"] += sc
+                st["games"] += 1.0
+                del opp_model, opp_backend
             mx.clear_cache()
+
+            self.last_episodes.append(ep)
             round_games.append(
                 dict(
                     seed=g_seed,
                     site=site,
+                    opponent=opp_name,
+                    learner_side=learner_side,
                     returns=ep["returns"],
                     scores=ep["scores"],
                     turns=ep["turns"],
@@ -422,7 +499,7 @@ class V2Session:
             )
             print(
                 f"[v2 r{rnd}] game {g+1}/{games_per_round} {site} seed={g_seed} "
-                f"ret={ep['returns']} score={ep['scores']} ({ep['elapsed']:.1f}s)",
+                f"opp={opp_name} side={learner_side} ret={ep['returns']} score={ep['scores']} ({ep['elapsed']:.1f}s)",
                 flush=True,
             )
 
@@ -470,8 +547,12 @@ class V2Session:
                 for i in idxs:
                     samples[i]["adv_norm"] = 0.0
 
+        # Precompute multimodal inputs once per sample and reuse across PPO epochs
+        cached_batches = [inputs_v2(self.backend, s["obs"], s["board"], s["limit"]) for s in samples]
+
         self.model.train()
-        pg_logs, vf_logs, aux_logs, ent_logs, ratio_logs, opt_logs = [], [], [], [], [], []
+        pg_logs, vf_logs, aux_logs, ent_logs, ratio_logs, kl_logs, opt_logs = [], [], [], [], [], [], []
+        use_prior_kl = prior_kl_buffer is not None and len(prior_kl_buffer) > 0 and kl_coef > 0.0
         for _ in range(ppo_epochs):
             order = rng.permutation(len(samples)).tolist()
             for mb_start in range(0, len(order), micro_batch):
@@ -479,9 +560,9 @@ class V2Session:
                 if not mb_ids:
                     continue
                 acc = None
-                for sid in mb_ids:
+                for step_i, sid in enumerate(mb_ids):
                     s = samples[sid]
-                    batch = inputs_v2(self.backend, s["obs"], s["board"], s["limit"])
+                    batch = cached_batches[sid]
                     (_, (pg_l, vf_l, aux_l, ent_v, rat_v)), delta = self.grad_fn(
                         self.model,
                         batch,
@@ -504,12 +585,32 @@ class V2Session:
                     scaled = tree_map(lambda x: x.astype(mx.float32) / len(mb_ids), delta)
                     acc = scaled if acc is None else tree_map(lambda a, b: a + b, acc, scaled)
                     mx.eval(acc)
-                    del delta, scaled, batch
+                    del delta, scaled
+                    if (step_i + 1) % 8 == 0:
+                        mx.clear_cache()
+
+                if use_prior_kl:
+                    kl_samples = prior_kl_buffer.sample(rng, kl_batch)
+                    for ks in kl_samples:
+                        kb = inputs_v2(self.backend, ks["obs"], ks["board"], ks["limit"])
+                        kl_val, kl_delta = self.kl_grad_fn(self.model, kb, ks["trace"], ks["ref_probs"])
+                        mx.eval(kl_val, kl_delta)
+                        kl_logs.append(float(kl_val.item()))
+                        scaled_kl = tree_map(
+                            lambda x: x.astype(mx.float32) * (float(kl_coef) / len(kl_samples)),
+                            kl_delta,
+                        )
+                        acc = tree_map(lambda a, b: a + b, acc, scaled_kl)
+                        mx.eval(acc)
+                        del kl_delta, scaled_kl, kb
                     mx.clear_cache()
+
                 opt_stat = self.optimizer.step(self.model, acc, max_norm=1.0)
                 opt_logs.append(opt_stat)
                 del acc
                 mx.clear_cache()
+        del cached_batches
+        mx.clear_cache()
         self.model.eval()
 
         ckpt_path = self.out_dir / f"round_{rnd:02d}.safetensors"
@@ -526,12 +627,14 @@ class V2Session:
             vf_loss=round(float(np.mean(vf_logs)), 4),
             aux_loss=round(float(np.mean(aux_logs)), 4),
             entropy=round(float(np.mean(ent_logs)), 4),
+            kl_loss=round(float(np.mean(kl_logs)), 4) if kl_logs else 0.0,
             mean_ratio=round(float(np.mean(ratio_logs)), 4),
             ratio_min=round(float(np.min(ratio_logs)), 4),
             ratio_max=round(float(np.max(ratio_logs)), 4),
             delta_heads=round(float(np.mean([o["delta_heads"] for o in opt_logs])), 5),
             delta_lora=round(float(np.mean([o["delta_lora"] for o in opt_logs])), 5),
             delta_projector=round(float(np.mean([o["delta_projector"] for o in opt_logs])), 5),
+            pfsp_stats={k: dict(wins=round(v["wins"], 2), games=round(v["games"], 2)) for k, v in self.pfsp_stats.items()} if self.pfsp_stats else None,
             peak_gb=round(mx.get_peak_memory() / 1e9, 2),
             elapsed=round(time.monotonic() - t_r, 1),
             weights_sha256=hashlib.sha256(ckpt_path.read_bytes()).hexdigest(),
@@ -541,7 +644,7 @@ class V2Session:
         save_json(self.out_dir / "history.json", dict(trainable=self.counts, history=self.history))
         print(
             f"[v2 r{rnd}] opt_step={rec['opt_steps']} n={rec['n_samples']} "
-            f"pg={rec['pg_loss']:.4f} vf={rec['vf_loss']:.4f} ent={rec['entropy']:.3f} "
+            f"pg={rec['pg_loss']:.4f} vf={rec['vf_loss']:.4f} kl={rec['kl_loss']:.4f} ent={rec['entropy']:.3f} "
             f"ratio=[{rec['ratio_min']:.3f},{rec['ratio_max']:.3f}] "
             f"d_heads={rec['delta_heads']:.5f} d_lora={rec['delta_lora']:.5f} d_proj={rec['delta_projector']:.5f} "
             f"({rec['elapsed']}s)",
@@ -560,6 +663,10 @@ class V2Session:
         if hasattr(self, "grad_fn") and self.grad_fn is not None:
             del self.grad_fn
             self.grad_fn = None
+        if hasattr(self, "kl_grad_fn") and self.kl_grad_fn is not None:
+            del self.kl_grad_fn
+            self.kl_grad_fn = None
+        self.last_episodes = []
         mx.clear_cache()
         self.backend_init, self.model_init, _ = load_v2(self.init_seed)
         restore(self.model_init, mx.load(str(self.init_path)))

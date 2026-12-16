@@ -8,7 +8,7 @@ import torch
 
 from clausewitz.grand import GrandEnv
 from research.grand_ppo.model import GrandSpatialActorCritic
-from research.grand_ppo.obs import encode_observation, encode_terrain
+from research.grand_ppo.obs import build_orders_multi, encode_observation, encode_terrain
 from research.grand_ppo.train import train
 from research.independent.orders import components
 
@@ -66,6 +66,24 @@ def test_grand_spatial_model_forward_backward():
 
 
 @node
+def test_grand_ppo_build_orders_multi():
+    with GrandEnv() as env:
+        obs = env.reset(site="waterloo", seed=61001, side=0)
+        terrain_ch = encode_terrain(env.terrain["tiles"], obs["width"])
+        routes = components(env.terrain["tiles"], obs["width"])
+        enc = encode_observation(obs, terrain_ch, env.terrain["limit"], "waterloo", routes)
+        active_slots = sorted(enc["corps"].keys())
+        assert len(active_slots) >= 2
+        # Pick 2 distinct corps + duplicate + Stop -> must emit exactly 2 unique orders
+        a0, a1 = active_slots[0] + 1, active_slots[1] + 1
+        orders = build_orders_multi(obs, enc["corps"], [a0, a1, a0, 0], [0, 1, 0, 0], [10, 20, 30, 0])
+        assert len(orders) == 2
+        assert orders[0]["c"] != orders[1]["c"]
+        # Stop at index 0 halts immediately
+        assert build_orders_multi(obs, enc["corps"], [0, a0, a1, 0], [0, 0, 0, 0], [0, 10, 20, 0]) == []
+
+
+@node
 def test_grand_ppo_smoke_train_step(tmp_path):
     summary = train(
         tmp_path,
@@ -74,9 +92,11 @@ def test_grand_ppo_smoke_train_step(tmp_path):
         steps_per_update=8,
         ppo_epochs=1,
         minibatch_size=8,
+        max_orders=4,
         eval_seeds=1,
     )
-    assert (tmp_path / "grand_ppo.pt").exists()
-    assert (tmp_path / "summary.json").exists()
+    assert (tmp_path / "grand_ppo_v2.pt").exists()
+    assert (tmp_path / "summary_v2.json").exists()
+    assert summary["max_orders"] == 4
     assert summary["total_steps"] == 16
     assert 0.0 <= summary["final_eval"]["overall_score"] <= 1.0

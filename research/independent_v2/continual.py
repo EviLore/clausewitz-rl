@@ -1,20 +1,26 @@
 """Sequential cross-map continual learning (Waterloo -> Austerlitz -> Leipzig) for independent v2.
 
-Trains sequentially on one campaign map per stage from the same initial seed
-(`init=511`), evaluating all three maps (seat-swapped vs frozen initial policy)
-after every stage to construct the full 3x3 continual-learning score & margin
-retention matrix (final score, average forgetting, backward transfer, forward
-transfer) comparable directly to joint multi-map v2 training.
+Supports three equal-budget arms (18 games / 72 opt steps total across 3 stages):
+  - `naive`: Pure sequential PPO (6W -> 6A -> 6L).
+  - `prior_kl`: Sequential PPO (6W -> 6A -> 6L) + exact forward behavioral KL
+    regularization evaluated on compact cached prior-map states (`PriorKLBuffer`,
+    48 states/prior map, zero extra VRAM and zero extra training rollouts).
+  - `replay_kl`: Equal-budget interleaved live self-play replay (6W -> 4A+2W ->
+    4L+1W+1A) combined with `PriorKLBuffer` behavioral KL.
 """
 from __future__ import annotations
 
 import hashlib
+import json
+import pickle
 from pathlib import Path
 
 import numpy as np
 
 from research.independent.rollout import INIT, save_json
-from .train import SITES, V2Session, evaluate_v2
+from .train import SITES, V2Session, collect_selfplay_episode, evaluate_v2
+
+CL_MODES = ("naive", "prior_kl", "replay_kl")
 
 
 def compute_cl_metrics(matrix: list[list[float]], baseline: float = 0.5) -> dict[str, float]:
@@ -44,6 +50,133 @@ def compute_cl_metrics(matrix: list[list[float]], baseline: float = 0.5) -> dict
     )
 
 
+def replay_schedule(
+    stages: tuple[str, ...],
+    stage_idx: int,
+    rounds_per_stage: int = 2,
+    games_per_round: int = 3,
+) -> list[list[str]]:
+    """Return per-round site lists for strictly equal-budget live replay.
+
+    Stage 0 plays all games on stage 0. Each subsequent stage allocates
+    `games_per_round - 1` games per round to the current map and 1 replay game
+    rotating evenly across prior stages (e.g. 6W -> 4A+2W -> 4L+1W+1A).
+    """
+    cur = stages[stage_idx]
+    if stage_idx == 0 or games_per_round <= 1:
+        return [[cur] * games_per_round for _ in range(rounds_per_stage)]
+    priors = stages[:stage_idx]
+    out: list[list[str]] = []
+    for r in range(rounds_per_stage):
+        prior_site = priors[r % len(priors)]
+        out.append([cur] * (games_per_round - 1) + [prior_site])
+    return out
+
+
+class PriorKLBuffer:
+    """Compact CPU-RAM anchor buffer storing prior-map states & exact masked action probabilities."""
+
+    def __init__(self) -> None:
+        self.by_site: dict[str, list[dict]] = {}
+
+    def __len__(self) -> int:
+        return sum(len(v) for v in self.by_site.values())
+
+    def site_counts(self) -> dict[str, int]:
+        return {k: len(v) for k, v in sorted(self.by_site.items())}
+
+    def capture(
+        self,
+        backend,
+        model,
+        episodes: list[dict],
+        site: str,
+        per_site: int = 48,
+    ) -> int:
+        """Capture `per_site` stratified on-policy states from `site` with exact stage-end `ref_probs`."""
+        import mlx.core as mx
+        from .qwen import inputs_v2
+
+        site_eps = [ep for ep in episodes if ep["site"] == site]
+        candidates: list[dict] = []
+        shared_board = site_eps[0]["board"] if site_eps else None
+        for ep in site_eps:
+            for side in (0, 1):
+                for st in ep["trajs"][side]:
+                    if st["trace"]:
+                        candidates.append(
+                            dict(
+                                site=site,
+                                board=shared_board,
+                                limit=int(ep["limit"]),
+                                obs=st["obs"],
+                                trace=st["trace"],
+                            )
+                        )
+        if not candidates:
+            raise ValueError(f"No non-empty trajectory states found for site={site!r}")
+
+        n_keep = min(int(per_site), len(candidates))
+        idxs = np.linspace(0, len(candidates) - 1, n_keep, dtype=int)
+        model.eval()
+        captured: list[dict] = []
+        for idx in idxs:
+            c = candidates[int(idx)]
+            batch = inputs_v2(backend, c["obs"], c["board"], c["limit"])
+            outputs = model(batch)
+            ref_probs: list[np.ndarray] = []
+            for p in c["trace"]:
+                valid_idx = mx.array(p.valid)
+                logits = outputs[p.head][p.actor, valid_idx].astype(mx.float32)
+                probs = mx.softmax(logits, axis=-1)
+                mx.eval(probs)
+                ref_probs.append(np.asarray(probs, dtype=np.float32))
+            captured.append(
+                dict(
+                    site=site,
+                    board=c["board"],
+                    limit=c["limit"],
+                    obs=c["obs"],
+                    trace=c["trace"],
+                    ref_probs=ref_probs,
+                )
+            )
+            del batch, outputs
+        mx.clear_cache()
+        self.by_site[site] = captured
+        return len(captured)
+
+    def sample(self, rng: np.random.Generator, k: int) -> list[dict]:
+        """Balanced draw of `k` states evenly distributed across all stored prior sites."""
+        sites = sorted(s for s, items in self.by_site.items() if items)
+        if not sites or k <= 0:
+            return []
+        per = max(1, k // len(sites))
+        rem = k - per * len(sites)
+        chosen: list[dict] = []
+        for i, s in enumerate(sites):
+            items = self.by_site[s]
+            n = per + (1 if i < rem else 0)
+            replace = n > len(items)
+            idxs = rng.choice(len(items), size=n, replace=replace)
+            for idx in idxs:
+                chosen.append(items[int(idx)])
+        return chosen[:k]
+
+    def save(self, path: Path) -> None:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("wb") as fh:
+            pickle.dump(self.by_site, fh)
+
+    @classmethod
+    def load(cls, path: Path) -> PriorKLBuffer:
+        buf = cls()
+        with Path(path).open("rb") as fh:
+            buf.by_site = pickle.load(fh)
+        return buf
+
+
 class SequentialCLSession:
     """Runs K sequential map stages while evaluating all K maps after each stage."""
 
@@ -52,14 +185,26 @@ class SequentialCLSession:
         out_dir: Path,
         *,
         stages: tuple[str, ...] = SITES,
+        mode: str = "naive",
+        kl_coef: float = 0.0,
+        kl_batch: int = 4,
+        kl_per_site: int = 48,
         init_seed: int = INIT,
         start_seed: int = 81001,
         eval_seeds: list[int] | None = None,
         projector_warmup_steps: int = 6,
+        resume_weights: Path | None = None,
+        init_weights: Path | None = None,
     ) -> None:
+        if mode not in CL_MODES:
+            raise ValueError(f"Unknown CL mode {mode!r}; expected one of {CL_MODES}")
         self.out_dir = Path(out_dir)
         self.out_dir.mkdir(parents=True, exist_ok=True)
         self.stages = tuple(stages)
+        self.mode = mode
+        self.kl_coef = float(kl_coef)
+        self.kl_batch = int(kl_batch)
+        self.kl_per_site = int(kl_per_site)
         self.init_seed = int(init_seed)
         self.start_seed = int(start_seed)
         self.eval_seeds = list(eval_seeds or [75001, 75002])
@@ -71,10 +216,56 @@ class SequentialCLSession:
             allow_schedule=False,
             max_orders=2,
             projector_warmup_steps=projector_warmup_steps,
+            resume_weights=resume_weights,
+            init_weights=init_weights,
         )
+        self.kl_buffer = PriorKLBuffer()
         self.stage_reports: list[dict] = []
         self.score_matrix: list[list[float]] = []
         self.margin_matrix: list[list[float]] = []
+        self.branched_from_stage1: str | None = None
+
+    def preload_stage_report(self, report_path: Path, kl_buffer_path: Path | None = None) -> None:
+        """Reuse a verified Stage 1 report & optional saved PriorKLBuffer for controlled branching."""
+        report = json.loads(Path(report_path).read_text())
+        self.stage_reports.append(report)
+        self.score_matrix.append([float(x) for x in report["score_row"]])
+        self.margin_matrix.append([float(x) for x in report["margin_row"]])
+        self.branched_from_stage1 = str(report.get("weights_sha256", ""))
+        if kl_buffer_path is not None and Path(kl_buffer_path).exists():
+            self.kl_buffer = PriorKLBuffer.load(Path(kl_buffer_path))
+            print(
+                f"[v2-cl mode={self.mode}] loaded PriorKLBuffer {self.kl_buffer.site_counts()} "
+                f"from {kl_buffer_path}",
+                flush=True,
+            )
+
+    def capture_site_buffer(self, site: str, seeds: list[int], save_path: Path | None = None) -> int:
+        """Roll out `seeds` on `site` with current model to populate PriorKLBuffer after branching."""
+        import mlx.core as mx
+
+        self.sess.model.eval()
+        eps = []
+        for s in seeds:
+            ep = collect_selfplay_episode(
+                self.sess.backend,
+                self.sess.model,
+                site,
+                int(s),
+                allow_schedule=self.sess.allow_schedule,
+                max_orders=self.sess.max_orders,
+            )
+            eps.append(ep)
+            mx.clear_cache()
+        n = self.kl_buffer.capture(self.sess.backend, self.sess.model, eps, site=site, per_site=self.kl_per_site)
+        if save_path is not None:
+            self.kl_buffer.save(save_path)
+        print(
+            f"[v2-cl mode={self.mode}] captured {n} anchor states for {site} "
+            f"(total={self.kl_buffer.site_counts()})",
+            flush=True,
+        )
+        return n
 
     def run_stage(
         self,
@@ -92,7 +283,15 @@ class SequentialCLSession:
 
         site = self.stages[stage_idx]
         self.sess.sites = (site,)
+        sched = (
+            replay_schedule(self.stages, stage_idx, rounds_per_stage, games_per_round)
+            if self.mode == "replay_kl"
+            else [[site] * games_per_round for _ in range(rounds_per_stage)]
+        )
+        use_kl = self.mode in ("prior_kl", "replay_kl") and self.kl_coef > 0.0
+
         round_logs = []
+        stage_episodes = []
         for local_r in range(1, rounds_per_stage + 1):
             global_r = stage_idx * rounds_per_stage + local_r
             rec = self.sess.run_round(
@@ -101,11 +300,34 @@ class SequentialCLSession:
                 update_turns_per_game=update_turns_per_game,
                 ppo_epochs=ppo_epochs,
                 micro_batch=micro_batch,
+                round_sites=sched[local_r - 1],
+                prior_kl_buffer=self.kl_buffer if use_kl else None,
+                kl_coef=self.kl_coef if use_kl else 0.0,
+                kl_batch=self.kl_batch,
             )
             round_logs.append(rec)
+            stage_episodes.extend(self.sess.last_episodes)
 
         stage_ckpt = self.out_dir / f"stage_{stage_idx + 1}_{site}.safetensors"
         save(self.sess.model, stage_ckpt)
+
+        # Capture stage-end anchor states for future stages BEFORE clearing stage_episodes
+        if self.mode in ("prior_kl", "replay_kl") and stage_idx < len(self.stages) - 1:
+            n_cap = self.kl_buffer.capture(
+                self.sess.backend,
+                self.sess.model,
+                stage_episodes,
+                site=site,
+                per_site=self.kl_per_site,
+            )
+            self.kl_buffer.save(self.out_dir / f"kl_buffer_after_stage_{stage_idx + 1}.pkl")
+            print(
+                f"[v2-cl mode={self.mode}] captured {n_cap} anchor states for {site} "
+                f"(buffer={self.kl_buffer.site_counts()})",
+                flush=True,
+            )
+        del stage_episodes
+        self.sess.last_episodes = []
 
         # Evaluate across ALL maps against frozen initial policy without keeping a permanent second model in VRAM.
         mx.clear_cache()
@@ -136,6 +358,10 @@ class SequentialCLSession:
         report = dict(
             stage_index=stage_idx + 1,
             site=site,
+            mode=self.mode,
+            round_schedule=sched,
+            kl_coef=self.kl_coef if use_kl else 0.0,
+            kl_buffer_counts=self.kl_buffer.site_counts(),
             rounds=round_logs,
             eval_all_sites=ev,
             score_row=score_row,
@@ -146,6 +372,11 @@ class SequentialCLSession:
         save_json(self.out_dir / f"stage_{stage_idx + 1}_{site}.json", report)
 
         summary = dict(
+            mode=self.mode,
+            kl_coef=self.kl_coef,
+            kl_batch=self.kl_batch,
+            kl_per_site=self.kl_per_site,
+            branched_from_stage1=self.branched_from_stage1,
             stages=list(self.stages),
             eval_seeds=self.eval_seeds,
             score_matrix=self.score_matrix,
@@ -156,7 +387,7 @@ class SequentialCLSession:
             summary["cl_metrics"] = compute_cl_metrics(self.score_matrix)
         save_json(self.out_dir / "cl_summary.json", summary)
         print(
-            f"[v2-cl stage {stage_idx+1}/{len(self.stages)} {site}] "
+            f"[v2-cl mode={self.mode} stage {stage_idx+1}/{len(self.stages)} {site}] "
             f"scores={dict(zip(self.stages, score_row))} margins={dict(zip(self.stages, margin_row))}",
             flush=True,
         )

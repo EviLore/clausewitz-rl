@@ -153,3 +153,79 @@ def test_continual_learning_metrics_matrix():
     assert np.isclose(m["backward_transfer"], ((0.5 - 0.8) + (0.7 - 0.9)) / 2.0, atol=1e-4)
     assert np.isclose(m["avg_forgetting"], ((0.8 - 0.5) + (0.9 - 0.7)) / 2.0, atol=1e-4)
     assert np.isclose(m["forward_transfer"], ((0.6 - 0.5) + (0.7 - 0.5)) / 2.0, atol=1e-4)
+
+
+def test_replay_schedule_equal_budget():
+    from research.independent_v2.continual import replay_schedule
+
+    stages = ("waterloo", "austerlitz", "leipzig")
+    s0 = replay_schedule(stages, 0, rounds_per_stage=2, games_per_round=3)
+    s1 = replay_schedule(stages, 1, rounds_per_stage=2, games_per_round=3)
+    s2 = replay_schedule(stages, 2, rounds_per_stage=2, games_per_round=3)
+    assert s0 == [["waterloo", "waterloo", "waterloo"], ["waterloo", "waterloo", "waterloo"]]
+    assert s1 == [["austerlitz", "austerlitz", "waterloo"], ["austerlitz", "austerlitz", "waterloo"]]
+    assert s2 == [["leipzig", "leipzig", "waterloo"], ["leipzig", "leipzig", "austerlitz"]]
+    assert sum(len(r) for s in (s0, s1, s2) for r in s) == 18
+
+
+def test_prior_kl_loss_zero_at_identity_and_buffer_roundtrip(tmp_path):
+    mx = pytest.importorskip("mlx.core")
+    nn = pytest.importorskip("mlx.nn")
+    from research.independent.orders import Pick
+    from research.independent_v2.continual import PriorKLBuffer
+    from research.independent_v2.train import _prior_kl_loss
+
+    class TinyPolicy(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.kind_w = nn.Linear(4, 3, bias=True)
+            self.mode_w = nn.Linear(4, 7, bias=True)
+
+        def __call__(self, batch):
+            x = batch["x"]
+            return dict(
+                kind=self.kind_w(x),
+                mode=self.mode_w(x),
+            )
+
+    net = TinyPolicy()
+    batch = dict(x=mx.ones((1, 4), dtype=mx.float32))
+    out = net(batch)
+    trace = [
+        Pick(head="kind", actor=0, valid=(0, 1, 2), choice=1),
+        Pick(head="mode", actor=0, valid=(0, 2, 4, 6), choice=2),
+    ]
+    ref_probs = []
+    for p in trace:
+        logits = out[p.head][p.actor, mx.array(p.valid)].astype(mx.float32)
+        pr = mx.softmax(logits, axis=-1)
+        mx.eval(pr)
+        ref_probs.append(np.asarray(pr, dtype=np.float32))
+
+    # Zero KL at exact identity
+    kl0 = _prior_kl_loss(net, batch, trace, ref_probs)
+    mx.eval(kl0)
+    assert abs(float(kl0.item())) < 1e-5
+
+    # Perturbed distribution gives strictly positive KL and finite gradients
+    perturbed_ref = [np.array([0.8, 0.1, 0.1], dtype=np.float32), np.array([0.7, 0.1, 0.1, 0.1], dtype=np.float32)]
+    kl_val, grads = nn.value_and_grad(net, _prior_kl_loss)(net, batch, trace, perturbed_ref)
+    mx.eval(kl_val, grads)
+    assert float(kl_val.item()) > 1e-3
+    from mlx.utils import tree_flatten
+
+    assert all(np.isfinite(np.asarray(g.astype(mx.float32))).all() for _, g in tree_flatten(grads))
+
+    # Buffer balanced sampling + save/load roundtrip
+    buf = PriorKLBuffer()
+    buf.by_site["waterloo"] = [dict(site="waterloo", id=i) for i in range(10)]
+    buf.by_site["austerlitz"] = [dict(site="austerlitz", id=i) for i in range(10)]
+    rng = np.random.default_rng(123)
+    draw = buf.sample(rng, 4)
+    assert len(draw) == 4
+    assert sum(1 for d in draw if d["site"] == "waterloo") == 2
+    assert sum(1 for d in draw if d["site"] == "austerlitz") == 2
+    pkl = tmp_path / "kl_buf.pkl"
+    buf.save(pkl)
+    buf2 = PriorKLBuffer.load(pkl)
+    assert buf2.site_counts() == {"austerlitz": 10, "waterloo": 10}

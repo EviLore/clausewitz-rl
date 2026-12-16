@@ -1,0 +1,1836 @@
+{
+  "protocol": {
+    "rounds_total": 14,
+    "total_games": 42,
+    "total_opt_steps": 168,
+    "pfsp_start_round": 9,
+    "pfsp_pool": [
+      "v2_init",
+      "v2_r4",
+      "v2_r8",
+      "round_10",
+      "round_12"
+    ],
+    "resumed_from_r8_sha256": "0d57b0bf5b6f07772367df78e1cfafba8137e02f01ec0c11776bb7225d95b685"
+  },
+  "trainable": {
+    "projector": 27271680,
+    "lora": 2029056,
+    "heads": 8663310
+  },
+  "history_r1_r8": [
+    {
+      "round": 1,
+      "games": [
+        {
+          "seed": 71001,
+          "site": "waterloo",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            3.0,
+            5.0
+          ],
+          "turns": 108,
+          "elapsed": 280.1
+        },
+        {
+          "seed": 71002,
+          "site": "austerlitz",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            1.0,
+            9.0
+          ],
+          "turns": 112,
+          "elapsed": 109.5
+        },
+        {
+          "seed": 71003,
+          "site": "leipzig",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            8.0
+          ],
+          "turns": 144,
+          "elapsed": 139.8
+        }
+      ],
+      "n_samples": 96,
+      "opt_steps": 12,
+      "pg_loss": 0.0796,
+      "vf_loss": 0.2732,
+      "aux_loss": 0.3267,
+      "entropy": 0.7081,
+      "mean_ratio": 1.0515,
+      "ratio_min": 0.1153,
+      "ratio_max": 2.7734,
+      "delta_heads": 0.20593,
+      "delta_lora": 0.06633,
+      "delta_projector": 0.0323,
+      "peak_gb": 18.36,
+      "elapsed": 1064.5,
+      "weights_sha256": "97cd22a431a86b042d6e5c42834d9490c40dc8c0fb260163f7fd7570b0a474ec"
+    },
+    {
+      "round": 2,
+      "games": [
+        {
+          "seed": 71004,
+          "site": "waterloo",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            3.0,
+            5.0
+          ],
+          "turns": 108,
+          "elapsed": 111.4
+        },
+        {
+          "seed": 71005,
+          "site": "austerlitz",
+          "returns": [
+            1.0,
+            -1.0
+          ],
+          "scores": [
+            5.0,
+            1.0
+          ],
+          "turns": 112,
+          "elapsed": 116.6
+        },
+        {
+          "seed": 71006,
+          "site": "leipzig",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            4.0,
+            6.0
+          ],
+          "turns": 144,
+          "elapsed": 148.9
+        }
+      ],
+      "n_samples": 96,
+      "opt_steps": 24,
+      "pg_loss": -0.0117,
+      "vf_loss": 0.0933,
+      "aux_loss": 0.0675,
+      "entropy": 0.8196,
+      "mean_ratio": 0.9754,
+      "ratio_min": 0.4952,
+      "ratio_max": 2.3722,
+      "delta_heads": 0.12822,
+      "delta_lora": 0.02996,
+      "delta_projector": 0.03446,
+      "peak_gb": 18.36,
+      "elapsed": 843.7,
+      "weights_sha256": "3a826df0cbeda0af7e1a4a9a7c3fa02d5bc650f99121a2e394055fbf8ce1ed36"
+    },
+    {
+      "round": 3,
+      "games": [
+        {
+          "seed": 71007,
+          "site": "waterloo",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            4.0
+          ],
+          "turns": 108,
+          "elapsed": 111.9
+        },
+        {
+          "seed": 71008,
+          "site": "austerlitz",
+          "returns": [
+            1.0,
+            -1.0
+          ],
+          "scores": [
+            4.0,
+            1.0
+          ],
+          "turns": 112,
+          "elapsed": 122.1
+        },
+        {
+          "seed": 71009,
+          "site": "leipzig",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            2.0,
+            4.0
+          ],
+          "turns": 144,
+          "elapsed": 154.8
+        }
+      ],
+      "n_samples": 96,
+      "opt_steps": 36,
+      "pg_loss": 0.009,
+      "vf_loss": 0.0767,
+      "aux_loss": 0.0763,
+      "entropy": 0.6428,
+      "mean_ratio": 0.9817,
+      "ratio_min": 0.3289,
+      "ratio_max": 2.9925,
+      "delta_heads": 0.0867,
+      "delta_lora": 0.02558,
+      "delta_projector": 0.02916,
+      "peak_gb": 18.46,
+      "elapsed": 856.8,
+      "weights_sha256": "2c6c3a1ce8b67db29132620dbaf7061f3dbc376b71c935e5c5937a35ec44b168"
+    },
+    {
+      "round": 4,
+      "games": [
+        {
+          "seed": 71010,
+          "site": "waterloo",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            1.0
+          ],
+          "turns": 108,
+          "elapsed": 110.0
+        },
+        {
+          "seed": 71011,
+          "site": "austerlitz",
+          "returns": [
+            0.0,
+            0.0
+          ],
+          "scores": [
+            5.0,
+            5.0
+          ],
+          "turns": 112,
+          "elapsed": 121.5
+        },
+        {
+          "seed": 71012,
+          "site": "leipzig",
+          "returns": [
+            1.0,
+            -1.0
+          ],
+          "scores": [
+            4.0,
+            2.0
+          ],
+          "turns": 144,
+          "elapsed": 152.8
+        }
+      ],
+      "n_samples": 96,
+      "opt_steps": 48,
+      "pg_loss": -0.005,
+      "vf_loss": 0.044,
+      "aux_loss": 0.0192,
+      "entropy": 0.6026,
+      "mean_ratio": 1.0305,
+      "ratio_min": 0.548,
+      "ratio_max": 1.444,
+      "delta_heads": 0.07029,
+      "delta_lora": 0.02518,
+      "delta_projector": 0.03318,
+      "peak_gb": 18.46,
+      "elapsed": 860.9,
+      "weights_sha256": "b08d0af47ba97601f1757a90339a83f7047538007d5b7b0842d0b643c58fca81"
+    },
+    {
+      "round": 5,
+      "games": [
+        {
+          "seed": 71013,
+          "site": "waterloo",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            5.0
+          ],
+          "turns": 108,
+          "elapsed": 274.3
+        },
+        {
+          "seed": 71014,
+          "site": "austerlitz",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            1.0,
+            6.0
+          ],
+          "turns": 112,
+          "elapsed": 109.7
+        },
+        {
+          "seed": 71015,
+          "site": "leipzig",
+          "returns": [
+            1.0,
+            -1.0
+          ],
+          "scores": [
+            4.0,
+            2.0
+          ],
+          "turns": 144,
+          "elapsed": 142.3
+        }
+      ],
+      "n_samples": 96,
+      "opt_steps": 12,
+      "pg_loss": 0.0375,
+      "vf_loss": 0.082,
+      "aux_loss": 0.126,
+      "entropy": 0.5462,
+      "mean_ratio": 1.0931,
+      "ratio_min": 0.2651,
+      "ratio_max": 3.0411,
+      "delta_heads": 0.12738,
+      "delta_lora": 0.0663,
+      "delta_projector": 0.04664,
+      "peak_gb": 18.3,
+      "elapsed": 1059.7,
+      "weights_sha256": "763e381eb814c754c3d162265ecf9e3b2dd6f6526c8af622ef8b9392dd60030b"
+    },
+    {
+      "round": 6,
+      "games": [
+        {
+          "seed": 71016,
+          "site": "waterloo",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            5.0
+          ],
+          "turns": 108,
+          "elapsed": 111.3
+        },
+        {
+          "seed": 71017,
+          "site": "austerlitz",
+          "returns": [
+            0.0,
+            0.0
+          ],
+          "scores": [
+            1.0,
+            1.0
+          ],
+          "turns": 112,
+          "elapsed": 117.4
+        },
+        {
+          "seed": 71018,
+          "site": "leipzig",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            10.0
+          ],
+          "turns": 144,
+          "elapsed": 154.0
+        }
+      ],
+      "n_samples": 96,
+      "opt_steps": 24,
+      "pg_loss": 0.0395,
+      "vf_loss": 0.0496,
+      "aux_loss": 0.2431,
+      "entropy": 0.464,
+      "mean_ratio": 0.8924,
+      "ratio_min": 0.2359,
+      "ratio_max": 1.9118,
+      "delta_heads": 0.06726,
+      "delta_lora": 0.03401,
+      "delta_projector": 0.02993,
+      "peak_gb": 18.42,
+      "elapsed": 848.6,
+      "weights_sha256": "4e2fe893661ede991ba3ba431bd64e565f3c859a4f47f07316e779e76551961f"
+    },
+    {
+      "round": 7,
+      "games": [
+        {
+          "seed": 71019,
+          "site": "waterloo",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            5.0
+          ],
+          "turns": 108,
+          "elapsed": 116.5
+        },
+        {
+          "seed": 71020,
+          "site": "austerlitz",
+          "returns": [
+            1.0,
+            -1.0
+          ],
+          "scores": [
+            1.0,
+            0.0
+          ],
+          "turns": 112,
+          "elapsed": 121.5
+        },
+        {
+          "seed": 71021,
+          "site": "leipzig",
+          "returns": [
+            0.0,
+            0.0
+          ],
+          "scores": [
+            4.0,
+            4.0
+          ],
+          "turns": 144,
+          "elapsed": 154.3
+        }
+      ],
+      "n_samples": 96,
+      "opt_steps": 36,
+      "pg_loss": -0.0205,
+      "vf_loss": 0.0452,
+      "aux_loss": 0.0403,
+      "entropy": 0.4548,
+      "mean_ratio": 0.9226,
+      "ratio_min": 0.4827,
+      "ratio_max": 1.8013,
+      "delta_heads": 0.07231,
+      "delta_lora": 0.02785,
+      "delta_projector": 0.02937,
+      "peak_gb": 18.42,
+      "elapsed": 856.0,
+      "weights_sha256": "23160ee3d7ba9dc63cd76f512068635dc4aef16a7843a72f1bf02d687501b60b"
+    },
+    {
+      "round": 8,
+      "games": [
+        {
+          "seed": 71022,
+          "site": "waterloo",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            4.0
+          ],
+          "turns": 108,
+          "elapsed": 111.2
+        },
+        {
+          "seed": 71023,
+          "site": "austerlitz",
+          "returns": [
+            1.0,
+            -1.0
+          ],
+          "scores": [
+            7.0,
+            3.0
+          ],
+          "turns": 112,
+          "elapsed": 119.6
+        },
+        {
+          "seed": 71024,
+          "site": "leipzig",
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            2.0,
+            8.0
+          ],
+          "turns": 144,
+          "elapsed": 154.6
+        }
+      ],
+      "n_samples": 96,
+      "opt_steps": 48,
+      "pg_loss": -0.0116,
+      "vf_loss": 0.0568,
+      "aux_loss": 0.127,
+      "entropy": 0.5684,
+      "mean_ratio": 0.9466,
+      "ratio_min": 0.3592,
+      "ratio_max": 1.9157,
+      "delta_heads": 0.08442,
+      "delta_lora": 0.02271,
+      "delta_projector": 0.02683,
+      "peak_gb": 18.42,
+      "elapsed": 856.1,
+      "weights_sha256": "0d57b0bf5b6f07772367df78e1cfafba8137e02f01ec0c11776bb7225d95b685"
+    }
+  ],
+  "history_r9_r14": [
+    {
+      "round": 9,
+      "games": [
+        {
+          "seed": 71025,
+          "site": "waterloo",
+          "opponent": "self",
+          "learner_side": null,
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            5.0
+          ],
+          "turns": 108,
+          "elapsed": 36.6
+        },
+        {
+          "seed": 71026,
+          "site": "austerlitz",
+          "opponent": "self",
+          "learner_side": null,
+          "returns": [
+            0.0,
+            0.0
+          ],
+          "scores": [
+            1.0,
+            1.0
+          ],
+          "turns": 112,
+          "elapsed": 37.1
+        },
+        {
+          "seed": 71027,
+          "site": "leipzig",
+          "opponent": "v2_r4.safetensors",
+          "learner_side": 0,
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            2.0,
+            6.0
+          ],
+          "turns": 144,
+          "elapsed": 49.3
+        }
+      ],
+      "n_samples": 80,
+      "opt_steps": 10,
+      "pg_loss": 0.0373,
+      "vf_loss": 0.1351,
+      "aux_loss": 0.0654,
+      "entropy": 0.4734,
+      "kl_loss": 0.0,
+      "mean_ratio": 1.0218,
+      "ratio_min": 0.0485,
+      "ratio_max": 3.0271,
+      "delta_heads": 0.14771,
+      "delta_lora": 0.0685,
+      "delta_projector": 0.05129,
+      "pfsp_stats": {
+        "v2_init.safetensors": {
+          "wins": 1.0,
+          "games": 2.0
+        },
+        "v2_r4.safetensors": {
+          "wins": 1.0,
+          "games": 3.0
+        },
+        "v2_r8.safetensors": {
+          "wins": 1.0,
+          "games": 2.0
+        }
+      },
+      "peak_gb": 19.13,
+      "elapsed": 328.4,
+      "weights_sha256": "f476e26380423608c7f3eca949b29260ccc6da196e0a615b99fc41e343aa115d"
+    },
+    {
+      "round": 10,
+      "games": [
+        {
+          "seed": 71028,
+          "site": "waterloo",
+          "opponent": "v2_r4.safetensors",
+          "learner_side": 1,
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            5.0
+          ],
+          "turns": 108,
+          "elapsed": 39.2
+        },
+        {
+          "seed": 71029,
+          "site": "austerlitz",
+          "opponent": "self",
+          "learner_side": null,
+          "returns": [
+            1.0,
+            -1.0
+          ],
+          "scores": [
+            3.0,
+            2.0
+          ],
+          "turns": 112,
+          "elapsed": 39.4
+        },
+        {
+          "seed": 71030,
+          "site": "leipzig",
+          "opponent": "self",
+          "learner_side": null,
+          "returns": [
+            1.0,
+            -1.0
+          ],
+          "scores": [
+            8.0,
+            0.0
+          ],
+          "turns": 144,
+          "elapsed": 51.6
+        }
+      ],
+      "n_samples": 80,
+      "opt_steps": 20,
+      "pg_loss": -0.0046,
+      "vf_loss": 0.1028,
+      "aux_loss": 0.1974,
+      "entropy": 0.4142,
+      "kl_loss": 0.0,
+      "mean_ratio": 0.9504,
+      "ratio_min": 0.1726,
+      "ratio_max": 2.6412,
+      "delta_heads": 0.09606,
+      "delta_lora": 0.03771,
+      "delta_projector": 0.02668,
+      "pfsp_stats": {
+        "v2_init.safetensors": {
+          "wins": 1.0,
+          "games": 2.0
+        },
+        "v2_r4.safetensors": {
+          "wins": 2.0,
+          "games": 4.0
+        },
+        "v2_r8.safetensors": {
+          "wins": 1.0,
+          "games": 2.0
+        }
+      },
+      "peak_gb": 19.13,
+      "elapsed": 336.1,
+      "weights_sha256": "1d736f9cc988ea9c1471afbc39ca1bb090cab0d1980ccac7d63306c3f4ca2d6b"
+    },
+    {
+      "round": 11,
+      "games": [
+        {
+          "seed": 71031,
+          "site": "waterloo",
+          "opponent": "self",
+          "learner_side": null,
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            4.0
+          ],
+          "turns": 108,
+          "elapsed": 39.7
+        },
+        {
+          "seed": 71032,
+          "site": "austerlitz",
+          "opponent": "v2_init.safetensors",
+          "learner_side": 0,
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            3.0,
+            5.0
+          ],
+          "turns": 112,
+          "elapsed": 40.1
+        },
+        {
+          "seed": 71033,
+          "site": "leipzig",
+          "opponent": "self",
+          "learner_side": null,
+          "returns": [
+            1.0,
+            -1.0
+          ],
+          "scores": [
+            8.0,
+            0.0
+          ],
+          "turns": 144,
+          "elapsed": 50.9
+        }
+      ],
+      "n_samples": 80,
+      "opt_steps": 30,
+      "pg_loss": 0.0146,
+      "vf_loss": 0.0817,
+      "aux_loss": 0.1706,
+      "entropy": 0.4781,
+      "kl_loss": 0.0,
+      "mean_ratio": 1.0166,
+      "ratio_min": 0.3689,
+      "ratio_max": 3.666,
+      "delta_heads": 0.0803,
+      "delta_lora": 0.02724,
+      "delta_projector": 0.02518,
+      "pfsp_stats": {
+        "v2_init.safetensors": {
+          "wins": 1.0,
+          "games": 3.0
+        },
+        "v2_r4.safetensors": {
+          "wins": 2.0,
+          "games": 4.0
+        },
+        "v2_r8.safetensors": {
+          "wins": 1.0,
+          "games": 2.0
+        },
+        "round_10.safetensors": {
+          "wins": 1.0,
+          "games": 2.0
+        }
+      },
+      "peak_gb": 19.23,
+      "elapsed": 340.5,
+      "weights_sha256": "f5aad2f676c204df8f2b2ddc222bc249ea7419a6528847ab0551f3d3397355aa"
+    },
+    {
+      "round": 12,
+      "games": [
+        {
+          "seed": 71034,
+          "site": "waterloo",
+          "opponent": "self",
+          "learner_side": null,
+          "returns": [
+            0.0,
+            0.0
+          ],
+          "scores": [
+            0.0,
+            0.0
+          ],
+          "turns": 108,
+          "elapsed": 39.3
+        },
+        {
+          "seed": 71035,
+          "site": "austerlitz",
+          "opponent": "self",
+          "learner_side": null,
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            7.0
+          ],
+          "turns": 112,
+          "elapsed": 40.9
+        },
+        {
+          "seed": 71036,
+          "site": "leipzig",
+          "opponent": "round_10.safetensors",
+          "learner_side": 1,
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            10.0
+          ],
+          "turns": 144,
+          "elapsed": 50.1
+        }
+      ],
+      "n_samples": 80,
+      "opt_steps": 40,
+      "pg_loss": -0.0029,
+      "vf_loss": 0.0626,
+      "aux_loss": 0.3533,
+      "entropy": 0.4595,
+      "kl_loss": 0.0,
+      "mean_ratio": 0.9827,
+      "ratio_min": 0.036,
+      "ratio_max": 2.2005,
+      "delta_heads": 0.07376,
+      "delta_lora": 0.0299,
+      "delta_projector": 0.02932,
+      "pfsp_stats": {
+        "v2_init.safetensors": {
+          "wins": 1.0,
+          "games": 3.0
+        },
+        "v2_r4.safetensors": {
+          "wins": 2.0,
+          "games": 4.0
+        },
+        "v2_r8.safetensors": {
+          "wins": 1.0,
+          "games": 2.0
+        },
+        "round_10.safetensors": {
+          "wins": 2.0,
+          "games": 3.0
+        }
+      },
+      "peak_gb": 19.23,
+      "elapsed": 339.5,
+      "weights_sha256": "ad2122cc7f4294b36dac02bc91f73029932998927055e9da9a9b1f009a05cd18"
+    },
+    {
+      "round": 13,
+      "games": [
+        {
+          "seed": 71037,
+          "site": "waterloo",
+          "opponent": "v2_init.safetensors",
+          "learner_side": 0,
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            1.0,
+            4.0
+          ],
+          "turns": 108,
+          "elapsed": 39.4
+        },
+        {
+          "seed": 71038,
+          "site": "austerlitz",
+          "opponent": "self",
+          "learner_side": null,
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            3.0,
+            5.0
+          ],
+          "turns": 112,
+          "elapsed": 41.0
+        },
+        {
+          "seed": 71039,
+          "site": "leipzig",
+          "opponent": "self",
+          "learner_side": null,
+          "returns": [
+            1.0,
+            -1.0
+          ],
+          "scores": [
+            4.0,
+            2.0
+          ],
+          "turns": 144,
+          "elapsed": 52.2
+        }
+      ],
+      "n_samples": 80,
+      "opt_steps": 50,
+      "pg_loss": 0.0311,
+      "vf_loss": 0.0733,
+      "aux_loss": 0.0242,
+      "entropy": 0.5572,
+      "kl_loss": 0.0,
+      "mean_ratio": 1.1614,
+      "ratio_min": 0.6724,
+      "ratio_max": 7.8494,
+      "delta_heads": 0.06589,
+      "delta_lora": 0.03154,
+      "delta_projector": 0.0275,
+      "pfsp_stats": {
+        "v2_init.safetensors": {
+          "wins": 1.0,
+          "games": 4.0
+        },
+        "v2_r4.safetensors": {
+          "wins": 2.0,
+          "games": 4.0
+        },
+        "v2_r8.safetensors": {
+          "wins": 1.0,
+          "games": 2.0
+        },
+        "round_10.safetensors": {
+          "wins": 2.0,
+          "games": 3.0
+        },
+        "round_12.safetensors": {
+          "wins": 1.0,
+          "games": 2.0
+        }
+      },
+      "peak_gb": 19.23,
+      "elapsed": 341.7,
+      "weights_sha256": "a0ec8f82489a16b30dfe098be9b41f7d142e734afb9ff37289645a4ae9004b62"
+    },
+    {
+      "round": 14,
+      "games": [
+        {
+          "seed": 71040,
+          "site": "waterloo",
+          "opponent": "self",
+          "learner_side": null,
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            4.0
+          ],
+          "turns": 108,
+          "elapsed": 40.1
+        },
+        {
+          "seed": 71041,
+          "site": "austerlitz",
+          "opponent": "v2_r4.safetensors",
+          "learner_side": 1,
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            0.0,
+            7.0
+          ],
+          "turns": 112,
+          "elapsed": 40.0
+        },
+        {
+          "seed": 71042,
+          "site": "leipzig",
+          "opponent": "self",
+          "learner_side": null,
+          "returns": [
+            -1.0,
+            1.0
+          ],
+          "scores": [
+            2.0,
+            10.0
+          ],
+          "turns": 144,
+          "elapsed": 53.0
+        }
+      ],
+      "n_samples": 80,
+      "opt_steps": 60,
+      "pg_loss": 0.0008,
+      "vf_loss": 0.0528,
+      "aux_loss": 0.2121,
+      "entropy": 0.5084,
+      "kl_loss": 0.0,
+      "mean_ratio": 1.0285,
+      "ratio_min": 0.3531,
+      "ratio_max": 5.733,
+      "delta_heads": 0.08193,
+      "delta_lora": 0.03132,
+      "delta_projector": 0.02765,
+      "pfsp_stats": {
+        "v2_init.safetensors": {
+          "wins": 1.0,
+          "games": 4.0
+        },
+        "v2_r4.safetensors": {
+          "wins": 3.0,
+          "games": 5.0
+        },
+        "v2_r8.safetensors": {
+          "wins": 1.0,
+          "games": 2.0
+        },
+        "round_10.safetensors": {
+          "wins": 2.0,
+          "games": 3.0
+        },
+        "round_12.safetensors": {
+          "wins": 1.0,
+          "games": 2.0
+        }
+      },
+      "peak_gb": 19.23,
+      "elapsed": 343.0,
+      "weights_sha256": "a08876255d340e613fcda3e440f156479c2ee561fd6693cbf8e0ccb8272d39cd"
+    }
+  ],
+  "eval_r14_vs_init_4seed": {
+    "board_mode": "intact",
+    "vs_staff": false,
+    "seeds": [
+      75001,
+      75002,
+      75003,
+      75004
+    ],
+    "overall_paired_score": 0.75,
+    "overall_score_ci95": [
+      0.625,
+      0.875
+    ],
+    "overall_paired_margin": 2.75,
+    "overall_margin_ci95": [
+      0.875,
+      4.541666666666667
+    ],
+    "all_pair_scores": [
+      0.75,
+      0.5,
+      0.75,
+      0.5,
+      1.0,
+      1.0,
+      0.5,
+      0.5,
+      1.0,
+      1.0,
+      0.5,
+      1.0
+    ],
+    "all_pair_margins": [
+      2.5,
+      -1.5,
+      4.0,
+      -2.0,
+      6.0,
+      7.5,
+      -0.5,
+      0.0,
+      6.0,
+      6.0,
+      0.0,
+      5.0
+    ],
+    "by_site": {
+      "waterloo": {
+        "pairs": 4,
+        "games": 8,
+        "paired_mean_score": 0.625,
+        "paired_score_ci95": [
+          0.5,
+          0.75
+        ],
+        "paired_mean_margin": 0.75,
+        "paired_margin_ci95": [
+          -1.75,
+          3.25
+        ],
+        "per_seed_scores": [
+          0.75,
+          0.5,
+          0.75,
+          0.5
+        ],
+        "challenger_as_side0": {
+          "games": 4,
+          "wins": 0,
+          "draws": 2,
+          "losses": 2,
+          "mean_score": 0.25,
+          "mean_margin": -4.0,
+          "challenger_collapse_rate": 0.0,
+          "baseline_collapse_rate": 0.0,
+          "challenger_stop_rate": 0.037037037037037035,
+          "baseline_stop_rate": 0.5092592592592593,
+          "challenger_orders_per_turn": 1.8703703703703702,
+          "baseline_orders_per_turn": 0.7222222222222222,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        },
+        "challenger_as_side1": {
+          "games": 4,
+          "wins": 4,
+          "draws": 0,
+          "losses": 0,
+          "mean_score": 1.0,
+          "mean_margin": 5.5,
+          "challenger_collapse_rate": 0.0,
+          "baseline_collapse_rate": 0.0,
+          "challenger_stop_rate": 0.23379629629629628,
+          "baseline_stop_rate": 0.5277777777777778,
+          "challenger_orders_per_turn": 1.3912037037037037,
+          "baseline_orders_per_turn": 0.7037037037037037,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        }
+      },
+      "austerlitz": {
+        "pairs": 4,
+        "games": 8,
+        "paired_mean_score": 0.75,
+        "paired_score_ci95": [
+          0.5,
+          1.0
+        ],
+        "paired_mean_margin": 3.25,
+        "paired_margin_ci95": [
+          -0.25,
+          6.75
+        ],
+        "per_seed_scores": [
+          1.0,
+          1.0,
+          0.5,
+          0.5
+        ],
+        "challenger_as_side0": {
+          "games": 4,
+          "wins": 2,
+          "draws": 0,
+          "losses": 2,
+          "mean_score": 0.5,
+          "mean_margin": 1.25,
+          "challenger_collapse_rate": 0.0,
+          "baseline_collapse_rate": 0.0,
+          "challenger_stop_rate": 0.049107142857142856,
+          "baseline_stop_rate": 0.5290178571428572,
+          "challenger_orders_per_turn": 1.8504464285714284,
+          "baseline_orders_per_turn": 0.6852678571428572,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        },
+        "challenger_as_side1": {
+          "games": 4,
+          "wins": 4,
+          "draws": 0,
+          "losses": 0,
+          "mean_score": 1.0,
+          "mean_margin": 5.25,
+          "challenger_collapse_rate": 0.5,
+          "baseline_collapse_rate": 0.5,
+          "challenger_stop_rate": 0.01339285714285714,
+          "baseline_stop_rate": 0.5714285714285714,
+          "challenger_orders_per_turn": 1.9642857142857144,
+          "baseline_orders_per_turn": 0.625,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        }
+      },
+      "leipzig": {
+        "pairs": 4,
+        "games": 8,
+        "paired_mean_score": 0.875,
+        "paired_score_ci95": [
+          0.625,
+          1.0
+        ],
+        "paired_mean_margin": 4.25,
+        "paired_margin_ci95": [
+          1.5,
+          6.0
+        ],
+        "per_seed_scores": [
+          1.0,
+          1.0,
+          0.5,
+          1.0
+        ],
+        "challenger_as_side0": {
+          "games": 4,
+          "wins": 4,
+          "draws": 0,
+          "losses": 0,
+          "mean_score": 1.0,
+          "mean_margin": 5.0,
+          "challenger_collapse_rate": 0.5,
+          "baseline_collapse_rate": 0.5,
+          "challenger_stop_rate": 0.043402777777777776,
+          "baseline_stop_rate": 0.6059027777777778,
+          "challenger_orders_per_turn": 1.8663194444444444,
+          "baseline_orders_per_turn": 0.5659722222222223,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        },
+        "challenger_as_side1": {
+          "games": 4,
+          "wins": 3,
+          "draws": 0,
+          "losses": 1,
+          "mean_score": 0.75,
+          "mean_margin": 3.5,
+          "challenger_collapse_rate": 0.75,
+          "baseline_collapse_rate": 0.75,
+          "challenger_stop_rate": 0.07118055555555555,
+          "baseline_stop_rate": 0.6024305555555556,
+          "challenger_orders_per_turn": 1.8402777777777777,
+          "baseline_orders_per_turn": 0.59375,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        }
+      }
+    },
+    "checkpoint": "final.safetensors",
+    "weights_sha256": "a08876255d340e613fcda3e440f156479c2ee561fd6693cbf8e0ccb8272d39cd"
+  },
+  "eval_r14_vs_staff_4seed": {
+    "board_mode": "intact",
+    "vs_staff": true,
+    "seeds": [
+      75001,
+      75002,
+      75003,
+      75004
+    ],
+    "overall_paired_score": 0.041666666666666664,
+    "overall_score_ci95": [
+      0.0,
+      0.125
+    ],
+    "overall_paired_margin": -6.208333333333333,
+    "overall_margin_ci95": [
+      -7.25,
+      -4.833333333333333
+    ],
+    "all_pair_scores": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.5,
+      0.0
+    ],
+    "all_pair_margins": [
+      -5.5,
+      -5.5,
+      -5.5,
+      -5.5,
+      -8.0,
+      -8.0,
+      -6.0,
+      -6.5,
+      -8.0,
+      -8.0,
+      0.0,
+      -8.0
+    ],
+    "by_site": {
+      "waterloo": {
+        "pairs": 4,
+        "games": 8,
+        "paired_mean_score": 0.0,
+        "paired_score_ci95": [
+          0.0,
+          0.0
+        ],
+        "paired_mean_margin": -5.5,
+        "paired_margin_ci95": [
+          -5.5,
+          -5.5
+        ],
+        "per_seed_scores": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "challenger_as_side0": {
+          "games": 4,
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "mean_score": 0.0,
+          "mean_margin": -8.0,
+          "challenger_collapse_rate": 0.0,
+          "baseline_collapse_rate": 0.0,
+          "challenger_stop_rate": 0.037037037037037035,
+          "baseline_stop_rate": 1.0,
+          "challenger_orders_per_turn": 1.8773148148148149,
+          "baseline_orders_per_turn": 0.0,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        },
+        "challenger_as_side1": {
+          "games": 4,
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "mean_score": 0.0,
+          "mean_margin": -3.0,
+          "challenger_collapse_rate": 0.0,
+          "baseline_collapse_rate": 0.0,
+          "challenger_stop_rate": 0.16435185185185186,
+          "baseline_stop_rate": 1.0,
+          "challenger_orders_per_turn": 1.5462962962962963,
+          "baseline_orders_per_turn": 0.0,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        }
+      },
+      "austerlitz": {
+        "pairs": 4,
+        "games": 8,
+        "paired_mean_score": 0.0,
+        "paired_score_ci95": [
+          0.0,
+          0.0
+        ],
+        "paired_mean_margin": -7.125,
+        "paired_margin_ci95": [
+          -8.0,
+          -6.25
+        ],
+        "per_seed_scores": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "challenger_as_side0": {
+          "games": 4,
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "mean_score": 0.0,
+          "mean_margin": -8.25,
+          "challenger_collapse_rate": 0.5,
+          "baseline_collapse_rate": 0.5,
+          "challenger_stop_rate": 0.15178571428571427,
+          "baseline_stop_rate": 1.0,
+          "challenger_orders_per_turn": 1.640625,
+          "baseline_orders_per_turn": 0.0,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        },
+        "challenger_as_side1": {
+          "games": 4,
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "mean_score": 0.0,
+          "mean_margin": -6.0,
+          "challenger_collapse_rate": 0.0,
+          "baseline_collapse_rate": 0.0,
+          "challenger_stop_rate": 0.011160714285714284,
+          "baseline_stop_rate": 1.0,
+          "challenger_orders_per_turn": 1.9665178571428572,
+          "baseline_orders_per_turn": 0.0,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        }
+      },
+      "leipzig": {
+        "pairs": 4,
+        "games": 8,
+        "paired_mean_score": 0.125,
+        "paired_score_ci95": [
+          0.0,
+          0.375
+        ],
+        "paired_mean_margin": -6.0,
+        "paired_margin_ci95": [
+          -8.0,
+          -2.0
+        ],
+        "per_seed_scores": [
+          0.0,
+          0.0,
+          0.5,
+          0.0
+        ],
+        "challenger_as_side0": {
+          "games": 4,
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "mean_score": 0.0,
+          "mean_margin": -8.0,
+          "challenger_collapse_rate": 0.5,
+          "baseline_collapse_rate": 0.5,
+          "challenger_stop_rate": 0.12499999999999999,
+          "baseline_stop_rate": 1.0,
+          "challenger_orders_per_turn": 1.7118055555555558,
+          "baseline_orders_per_turn": 0.0,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        },
+        "challenger_as_side1": {
+          "games": 4,
+          "wins": 1,
+          "draws": 0,
+          "losses": 3,
+          "mean_score": 0.25,
+          "mean_margin": -4.0,
+          "challenger_collapse_rate": 1.0,
+          "baseline_collapse_rate": 1.0,
+          "challenger_stop_rate": 0.33333333333333337,
+          "baseline_stop_rate": 1.0,
+          "challenger_orders_per_turn": 1.3211805555555556,
+          "baseline_orders_per_turn": 0.0,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        }
+      }
+    },
+    "checkpoint": "final.safetensors",
+    "weights_sha256": "a08876255d340e613fcda3e440f156479c2ee561fd6693cbf8e0ccb8272d39cd"
+  },
+  "eval_r14_blank_2seed": {
+    "board_mode": "blank",
+    "vs_staff": false,
+    "seeds": [
+      75001,
+      75002
+    ],
+    "overall_paired_score": 0.75,
+    "overall_score_ci95": [
+      0.5833333333333334,
+      0.9166666666666666
+    ],
+    "overall_paired_margin": 3.0,
+    "overall_margin_ci95": [
+      1.0833333333333333,
+      5.0
+    ],
+    "all_pair_scores": [
+      0.5,
+      0.5,
+      0.5,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "all_pair_margins": [
+      0.5,
+      0.5,
+      0.0,
+      6.0,
+      6.0,
+      5.0
+    ],
+    "by_site": {
+      "waterloo": {
+        "pairs": 2,
+        "games": 4,
+        "paired_mean_score": 0.5,
+        "paired_score_ci95": [
+          0.5,
+          0.5
+        ],
+        "paired_mean_margin": 0.5,
+        "paired_margin_ci95": [
+          0.5,
+          0.5
+        ],
+        "per_seed_scores": [
+          0.5,
+          0.5
+        ],
+        "challenger_as_side0": {
+          "games": 2,
+          "wins": 0,
+          "draws": 0,
+          "losses": 2,
+          "mean_score": 0.0,
+          "mean_margin": -5.0,
+          "challenger_collapse_rate": 0.0,
+          "baseline_collapse_rate": 0.0,
+          "challenger_stop_rate": 0.004629629629629629,
+          "baseline_stop_rate": 0.5462962962962963,
+          "challenger_orders_per_turn": 1.9907407407407407,
+          "baseline_orders_per_turn": 0.6712962962962963,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        },
+        "challenger_as_side1": {
+          "games": 2,
+          "wins": 2,
+          "draws": 0,
+          "losses": 0,
+          "mean_score": 1.0,
+          "mean_margin": 6.0,
+          "challenger_collapse_rate": 0.0,
+          "baseline_collapse_rate": 0.0,
+          "challenger_stop_rate": 0.004629629629629629,
+          "baseline_stop_rate": 0.5555555555555556,
+          "challenger_orders_per_turn": 1.9861111111111112,
+          "baseline_orders_per_turn": 0.6574074074074074,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        }
+      },
+      "austerlitz": {
+        "pairs": 2,
+        "games": 4,
+        "paired_mean_score": 0.75,
+        "paired_score_ci95": [
+          0.5,
+          1.0
+        ],
+        "paired_mean_margin": 3.0,
+        "paired_margin_ci95": [
+          0.0,
+          6.0
+        ],
+        "per_seed_scores": [
+          0.5,
+          1.0
+        ],
+        "challenger_as_side0": {
+          "games": 2,
+          "wins": 1,
+          "draws": 0,
+          "losses": 1,
+          "mean_score": 0.5,
+          "mean_margin": 0.5,
+          "challenger_collapse_rate": 0.5,
+          "baseline_collapse_rate": 0.5,
+          "challenger_stop_rate": 0.004464285714285714,
+          "baseline_stop_rate": 0.5580357142857142,
+          "challenger_orders_per_turn": 1.9910714285714286,
+          "baseline_orders_per_turn": 0.6473214285714286,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        },
+        "challenger_as_side1": {
+          "games": 2,
+          "wins": 2,
+          "draws": 0,
+          "losses": 0,
+          "mean_score": 1.0,
+          "mean_margin": 5.5,
+          "challenger_collapse_rate": 0.5,
+          "baseline_collapse_rate": 0.5,
+          "challenger_stop_rate": 0.0,
+          "baseline_stop_rate": 0.6473214285714286,
+          "challenger_orders_per_turn": 1.9955357142857144,
+          "baseline_orders_per_turn": 0.5267857142857143,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        }
+      },
+      "leipzig": {
+        "pairs": 2,
+        "games": 4,
+        "paired_mean_score": 1.0,
+        "paired_score_ci95": [
+          1.0,
+          1.0
+        ],
+        "paired_mean_margin": 5.5,
+        "paired_margin_ci95": [
+          5.0,
+          6.0
+        ],
+        "per_seed_scores": [
+          1.0,
+          1.0
+        ],
+        "challenger_as_side0": {
+          "games": 2,
+          "wins": 2,
+          "draws": 0,
+          "losses": 0,
+          "mean_score": 1.0,
+          "mean_margin": 7.0,
+          "challenger_collapse_rate": 0.0,
+          "baseline_collapse_rate": 0.0,
+          "challenger_stop_rate": 0.003472222222222222,
+          "baseline_stop_rate": 0.5520833333333333,
+          "challenger_orders_per_turn": 1.9930555555555556,
+          "baseline_orders_per_turn": 0.6458333333333333,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        },
+        "challenger_as_side1": {
+          "games": 2,
+          "wins": 2,
+          "draws": 0,
+          "losses": 0,
+          "mean_score": 1.0,
+          "mean_margin": 4.0,
+          "challenger_collapse_rate": 0.5,
+          "baseline_collapse_rate": 0.5,
+          "challenger_stop_rate": 0.003472222222222222,
+          "baseline_stop_rate": 0.5868055555555556,
+          "challenger_orders_per_turn": 1.9861111111111112,
+          "baseline_orders_per_turn": 0.6006944444444444,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        }
+      }
+    },
+    "checkpoint": "final.safetensors",
+    "weights_sha256": "a08876255d340e613fcda3e440f156479c2ee561fd6693cbf8e0ccb8272d39cd"
+  },
+  "eval_r14_shuffled_2seed": {
+    "board_mode": "shuffled",
+    "vs_staff": false,
+    "seeds": [
+      75001,
+      75002
+    ],
+    "overall_paired_score": 0.8333333333333334,
+    "overall_score_ci95": [
+      0.6666666666666666,
+      1.0
+    ],
+    "overall_paired_margin": 3.0,
+    "overall_margin_ci95": [
+      0.8333333333333334,
+      5.083333333333333
+    ],
+    "all_pair_scores": [
+      0.5,
+      0.5,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "all_pair_margins": [
+      -1.0,
+      0.0,
+      3.5,
+      4.5,
+      4.0,
+      7.0
+    ],
+    "by_site": {
+      "waterloo": {
+        "pairs": 2,
+        "games": 4,
+        "paired_mean_score": 0.5,
+        "paired_score_ci95": [
+          0.5,
+          0.5
+        ],
+        "paired_mean_margin": -0.5,
+        "paired_margin_ci95": [
+          -1.0,
+          0.0
+        ],
+        "per_seed_scores": [
+          0.5,
+          0.5
+        ],
+        "challenger_as_side0": {
+          "games": 2,
+          "wins": 0,
+          "draws": 0,
+          "losses": 2,
+          "mean_score": 0.0,
+          "mean_margin": -5.0,
+          "challenger_collapse_rate": 0.0,
+          "baseline_collapse_rate": 0.0,
+          "challenger_stop_rate": 0.032407407407407406,
+          "baseline_stop_rate": 0.5416666666666667,
+          "challenger_orders_per_turn": 1.912037037037037,
+          "baseline_orders_per_turn": 0.6759259259259259,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        },
+        "challenger_as_side1": {
+          "games": 2,
+          "wins": 2,
+          "draws": 0,
+          "losses": 0,
+          "mean_score": 1.0,
+          "mean_margin": 4.0,
+          "challenger_collapse_rate": 0.5,
+          "baseline_collapse_rate": 0.5,
+          "challenger_stop_rate": 0.07407407407407407,
+          "baseline_stop_rate": 0.5694444444444444,
+          "challenger_orders_per_turn": 1.7777777777777777,
+          "baseline_orders_per_turn": 0.6435185185185186,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        }
+      },
+      "austerlitz": {
+        "pairs": 2,
+        "games": 4,
+        "paired_mean_score": 1.0,
+        "paired_score_ci95": [
+          1.0,
+          1.0
+        ],
+        "paired_mean_margin": 4.0,
+        "paired_margin_ci95": [
+          3.5,
+          4.5
+        ],
+        "per_seed_scores": [
+          1.0,
+          1.0
+        ],
+        "challenger_as_side0": {
+          "games": 2,
+          "wins": 2,
+          "draws": 0,
+          "losses": 0,
+          "mean_score": 1.0,
+          "mean_margin": 3.0,
+          "challenger_collapse_rate": 0.0,
+          "baseline_collapse_rate": 0.0,
+          "challenger_stop_rate": 0.040178571428571425,
+          "baseline_stop_rate": 0.5625,
+          "challenger_orders_per_turn": 1.8883928571428572,
+          "baseline_orders_per_turn": 0.6383928571428572,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        },
+        "challenger_as_side1": {
+          "games": 2,
+          "wins": 2,
+          "draws": 0,
+          "losses": 0,
+          "mean_score": 1.0,
+          "mean_margin": 5.0,
+          "challenger_collapse_rate": 1.0,
+          "baseline_collapse_rate": 1.0,
+          "challenger_stop_rate": 0.06696428571428571,
+          "baseline_stop_rate": 0.6607142857142857,
+          "challenger_orders_per_turn": 1.8258928571428572,
+          "baseline_orders_per_turn": 0.4955357142857143,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        }
+      },
+      "leipzig": {
+        "pairs": 2,
+        "games": 4,
+        "paired_mean_score": 1.0,
+        "paired_score_ci95": [
+          1.0,
+          1.0
+        ],
+        "paired_mean_margin": 5.5,
+        "paired_margin_ci95": [
+          4.0,
+          7.0
+        ],
+        "per_seed_scores": [
+          1.0,
+          1.0
+        ],
+        "challenger_as_side0": {
+          "games": 2,
+          "wins": 2,
+          "draws": 0,
+          "losses": 0,
+          "mean_score": 1.0,
+          "mean_margin": 7.0,
+          "challenger_collapse_rate": 1.0,
+          "baseline_collapse_rate": 1.0,
+          "challenger_stop_rate": 0.05555555555555556,
+          "baseline_stop_rate": 0.6354166666666666,
+          "challenger_orders_per_turn": 1.8229166666666667,
+          "baseline_orders_per_turn": 0.5243055555555556,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        },
+        "challenger_as_side1": {
+          "games": 2,
+          "wins": 2,
+          "draws": 0,
+          "losses": 0,
+          "mean_score": 1.0,
+          "mean_margin": 4.0,
+          "challenger_collapse_rate": 0.5,
+          "baseline_collapse_rate": 0.5,
+          "challenger_stop_rate": 0.06597222222222222,
+          "baseline_stop_rate": 0.6597222222222223,
+          "challenger_orders_per_turn": 1.8055555555555556,
+          "baseline_orders_per_turn": 0.4895833333333333,
+          "challenger_scheduled_rate": 0.0,
+          "baseline_scheduled_rate": 0.0
+        }
+      }
+    },
+    "checkpoint": "final.safetensors",
+    "weights_sha256": "a08876255d340e613fcda3e440f156479c2ee561fd6693cbf8e0ccb8272d39cd"
+  },
+  "final_r14_weights_sha256": "a08876255d340e613fcda3e440f156479c2ee561fd6693cbf8e0ccb8272d39cd"
+}

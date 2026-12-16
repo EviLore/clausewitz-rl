@@ -22,8 +22,19 @@
 
 ---
 
-## Next Steps (In Exact Audit Order)
-1. **Zero-training matched re-evaluation of existing checkpoints on clean disjoint dev panel (`82001–82006`):** Compare `init`, `R4`, `R8`, `R14`, all 3 CL Stage-3 checkpoints, and `Grand PPO v1/v2` (using `legacy_weather=True` for old `.pt` files) against `staff`, `standing_orders`, `uniform_factors`, and `tempo_matched_random` (matched to R14's stop rate), plus aligned intact/shuffled/blank ablations on identical keys.
-2. **Clean 2×2 Factorial Continual Learning Rerun (`Naive`, `Prior-KL(0.15)`, `Replay-only`, `Replay+Prior-KL(0.15)`):** Branch all 4 arms from one full-state `(weights + MasterAdamW)` Stage-1 cut with fixed per-episode `PriorKLBuffer`, equal `kl_coef`, and identical dev-panel evaluation at every stage.
-3. **Final locked test panel (`92001–92016`):** Only consult once after model/method decisions are frozen.
+## Phase 2 Completed: 384-Game Matched Dev-Panel Re-Evaluation (`research/independent_v2/phase2_dev_controls.json`)
+
+Evaluated all existing checkpoints against cheap controls (`standing_orders`, `uniform_factors`, `tempo_matched_random` at `p_stop=0.05` and `0.27`) on the strictly disjoint 4-seed dev panel `[82001–82004]` (24 games per condition, real `staff` orders, seat-specific `!standing`, isolated RNGs):
+
+1. **The `vs_init` gain was a tempo artifact:** `tempo_matched_random (p_stop=0.05)` beat passive `vlm_init` **`75.00%` (`+4.50` margin)** — statistically outperforming 42-game trained `VLM R14 intact` (`66.67%`, `+1.08`; paired diff **`−8.33%`**, 95% seed-clustered CI `[−14.6%, −2.1%]`; **`−3.42` margin**, CI `[−5.00, −1.83]`).
+2. **Aligned 4-seed visual ablation was inconclusive:** `R14 intact` (`66.7%`) vs `shuffled` (`60.4%`, diff `+6.25%` `[−8.3%, +20.8%]`) and `blank` (`56.2%`, diff `+10.42%` `[0.0%, +20.8%]`, margin diff `+0.04`).
+3. **External `staff` ranking:** `Grand PPO v2 u160` (`16.67%`, Waterloo `50.0%`) > `tempo_matched_random (0.05)` (`12.50%`) ≈ `Grand PPO v1` (`12.50%`, `lost_org` cut to `25%`) > `uniform_factors` (`10.42%`) > `VLM CL Naive S3` (`8.33%`, `lost_org` cut to `8%`) > `vlm_init` (`4.17%`) > `R4/R8` (`2.08%`) > `R14` (`0.00%`).
+4. **Decision gate respected:** Stopped `v2-audit` (`0` active sessions from us; `865.36 CU` remaining) instead of burning 4.5h of GPU on a 2×2 CL rerun of a VLM trainer that loses to random moves at the same stop rate.
+
+---
+
+## Next Steps (Decision Options)
+1. **Option A — Validate fixed-code `Grand PPO v2.1` (~40 min on G4):** Run our fixed PyTorch spatial PPO (real 5-state weather, seat-specific `!standing` collapse target, disjoint `100001+` train / `82001–82008` val / `92001+` test pools, per-episode pinned PFSP, cosine LR, `best_val.pt`) to establish a strong neural baseline that decisively beats `ctrl_tempo05` and `staff` across all 3 maps.
+2. **Option B — Fix VLM sparse-reward bottleneck before running 2×2 CL:** Replace passive `vlm_init` self-play with stronger/tempo-matched pool opponents (including `tempo_matched_random` so stop-rate gaming cannot win!), add dense turn-by-turn objective/readiness shaping or compressed tactical action abstraction, and require beating `ctrl_tempo05` on `[82001–82004]` BEFORE running the 2×2 continual-learning factorial (`naive`, `prior_kl`, `replay_only`, `replay_kl`).
+3. **Locked Test Panel (`92001–92016`):** Remains 100% untouched for final confirmation once a candidate clears Option A or B on `dev`.
 

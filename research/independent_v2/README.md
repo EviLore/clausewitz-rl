@@ -57,3 +57,37 @@ Resumed from `final_r8.safetensors` for Rounds 9–14 (10 optimizer steps per PF
 - **The Self-Play Tempo Trap (Exposed by Visual Ablation & `vs staff` + Cheap Controls):**
   - `v2.1 R14` drove its `stop_rate` down to `1–7%` on most seats (`23.4%` on Waterloo Coalition vs. `init`), still beating passive `init` under **`blank` (`0.750`, `+3.00`)** and **`shuffled` (`0.833`, `+3.00`)** boards (intact `[75001, 75002]` scored `0.875`, half a point over shuffled across 12 games).
   - Against external **`staff`** (`[75001–75004]`, 24 games), R14 scored **`0.0417` (`1W–0D–23L`, `-6.21`)** — **below** a zero-logit uniform-factor legal control (`0.0833`, `1W–2D–21L`, `-5.42`) on the exact same 24 games — proving internal self-play dominance against weak snapshots does not imply tactical strength against external opponents.
+
+## Post-Audit Matched Controls Benchmark (`phase2_dev_controls.json`, 384 Games on Disjoint Dev Panel `[82001–82004]`)
+
+Following Issue #1, we fixed all measurement, seat-collapse, staff-telemetry, weather, terrain-cache, optimizer-resume, and RNG defects, and ran a **zero-training 16-condition re-evaluation** (24 games per condition = **384 full games**) on the completely disjoint development panel `[82001–82004]` (leaving `[92001–92016]` locked):
+
+### A. Existing Checkpoints vs. Cheap Controls Against Built-In `staff` (24 games each)
+
+| Policy | Score vs. `staff` | Margin | Own Stop Rate | Real `staff` Stop | Own `lost_org` | W / A / L Score |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `standing_orders` control | `0.0000` | `-7.33` | `1.00` | `0.89` | `0/24` (`0%`) | `0.00 / 0.00 / 0.00` |
+| `uniform_factors` control | `0.1042` | `-4.92` | `0.52` | `0.67` | `19/24` (`79%`) | `0.125 / 0.00 / 0.188` |
+| **`tempo_matched_random` (`p_stop=0.05`)** | **`0.1250`** | `-5.21` | `0.32` | `0.69` | `17/24` (`71%`) | `0.250 / 0.00 / 0.125` |
+| `tempo_matched_random` (`p_stop=0.27`) | `0.0625` | `-4.33` | `0.50` | `0.64` | `20/24` (`83%`) | `0.188 / 0.00 / 0.00` |
+| **`Grand PPO v2` (`u160`, `legacy_weather`)** | **`0.1667`** | `-5.75` | — | — | `17/24` (`71%`) | **`0.500`** `/ 0.00 / 0.00` |
+| `Grand PPO v1` (`legacy_weather`) | `0.1250` | `-5.83` | — | — | `6/24` (`25%`) | `0.250 / 0.00 / 0.125` |
+| `VLM CL Naive` (Stage 3, 18g) | `0.0833` | `-6.33` | `0.27` | `0.76` | **`2/24` (`8%`)** | `0.250 / 0.00 / 0.00` |
+| `VLM init` (`511`) | `0.0417` | `-6.71` | `0.58` | `0.74` | `11/24` (`46%`) | `0.00 / 0.00 / 0.125` |
+| `VLM Joint R4` / `R8` | `0.0208` | `-6.88 / -6.83` | `0.52 / 0.44` | `0.71 / 0.69` | `11–12/24` | `0.062 / 0.00 / 0.00` |
+| `VLM Joint R14 + PFSP` | `0.0000` | `-6.96` | `0.18` | `0.71` | `8/24` (`33%`) | `0.00 / 0.00 / 0.00` |
+
+### B. Tempo Control & Aligned 4-Seed Visual Ablation vs. `vlm_init` (Exact Same 24 Games `[82001–82004]`)
+
+| Policy vs. `vlm_init` | Score (`95% seed-clustered CI`) | Margin | Stop Rate | Own `lost_org` | Paired Diff vs. `R14 intact` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`tempo_matched_random` (`p_stop=0.05`)** | **`0.7500`** `[0.667, 0.854]` | **`+4.50`** | `0.07` | `3/24` (`12%`) | `R14 − tempo05 = −0.0833` `[−0.146, −0.021]`, **`−3.42` margin** `[−5.00, −1.83]` |
+| `VLM R14 intact` | `0.6667` `[0.542, 0.792]` | `+1.08` | `0.10` | `1/24` (`4%`) | baseline |
+| `VLM R14 shuffled` (16×16) | `0.6042` `[0.458, 0.750]` | `+0.62` | `0.12` | `4/24` (`17%`) | `intact − shuffled = +0.0625` `[−0.083, +0.208]` (inconclusive) |
+| `VLM R14 blank` (gray) | `0.5625` `[0.354, 0.667]` | `+1.04` | `0.02` | `1/24` (`4%`) | `intact − blank = +0.1042` `[0.000, +0.208]`, `+0.04` margin (inconclusive) |
+| `uniform_factors` control | `0.5417` `[0.500, 0.583]` | `+1.50` | `0.41` | `9/24` (`38%`) | — |
+
+### Key Conclusions & Decision Gate
+1. **The `vs_init` gain was a tempo artifact:** Simply sampling **100% random legal actions** at `5%` stop probability (`ctrl_tempo05`) scored **`75.00%` (`+4.50`)** against passive `vlm_init` (`58%` stop rate) — **statistically beating** 42-game trained `VLM R14` (`66.67%`, `+1.08`; paired diff **`−8.33%` / `−3.42` margin**, CI excluding zero).
+2. **Survival learned, offense not yet:** Trained VLMs dramatically lowered true seat-specific `lost_org` (`CL Naive`: `8%`, `R14`: `33%` vs. random's `71–83%`), **but** zero trained VLM checkpoints outperformed `ctrl_uniform` (`10.42%`) or `ctrl_tempo05` (`12.50%`) against `staff`. Only `Grand PPO v2` (`16.67%`, Waterloo `50.0%`) edged above random controls on `staff`.
+3. **Why we paused the 2×2 VLM CL rerun:** Spending ~4.5 hours of GPU compute on a 4-arm continual-learning factorial of a VLM trainer that currently loses to `tempo_matched_random` would measure retention of stop-rate/survival drift rather than real tactical skill. We must first solve sparse-reward learning efficiency (so the learner decisively beats `ctrl_tempo05` and `ctrl_uniform` on `dev`), or validate our fixed-code `Grand PPO v2.1` baseline first.

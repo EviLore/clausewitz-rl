@@ -150,3 +150,79 @@ test("the two training halves recover the reported scores on the frozen familiar
     );
   }
 });
+
+test("quadratic fits use unique raw products, fold-local scales and no hidden history", () => {
+  const { fitPath } = require("./roster-report.cjs");
+  const { tune } = require("./roster-controls.cjs");
+  const rows = Array.from({ length: 8 }, (_, seed) => {
+    const r = example(
+      seed % 4,
+      11,
+      seed % 4 === 0 || seed % 4 === 3 ? 0 : 1,
+      seed % 4 === 0 || seed % 4 === 3 ? 1 : 0,
+    );
+    r.seed = seed;
+    Object.defineProperty(r.views, 47, {
+      get() {
+        throw Error("Read prior report");
+      },
+    });
+    return r;
+  });
+  const [reduced] = fitPath(rows, false, "local", [0.01]);
+  assert.equal(Object.keys(reduced.slopes).length, 12);
+  assert(reduced.slopes["farm_near*farm_near"] > 0);
+  const { model } = tune(rows, false);
+  assert.equal(Object.keys(model.slopes).length, 65);
+  for (const row of rows) assert.equal(predict(model, row.views) > 0, row.outcomes.farm56.winner === 0);
+  const [augmented] = fitPath([example(2, 4, 0, 1), example(3, 6, 1, 0)], true, "quadratic", [0.01]);
+  assert.equal(Object.keys(augmented.slopes).length, 77);
+  assert(Object.hasOwn(augmented.slopes, "farm_near*previousFarm"));
+  assert.throws(() => fitPath(rows, false, "quadratic", [0]));
+  assert.throws(() => fitPath([{ ...rows[0], split: "roster" }], false, "local", [0.01]), /recall/);
+});
+
+test("the nonlinear controls share training halves and distinguish attacking from mixed panels", () => {
+  const { controls, equalRoles } = require("./roster-controls.cjs");
+  const training = require("./recall-v1.json");
+  const oneDraw = flatten(training.rows.slice(0, 1));
+  const roles = Object.groupBy(equalRoles(oneDraw), (r) => r.opponent.match(/^[a-z]+/)[0]);
+  assert.deepEqual(
+    Object.values(roles).map((g) => g.length),
+    [4, 4, 4, 4],
+  );
+  const r = controls(training, require("./roster-v1.json"));
+  for (const [rep, local] of [
+    [r.fit, 0.923828125],
+    [r.replicate, 0.90625],
+  ]) {
+    near(rep.novel.local, local);
+    assert.equal(rep.novel.games, 768);
+    assert.equal(rep.familiar.games, 512);
+    assert.equal(rep.withRidge.games, 896);
+    for (const mode of ["current", "memory"]) {
+      const { cv, lambda } = rep[mode];
+      assert.equal(r.penalties[cv.indexOf(Math.max(...cv))], lambda);
+    }
+    for (const panel of [rep.novel, rep.familiar, rep.withRidge])
+      near(panel.memoryVsCurrent.gain, panel.memory - panel.current);
+    const [lo, hi] = rep.novel.memoryVsCurrent.ci95;
+    assert(lo < 0 && hi > 0);
+    assert(rep.familiar.memoryVsCurrent.ci95[0] > 0);
+    assert(rep.persistentThree.balancedMemory <= rep.persistentThree.linearMemory);
+  }
+});
+
+test("the visibility audit reconstructs both reports before reading the two terminal scores", () => {
+  const { replay } = require("./roster-sight.cjs");
+  const row = require("./roster-v1.json").rows[9];
+  const replayed = replay(row, panels.roster.plans, ["three", "threeTemporary"]);
+  for (const r of replayed) {
+    assert.deepEqual(r.early, { seen: 26, present: 26, hidden: 0 });
+    assert.deepEqual(r.late, { seen: 1, present: 1, hidden: 0 });
+    assert(r.drop && r.farmWin && !r.ridgeWin);
+  }
+  const mismatch = structuredClone(row);
+  mismatch.branches.three.views[56].farm_near++;
+  assert.throws(() => replay(mismatch, panels.roster.plans, ["three"]), assert.AssertionError);
+});

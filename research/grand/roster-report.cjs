@@ -14,6 +14,8 @@ const { familiar, novel, groups, panels, jobs, sources } = require("./roster-run
 const fits = ["fit", "replicate"];
 const penalty = 0.01;
 function read(views, name) {
+  const product = name.indexOf("*");
+  if (product >= 0) return read(views, name.slice(0, product)) * read(views, name.slice(product + 1));
   const value = name === "previousFarm" ? views[47].farm_near : views[56][name];
   assert(Number.isFinite(value), "Missing field " + name);
   return value;
@@ -39,9 +41,17 @@ function solve(matrix, target) {
   return target;
 }
 
-function fit(rows, memory) {
+// Use training statistics for every term, including raw products. Reuse
+// the same normal equations across regularization choices within a fold.
+function fitPath(rows, memory, basis, penalties) {
   assert(rows.length && rows.every((r) => r.split === "recall"), "Expected recall training games");
-  const fields = memory ? [...FEATURES, "previousFarm"] : FEATURES;
+  const rawFields = memory ? [...FEATURES, "previousFarm"] : FEATURES;
+  const fields = [...rawFields];
+  if (basis === "local") fields.push("farm_near*farm_near", "farm_near*ridge_near");
+  else if (basis === "quadratic") {
+    for (const [i, a] of rawFields.entries())
+      for (const b of rawFields.slice(i)) fields.push(a + "*" + b);
+  } else assert.equal(basis, "linear");
   const y = rows.map(({ outcomes: y }) => {
     assert([y.farm56, y.ridge].every((v) => [-1, 0, 1].includes(v.winner)));
     return score(y.farm56) - score(y.ridge);
@@ -53,18 +63,29 @@ function fit(rows, memory) {
     const scale = Math.sqrt(mean(raw.map((x) => (x - center) ** 2))) || 1;
     return { center, scale, z: raw.map((x) => (x - center) / scale) };
   });
-  const matrix = columns.map(({ z }, i) =>
-    columns.map((col, j) => mean(z.map((x, k) => x * col.z[k])) + (i === j ? penalty : 0)),
+  const matrix = columns.map(({ z }) =>
+    columns.map((col) => {
+      let sum = 0;
+      for (let k = 0; k < z.length; k++) sum += z[k] * col.z[k];
+      return sum / z.length;
+    }),
   );
   const target = columns.map(({ z }) => mean(z.map((x, k) => x * (y[k] - yMean))));
-  const weights = solve(matrix, target);
-  const slopes = {};
-  let intercept = yMean;
-  for (const [i, name] of fields.entries()) {
-    slopes[name] = weights[i] / columns[i].scale;
-    intercept -= slopes[name] * columns[i].center;
-  }
-  return { intercept, slopes };
+  return penalties.map((lambda) => {
+    assert(Number.isFinite(lambda) && lambda > 0);
+    const regularized = matrix.map((row, i) => row.map((v, j) => (i === j ? v + lambda : v)));
+    const weights = solve(regularized, target.slice());
+    const slopes = {};
+    let intercept = yMean;
+    for (const [i, name] of fields.entries()) {
+      slopes[name] = weights[i] / columns[i].scale;
+      intercept -= slopes[name] * columns[i].center;
+    }
+    return { intercept, slopes };
+  });
+}
+function fit(rows, memory) {
+  return fitPath(rows, memory, "linear", [penalty])[0];
 }
 function predict(model, views) {
   let value = model.intercept;
@@ -72,7 +93,7 @@ function predict(model, views) {
   return value;
 }
 
-function train(archive) {
+function trainingHalves(archive) {
   validate(archive, previous.panels, previous.jobs());
   const seeds = [...new Set(archive.rows.map((r) => r.seed))];
   assert.equal(seeds.length, 128);
@@ -81,9 +102,13 @@ function train(archive) {
       const subset = new Set(seeds.slice(i * 64, i * 64 + 64));
       const rows = flatten(archive.rows.filter((r) => subset.has(r.seed)));
       assert.equal(rows.length, 1152);
-      return [name, { current: fit(rows, false), memory: fit(rows, true) }];
+      return [name, rows];
     }),
   );
+}
+function train(archive) {
+  const halves = trainingHalves(archive);
+  return keyed(fits, (k) => ({ current: fit(halves[k], false), memory: fit(halves[k], true) }));
 }
 function play({ seed, draw, opponent, views: v, outcomes: y, engaged, returned }, models) {
   const farm = score(y.farm56),
@@ -166,4 +191,4 @@ if (require.main === module) {
     JSON.stringify(report(training, archive), (k, v) => (typeof v === "number" ? +v.toFixed(6) : v), 2),
   );
 }
-module.exports = { fit, predict, train, report };
+module.exports = { fit, fitPath, predict, train, trainingHalves, report };

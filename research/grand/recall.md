@@ -8,6 +8,21 @@ On turn 56, return to the farm if the number of fresh contacts within six hexes 
 
 **Illustrative example selected after scoring.** In 64 games on this schedule, France saw exactly seven fresh farm contacts on turn 56. In 11 of them it had seen at least 25 on turn 47. The rule returned to the farm and earned all 11 points. In the other 53 games it stayed on the ridge and earned 52. That made **63 points out of 64**. Always staying on the ridge earned 52, and always returning earned 11. A rule given only the current count of seven must make the same choice in every one of these games.
 
+### What the drop measures
+
+The trigger fired at similar rates whether the opponent kept pressing or switched back to the ridge. On the primary panel it fired in 158 of 256 full attacks and 171 of 256 temporary attacks. In the [later roster study](roster.md), those counts were 22 versus 21 for three corps and 35 versus 38 for four corps, each out of 128. A drop therefore gives little direct evidence of a withdrawal order.
+
+During review we [replayed the roster games](roster-sight.cjs) to distinguish a loss of visibility from a change in the number of opposing units nearby. At both dates we checked the public report against the archive, then counted all active Coalition units within six hexes of the farm, including units outside French sight. Only this diagnostic reads the private counts. Neither training nor play uses them.
+
+| Games | Turn 47 seen / present | Turn 56 seen / present | Turn 56 hidden | Wins returning / staying |
+| --- | ---: | ---: | ---: | ---: |
+| Three or four corps, drop ≥ 18 (116) | 24.46 / 25.28 | 2.28 / 2.88 | 0.59 | 116 / 0 |
+| Ridge throughout (128) | 15.45 / 17.30 | 7.53 / 7.53 | 0.00 | 0 / 126 |
+
+Counts are means rounded independently. In the 116 triggered games, the average number hidden actually fell from 0.83 to 0.59. There were far fewer units in the area by turn 56. The counts alone cannot distinguish units moving away from units lost in play. Without a trigger, staying on the ridge won 102 of 107 temporary three-corps games and 85 of 90 temporary four-corps games. These are descriptive subsets selected after scoring.
+
+Run `node research/grand/roster-sight.cjs` to reproduce the check. The replay used 128 draws, each with 37 shared turns and five 18-turn paths, for 16,256 verification turns. It reused the archived terminal outcomes.
+
 ### Holding the current count fixed
 
 Each row covers 1,024 games, using two draws and four opponents per opening. The dates give the start of pressure and the end of the temporary attack. The ceilings use the better action in hindsight for each distinct value or pair of values. Shuffling reassigns only the earlier reports within groups with identical current farm counts.

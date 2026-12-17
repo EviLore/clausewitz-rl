@@ -1,0 +1,182 @@
+{
+  "workers": 4,
+  "wallMs": 151382.602417,
+  "rows": [
+    {
+      "replicate": 0,
+      "paired": {
+        "simulationMs": 17252.4415,
+        "optimizerMs": 0.5912919999982478
+      },
+      "ppo": {
+        "simulationMs": 15961.116084000001,
+        "optimizerMs": 0.1596259999932954
+      }
+    },
+    {
+      "replicate": 1,
+      "paired": {
+        "simulationMs": 17791.426958,
+        "optimizerMs": 0.5988749999978609
+      },
+      "ppo": {
+        "simulationMs": 16470.838375,
+        "optimizerMs": 0.20058200000403303
+      }
+    },
+    {
+      "replicate": 2,
+      "paired": {
+        "simulationMs": 17756.417626,
+        "optimizerMs": 0.55208400000447
+      },
+      "ppo": {
+        "simulationMs": 16522.351373999998,
+        "optimizerMs": 0.20670899999913672
+      }
+    },
+    {
+      "replicate": 3,
+      "paired": {
+        "simulationMs": 18471.231333,
+        "optimizerMs": 0.7052930000054403
+      },
+      "ppo": {
+        "simulationMs": 16588.064791,
+        "optimizerMs": 0.22362499999508145
+      }
+    },
+    {
+      "replicate": 4,
+      "paired": {
+        "simulationMs": 15558.237834,
+        "optimizerMs": 0.45683300001110183
+      },
+      "ppo": {
+        "simulationMs": 16101.697667000008,
+        "optimizerMs": 0.12462500001129229
+      }
+    },
+    {
+      "replicate": 5,
+      "paired": {
+        "simulationMs": 15936.464000000007,
+        "optimizerMs": 0.3598760000022594
+      },
+      "ppo": {
+        "simulationMs": 16296.050541000004,
+        "optimizerMs": 0.14249900000868365
+      }
+    },
+    {
+      "replicate": 6,
+      "paired": {
+        "simulationMs": 16449.914459000007,
+        "optimizerMs": 0.3776249999937136
+      },
+      "ppo": {
+        "simulationMs": 16389.575915999994,
+        "optimizerMs": 0.13712499999383
+      }
+    },
+    {
+      "replicate": 7,
+      "paired": {
+        "simulationMs": 16330.112041999993,
+        "optimizerMs": 0.42145800000434974
+      },
+      "ppo": {
+        "simulationMs": 16674.153374999994,
+        "optimizerMs": 0.1394170000057784
+      }
+    },
+    {
+      "replicate": 8,
+      "paired": {
+        "simulationMs": 18942.128290999994,
+        "optimizerMs": 0.2687909999949625
+      },
+      "ppo": {
+        "simulationMs": 20609.702292,
+        "optimizerMs": 0.06179300000076182
+      }
+    },
+    {
+      "replicate": 9,
+      "paired": {
+        "simulationMs": 20637.902625999996,
+        "optimizerMs": 0.9214579999970738
+      },
+      "ppo": {
+        "simulationMs": 21284.795084000012,
+        "optimizerMs": 0.17920899997989181
+      }
+    },
+    {
+      "replicate": 10,
+      "paired": {
+        "simulationMs": 20729.13341699999,
+        "optimizerMs": 0.2903340000048047
+      },
+      "ppo": {
+        "simulationMs": 21789.490583999985,
+        "optimizerMs": 0.09116700000595301
+      }
+    },
+    {
+      "replicate": 11,
+      "paired": {
+        "simulationMs": 21621.2895,
+        "optimizerMs": 0.31066699999792036
+      },
+      "ppo": {
+        "simulationMs": 22815.284125999984,
+        "optimizerMs": 0.09945799998240545
+      }
+    },
+    {
+      "replicate": 12,
+      "paired": {
+        "simulationMs": 20124.989208,
+        "optimizerMs": 0.25391600000148173
+      },
+      "ppo": {
+        "simulationMs": 19126.814291999995,
+        "optimizerMs": 0.05566700003691949
+      }
+    },
+    {
+      "replicate": 13,
+      "paired": {
+        "simulationMs": 19882.88629100003,
+        "optimizerMs": 0.26737499998125713
+      },
+      "ppo": {
+        "simulationMs": 19893.968292000005,
+        "optimizerMs": 0.07399999999324791
+      }
+    },
+    {
+      "replicate": 14,
+      "paired": {
+        "simulationMs": 19951.42949899999,
+        "optimizerMs": 0.5138330000045244
+      },
+      "ppo": {
+        "simulationMs": 19284.458042000013,
+        "optimizerMs": 0.07679200002166908
+      }
+    },
+    {
+      "replicate": 15,
+      "paired": {
+        "simulationMs": 19787.493833,
+        "optimizerMs": 0.26483400001598056
+      },
+      "ppo": {
+        "simulationMs": 19051.035374999992,
+        "optimizerMs": 0.07520899998780806
+      }
+    }
+  ]
+}

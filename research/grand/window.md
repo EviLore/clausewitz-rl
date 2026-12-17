@@ -61,7 +61,7 @@ After scoring, we calculated a tighter bound for **any timing rule** using the a
 
 Even the five-date bound falls short of the roadmap's ten-point gain over the best preselected fixed plan on this sample. This limit applies to the three destinations, the sampled public fields and the single irreversible choice. It does not restrict a player able to change its assignments again.
 
-**Next experiment.** Give I Corps and Guard independent initial assignments and allow one later correction. Screen for settings where the best common early order performs poorly against at least one still-hidden response. Estimate the upper bound before training. Compare against the best rigid schedule from the same expanded menu and a correction chosen without the new reports. Reserve new openings and opponent behaviors for checking the result.
+**[Follow-up with independent assignments](assignment.md).** I Corps and Guard could choose separate destinations and make one correction. Both fits used fresh reports to outperform the preselected fixed schedule. Neither reliably outperformed policies that could also use the new reports while keeping both corps together.
 
 ## Study design
 

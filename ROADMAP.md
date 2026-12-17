@@ -8,7 +8,13 @@ This is the research plan as of 17 December 2026. The weeks below are an order o
 
 **What waiting costs.** The [Papelotte study](research/grand/window.md) found that delaying the ridge order against an early change cost 68.0 percentage points. Against two opponents whose intentions were still hidden, new reports improved both late rules. The early order already covered both cases well. It scored 89.8% overall. Even with hindsight, a rule acting on the same observations at the two available dates could earn at most 94.4% on the main panel.
 
-**Next decision.** Retain that simple order for the Papelotte opening. Test separate assignments for I Corps and Guard and allow a later correction. Screen for opponent pairs where one common early order cannot cover both responses. Estimate the maximum possible gain before training, then compare with the best preselected schedule from the expanded menu and a correction that cannot use the later reports.
+**Independent assignments.** In [two new fits](research/grand/assignment.md), revising the turn-29 plan using turn-38 reports beat the strongest fixed schedule chosen during training by 14.8 and 16.8 points. Neither fit consistently beat the previous joint rule. Transfer to later changes and reactive opponents remained unreliable. The [two-choice follow-up](research/grand/pair.md) fixes the action menu in advance and tests how the value of a single contact count varies with warning time.
+
+## Next research decisions
+
+1. **Confirm the five-turn result.** Both split starts scored 89.8% with nine turns of warning, without a reliable advantage over joint starts. At five turns they led by 4.4 and 7.6 points. Freeze all four threshold rules and retest that lead on fresh seeds and previously unseen opponent behaviors. Separate the effect of changing initial positions from changing the correction. Then compare the current count with a short history of contacts and order delivery times.
+2. **Test cheaper credit assignment.** Use the same compact action menu for paired continuations and unbranched policy learning. Match actual simulator turns including alternative endings, then report wall time and optimizer steps separately. A policy must improve terminal match score on new games with no simulator access during deployment.
+3. **Remove the authored plan.** In the independent Grand PPO arm, learn corps assignments and when to reconsider without the Phase 5 opening or demonstrations. Test the same checkpoints as France at Waterloo and in both Austerlitz seats. Preserve a separate imitation control. Delay the larger vision and continual-learning runs until the compact player transfers.
 
 ## Starting evidence
 

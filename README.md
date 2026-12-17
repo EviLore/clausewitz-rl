@@ -11,7 +11,11 @@
 
 ## [Clausewitz II · Grand Campaign](docs/grand.html)
 
-The [research roadmap](ROADMAP.md) tracks progress on strategic adaptation. In the [independent assignment study](research/grand/assignment.md), two players learned to revise a Waterloo plan from new reports. Both beat the schedule chosen from 81 fixed alternatives. Simpler rules that kept I Corps and Guard together remained competitive. A [two-choice replication](research/grand/pair.md) tests how much warning the player needs and how cheaply it can learn the correction.
+The [research roadmap](ROADMAP.md) asks whether a player can recognize when its plan needs to change. In the [Waterloo roster study](research/grand/roster.md), remembering one earlier count of contacts near La Haye Sainte improved two **linear** players by 2.54 and 2.73 percentage points against six new opponents. All six attacked the farm. In [nonlinear checks added during review](research/grand/roster.md#nonlinear-controls-added-during-review), both quadratic players gained from memory on the four familiar opponents, but neither gained reliably on the six new opponents.
+
+An earlier [turn-47 rule](research/grand/spatial.md) scored 94.4% against two opponents but [failed when an attack was temporary](research/grand/pressure.md). The opposing plans looked identical at that point. [Waiting for a fresh report](research/grand/reconsider.md) helped. A [simple rule using two observations](research/grand/recall.md) returned to the farm on turn 56 if the count had fallen by 18 or more since turn 47. It scored 90.10% against the six new opponents, close to both learned players.
+
+The player still uses a scripted opening and a fixed review date. The [five-turn split advantage](research/grand/position.md) failed to replicate. [Training on both endings](research/grand/credit-live.md) showed no reliable advantage over unbranched PPO in the one-decision test. The earlier [assignment study](research/grand/assignment.md) and [two-choice replication](research/grand/pair.md) explain how the menu was selected.
 
 Earlier experiments tested [which opponent changes a player can see](research/grand/adaptive.md), [when to act](research/grand/review.md) and [what waiting costs](research/grand/window.md). The separate [Grand PPO v3 pilot](research/grand_ppo/V3.md) tests whether a player can discover strategies from scratch with public waypoints and learned review intervals.
 

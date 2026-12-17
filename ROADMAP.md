@@ -4,7 +4,11 @@
 
 This is the research plan as of 17 December 2026. The weeks below are an order of work. Progress depends on the experiments. [HANDOFF.md](HANDOFF.md) records completed runs and open decisions.
 
-**First results.** The [adaptive benchmark](research/grand/adaptive.md) reproduced the three plan reversals and measured how the value of visible evidence changed with opponent timing. The [v3 pilot](research/grand_ppo/V3.md) exercised all four arms without reaching the offensive milestone. The next test is whether a player can learn when to seek another observation and when to act on what it already knows.
+**First results.** The [adaptive benchmark](research/grand/adaptive.md) reproduced the three plan reversals and measured how the value of visible evidence changed with opponent timing. The [v3 pilot](research/grand_ppo/V3.md) exercised all four arms without reaching the offensive milestone. The [three-review study](research/grand/review.md) found that choosing a destination from a later view helped. Learning when to act gave no reproducible improvement over a review time chosen during training.
+
+**What waiting costs.** The [Papelotte study](research/grand/window.md) found that delaying the ridge order against an early change cost 68.0 percentage points. Against two opponents whose intentions were still hidden, new reports improved both late rules. The early order already covered both cases well. It scored 89.8% overall. Even with hindsight, a rule acting on the same observations at the two available dates could earn at most 94.4% on the main panel.
+
+**Next decision.** Retain that simple order for the Papelotte opening. Test separate assignments for I Corps and Guard and allow a later correction. Screen for opponent pairs where one common early order cannot cover both responses. Estimate the maximum possible gain before training, then compare with the best preselected schedule from the expanded menu and a correction that cannot use the later reports.
 
 ## Starting evidence
 

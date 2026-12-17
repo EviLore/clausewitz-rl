@@ -83,4 +83,4 @@ node research/grand/adaptive-report.cjs "$out/run.json"
 cmp research/grand/adaptive-v1.json "$out/run.json"
 ```
 
-**Next test.** Give the player the option to wait for one additional observation, keep the existing plan or revise it. Charge the actual turns of delay. Compare to the best fixed decision time, the frozen current tree and a matched random revision policy. Use opponents with different behavior beyond the current timing variants. Keep the existing archive as development data.
+**[Follow-up on when to act](review.md).** The player could wait, keep the existing plan or revise it at three review times. Both fits improved on the frozen current tree. Neither reliably beat the review time selected during training. The original archive remains development data.

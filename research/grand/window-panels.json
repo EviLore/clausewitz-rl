@@ -1,0 +1,6 @@
+[
+  {"split":"fit","n":32,"draws":1,"incumbents":["east"],"turns":[38,47,56,65,74],"variants":[["rear",13],["rear",47],["east",47]]},
+  {"split":"replicate","n":32,"draws":1,"incumbents":["east"],"turns":[38,47,56,65,74],"variants":[["rear",13],["rear",47],["east",47]]},
+  {"split":"check","n":64,"draws":2,"incumbents":["east"],"turns":[38,47,56,65,74],"variants":[["rear",13],["rear",47],["east",47]]},
+  {"split":"shifted","n":32,"draws":1,"incumbents":["east"],"turns":[38,47,56,65,74],"variants":[["rear",17],["rear",51],["east",51]]}
+]

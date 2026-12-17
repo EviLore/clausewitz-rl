@@ -11,7 +11,7 @@
 
 ## [Clausewitz II · Grand Campaign](docs/grand.html)
 
-The [research roadmap](ROADMAP.md) tracks progress on strategic adaptation. In the [Waterloo opponent study](research/grand/adaptive.md), a two-question rule learned to choose among three plans and lost its advantage when the opponent switched too late to observe. The separate [Grand PPO v3 pilot](research/grand_ppo/V3.md) tests whether a player can discover strategies from scratch with public waypoints and learned review intervals.
+The [research roadmap](ROADMAP.md) tracks progress on strategic adaptation. In the [Waterloo opponent study](research/grand/adaptive.md), a two-question rule learned to choose among three plans and lost its advantage when the opponent switched too late to observe. A [follow-up on when to act](research/grand/review.md) tested whether the player could learn to wait. The [Papelotte experiment](research/grand/window.md) measured the cost of waiting and the value of fresh reports separately. The [Grand PPO v3 pilot](research/grand_ppo/V3.md) tests whether a player can discover strategies from scratch with public waypoints and learned review intervals.
 
 Command a **64×64 hex field**. Waterloo begins with 41 French and 40 Anglo-Allied counters. Another 26 Prussian counters enter in four groups. Waterloo, Austerlitz and Leipzig each pose a different problem of command. Orders can arrive late, sightings go stale and exhausted formations can fall back before the score reveals the cost.
 

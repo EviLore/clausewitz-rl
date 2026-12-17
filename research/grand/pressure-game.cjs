@@ -26,6 +26,8 @@ function priority(view, plan) {
   const ids = new Set(view.corps.filter((c) => plan.corps.includes(c.number)).map((c) => c.id));
   return {
     manual: [...press.manual.filter((o) => ids.has(o.c)), ...rear.manual.filter((o) => !ids.has(o.c))],
+    // Only pressing corps override staff advice. As in the rear policy,
+    // the staff can still rest or redirect the other corps.
     assigned: press.assigned.filter((c) => ids.has(c)),
   };
 }
@@ -56,7 +58,10 @@ function advance(g, counts, id, plan, until = Infinity, trace) {
       // Audit only, never passed to a French decision.
       const active = g.corps.filter((c) => c.side === 1 && plan.corps.includes(c.number));
       const pressing = active.filter((c) => c.order.mode === "press" && c.order.target === g.goals[1].i);
-      if (attacking(plan, t)) for (const c of pressing) trace.engaged.add(c.number);
+      // A press issued on the last attack turn can arrive one turn late.
+      // Count it if it actually stood after dispatch, without extending orders.
+      if (attacking(plan, t) || t === plan.until)
+        for (const c of pressing) trace.engaged.add(c.number);
       if (plan.until !== null && t >= plan.until)
         for (const c of active)
           if (trace.engaged.has(c.number) && c.order.target === g.goals[3].i)
@@ -126,4 +131,4 @@ function simulate(job, plans = STRESS, includeFarm38 = true) {
   }
   return { ...job, branches };
 }
-module.exports = { ALL, STRESS, priority, simulate };
+module.exports = { ALL, STRESS, priority, simulate, advance };

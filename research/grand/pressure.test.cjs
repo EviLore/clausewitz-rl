@@ -1,7 +1,9 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const { Campaign } = require("../../docs/grand/engine.js");
-const { STRESS, priority, simulate } = require("./pressure-game.cjs");
+const { createHash } = require("node:crypto");
+const { fork } = require("./continuations.cjs");
+const { STRESS, priority, simulate, advance } = require("./pressure-game.cjs");
 const { collect, jobs, makeJobs, panels, previousStreams, sources } = require("./pressure-run.cjs");
 const { frozen, decision, block, report, validate } = require("./pressure-report.cjs");
 const reversal = require("./reversal-run.cjs");
@@ -46,6 +48,36 @@ test("only the two designated corps press in the small attack, with full and tem
     manual: [rear(5), rear(6), rear(7)],
     assigned: [corps(3).id, corps(4).id],
   });
+});
+
+test("a delayed press can first take effect on the release turn without delaying the release", () => {
+  const { seed, futureSeed } = jobs()[0];
+  const initial = new Campaign({ site: "waterloo", seed });
+  const counts = { orders: 0, empty: 0 };
+  advance(initial, counts, 0, STRESS.ridge, 29);
+  const game = fork(initial.save(), futureSeed);
+  advance(game, counts, 1, STRESS.ridge, 38);
+  const plan = { from: 43, until: 44, corps: [3] };
+  const trace = {
+    hash: createHash("sha256"),
+    views: {},
+    hashes: {},
+    engaged: new Set(),
+    returned: new Set(),
+  };
+  const corps = game.corps.find((c) => c.side === 1 && c.number === 3);
+  advance(game, counts, 4, plan, 43, trace);
+  game.delay = (order) => Number(order.c === corps.id);
+  advance(game, counts, 4, plan, 44, trace);
+  assert.equal(corps.pending.at, 44);
+  assert.equal(trace.engaged.size, 0);
+  assert.deepEqual(priority(game.view(1), plan), priority(game.view(1), STRESS.ridge));
+  advance(game, counts, 4, plan, 45, trace);
+  assert.deepEqual(corps.order, { mode: "press", target: game.goals[1].i });
+  assert.deepEqual([...trace.engaged], [3]);
+  assert.equal(trace.returned.size, 0);
+  advance(game, counts, 4, plan, 47, trace);
+  assert.deepEqual([...trace.returned], [3]);
 });
 
 test("the workers preserve requested order and the two controls reproduce the previous simulator", async () => {

@@ -21,7 +21,7 @@ jobs:
           node-version: "22"
 
       - name: Test Clausewitz II campaign engine
-        run: node --test tests/grand.test.cjs research/grand/scoring.test.cjs research/grand/phase3.test.cjs research/grand/phase4.test.cjs research/grand/phase5.test.cjs
+        run: node --test tests/grand.test.cjs research/grand/*.test.cjs
 
       - name: Install CPU PyTorch and package
         run: |

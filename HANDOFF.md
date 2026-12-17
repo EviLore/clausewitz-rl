@@ -1,6 +1,16 @@
-# Clausewitz II Research Handoff · 16 December 2026 (Post-Audit Phase 2 Controls + Phase 3 Grand PPO v2.1)
+# Clausewitz II research handoff · 17 December 2026
 
-**Active focus — Issue #1 fixes (`259` Python + `69` JS tests), Phase 2 matched controls (`384` games), and Phase 3 fixed-code `Grand PPO v2.1` (`2,547` campaigns + `912`-game unseen holdout & head-to-head audit) are all completed, archived, and clean (`0` active Colab VMs from us; `LOCKED_TEST_SEEDS [92001–92016]` 100% untouched).**
+## Current work
+
+The [research roadmap](ROADMAP.md) is underway. Both initial experiments ran locally. The campaign engine and victory rule are unchanged. The locked panel 92001–92016 remains unused. The Python suite passed 272 tests and the Node suite passed 87.
+
+1. **[Adaptive opponent benchmark](research/grand/adaptive.md).** The three plan rankings reversed on independent seeds. A tree using the turn-29 view alone scored 80.2% against the screened opponents and 84.9% against new timing variants, compared with 36.1% and 41.7% for the preselected fixed plan. The tree given three observations used only the earlier two and transferred poorly. The later timing study found no improvement over the fixed plan when opponents switched on turn 25 or 29. These are selections among scripts on Waterloo. See the [3,024 archived continuations](research/grand/adaptive-v1.json) and run `node research/grand/adaptive-report.cjs` to refit using only the fit split and reproduce the scores.
+2. **[Grand PPO v3](research/grand_ppo/V3.md).** Four arms completed 24 training campaigns, 24 development campaigns and 24 random controls each. All lost as France at Waterloo and on both Austerlitz seats. The controls matched every requested order count in 50 of 96 games. The [pilot archive](research/grand_ppo/results_v3_pilot.json) includes per-game records and trace mismatches. The local checkpoints are under `results/grand_ppo_v3_pilot/`. Development seeds 82001–82004 have now been used for this pilot.
+3. **Next experiment.** Learn whether to wait, continue or revise at more than one decision time. Compare against the best preselected review time and the frozen turn-29 tree. Include genuinely different opponent policies, log the cost of delay and preserve an independent discovery arm. Keep large VLM and continual-learning runs paused until the compact learner clears the [evaluation criteria](ROADMAP.md#evaluation-contract).
+
+## Earlier audit and baseline results · 16 December 2026
+
+Issue #1 fixes, the 384-game Phase 2 controls and the Grand PPO v2.1 run with 2,547 training campaigns and a 912-game evaluation were completed and archived on 16 December.
 
 ---
 
@@ -43,7 +53,7 @@ Trained `Grand PPO v2.1` (`200` updates / `2,547` campaigns / `307,200` steps on
 
 ---
 
-## Next Steps (Decision Options)
+## Historical options considered before the v3 pilot
 1. **Option 1 — Break the `staff` ceiling in `Grand PPO v3` (BC warm-start from `staff` + PPO OR hierarchical waypoint/objective target head):** Replace the flat `4,096`-hex target exploration bottleneck either by (a) supervised behavioral-cloning warm-start on `staff` rollouts (train seeds `100001+`) followed by KL-regularized PPO self-play/vs-`staff` fine-tuning, or (b) compressing targets into ~16–24 strategic waypoints (objectives, enemy contacts, corps flanks) so pure RL can discover offensive coordination on Waterloo France & Austerlitz.
 2. **Option 2 — Fix the VLM sparse-reward & action-abstraction bottleneck before running 2×2 CL:** Give Qwen-VL the same waypoint/tactical macro-action abstraction + dense public-potential PBRS + stronger non-passive opponents (`tempo_matched_random` / `staff`) so it beats `ctrl_tempo05` on `[82001–82004]` BEFORE spending GPU time on the 2×2 continual-learning factorial (`naive`, `prior_kl`, `replay_only`, `replay_kl`).
 3. **Locked Test Panel (`92001–92016`):** Remains 100% untouched for final hypothesis confirmation once a model decisively beats `staff` and all controls on `dev`.

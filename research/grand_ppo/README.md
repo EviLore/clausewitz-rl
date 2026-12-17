@@ -1,5 +1,7 @@
 # 64×64 Clausewitz II Spatial PyTorch PPO Specialist Baseline
 
+See the [v3 experiment and pilot](V3.md) for the four-arm comparison of waypoints and learned review intervals. The results below document v1 through v2.1.
+
 Trains a pure-public spatial UNet/ResNet Actor-Critic (`1.62M` parameters) with a `64×64` destination pointer head and KataGo-style auxiliary outcome heads (final score margin and own army collapse) across **Waterloo, Austerlitz, and Leipzig** on both seats using a vectorized pool of persistent Node `GrandEnv` workers.
 
 ## Design

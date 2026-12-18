@@ -63,13 +63,35 @@ def _unpack_state(st: dict) -> dict:
 
 
 def _gap_to_duration_idx(gap: int) -> int:
-    if gap <= 1:
-        return 0
-    if gap <= 3:
-        return 1
-    if gap <= 6:
-        return 2
-    return 3
+    """Return the largest DURATIONS index d such that DURATIONS[d] <= gap (reachable without interrupt)."""
+    best = 0
+    for idx, dur in enumerate(DURATIONS):
+        if dur <= gap:
+            best = idx
+    return best
+
+
+def _count_legal_staff_orders(obs: dict, enc: dict, issued: list[dict], state: dict) -> int:
+    """Count distinct legal orders in raw issued staff list before MAX_ORDERS truncation."""
+    id_to_slot = {info["corps_id"]: slot for slot, info in enc["corps"].items()}
+    legal_dest = state["destinations"]
+    seen: set[int] = set()
+    legal_count = 0
+    for o in issued:
+        cid = int(o["c"])
+        if cid not in id_to_slot or cid in seen:
+            continue
+        slot = id_to_slot[cid]
+        mode_name = o["mode"]
+        if mode_name not in obs["modes"]:
+            continue
+        if mode_name not in UNTARGETED:
+            raw_t = int(o.get("target", -1))
+            if raw_t < 0 or not legal_dest[slot, raw_t]:
+                continue
+        seen.add(cid)
+        legal_count += 1
+    return legal_count
 
 
 def encode_staff_action(obs: dict, enc: dict, issued: list[dict], state: dict, dur_idx: int = 0) -> np.ndarray:
@@ -132,25 +154,32 @@ def collect_staff_demos(
         "non_empty_turns": 0,
         "capped_turns": 0,
         "decisions": 0,
+        "raw_staff_orders": 0,
+        "raw_legal_staff_orders": 0,
+        "truncated_orders": 0,
         "staff_orders": 0,
         "encoded_orders": 0,
+        "event_interrupts": 0,
     }
 
-    def _step_capped(idx: int, obs: dict, enc: dict, state: dict) -> tuple[dict, list[dict], bool]:
+    def _step_capped(idx: int, obs: dict, enc: dict, state: dict) -> tuple[dict, list[dict], bool, int, int]:
         slot = vec.slots[idx]
         snap = slot.env.save()
         res = vec._step_one(idx, "staff", "staff")
-        issued = slot.env.last_issued[slot.side]
+        raw_issued = slot.env.last_issued[slot.side]
+        n_raw = len(raw_issued)
+        n_raw_legal = _count_legal_staff_orders(obs, enc, raw_issued, state)
+        issued = raw_issued
         capped_flag = False
-        if len(issued) > MAX_ORDERS:
+        if n_raw > MAX_ORDERS:
             capped_flag = True
             slot.env.restore(snap, side=slot.side)
-            act0 = encode_staff_action(obs, enc, issued, state, dur_idx=0)
+            act0 = encode_staff_action(obs, enc, raw_issued, state, dur_idx=0)
             actors, modes, targets = act0[:-1].reshape(MAX_ORDERS, 3).T
             capped_orders = build_orders_multi(obs, enc["corps"], actors, modes, targets)
             res = vec._step_one(idx, capped_orders, "staff")
             issued = capped_orders
-        return res, issued, capped_flag
+        return res, issued, capped_flag, n_raw, n_raw_legal
 
     with VecGrandEnv(batch_seeds * len(JOBS)) as vec:
         for start in range(0, len(seeds), batch_seeds):
@@ -175,9 +204,11 @@ def collect_staff_demos(
                 pre_interrupted = {}
                 for i in live:
                     obs = vec.slots[i].obs
-                    before_int = memories[i].interrupts
+                    # Detect PlanMemory status-change event independently of review_at
+                    prev_status = memories[i].previous_status
                     hist = memories[i].observe(obs, encs[i])
-                    pre_interrupted[i] = memories[i].interrupts > before_int
+                    changed = prev_status is not None and memories[i].previous_status != prev_status
+                    pre_interrupted[i] = bool(changed)
                     pre_states[i] = decision_state(obs, encs[i], hist, waypoints)
                     pre_obs[i] = obs
                     pre_enc[i] = encs[i]
@@ -188,8 +219,11 @@ def collect_staff_demos(
                 }
                 live = []
                 for i, fut in futs.items():
-                    res, issued, capped_flag = fut.result()
+                    res, issued, capped_flag, n_raw, n_raw_legal = fut.result()
                     stats["turns"] += 1
+                    stats["raw_staff_orders"] += n_raw
+                    stats["raw_legal_staff_orders"] += n_raw_legal
+                    stats["truncated_orders"] += max(0, n_raw - len(issued))
                     stats["staff_orders"] += len(issued)
                     if capped_flag:
                         stats["capped_turns"] += 1
@@ -213,17 +247,20 @@ def collect_staff_demos(
                         margin = float(info["margin"]) / 8.0
                         coll = float(info["collapsed"])
                         traj = ep_raw[i]
-                        # For persistent arm, align review turns with non-empty turns / scheduled waits / interrupts
+                        # For persistent arm, align review turns with scheduled waits and true event interrupts.
+                        # Because _gap_to_duration_idx chooses the largest DURATIONS[d] <= gap to the next
+                        # non-empty/event turn, every non-empty staff turn is legally reachable!
                         if persistent:
                             review_idx = []
                             next_rev = 1
                             for idx, step in enumerate(traj):
-                                if step["turn"] >= next_rev or step["issued"] or step["interrupted"]:
+                                if step["turn"] >= next_rev or step["interrupted"]:
+                                    if step["interrupted"] and step["turn"] < next_rev:
+                                        stats["event_interrupts"] += 1
                                     review_idx.append(idx)
-                                    # Look ahead to next non-empty turn or interrupt
-                                    gap = 9
+                                    gap = DURATIONS[-1]
                                     for nxt in range(idx + 1, len(traj)):
-                                        if traj[nxt]["issued"] or traj[nxt]["interrupted"]:
+                                        if traj[nxt]["issued"]:
                                             gap = traj[nxt]["turn"] - step["turn"]
                                             break
                                     d_idx = _gap_to_duration_idx(gap)
@@ -257,6 +294,7 @@ def collect_staff_demos(
                         encs[i] = res["enc"]
                         live.append(i)
 
+    stats["raw_legality_rate"] = round(stats["raw_legal_staff_orders"] / max(stats["raw_staff_orders"], 1), 4)
     stats["encoding_coverage"] = round(stats["encoded_orders"] / max(stats["staff_orders"], 1), 4)
     return examples, stats
 

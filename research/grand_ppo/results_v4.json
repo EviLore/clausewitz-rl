@@ -3171,7 +3171,7 @@
         "search_mode": "coord_paced",
         "cum_sims": 18364,
         "cum_sim_turns": 1428442,
-        "cum_searched_games": 22,
+        "cum_searched_games": 52,
         "best_val_iter": null,
         "best_val_score": null,
         "seconds": 2154.71,

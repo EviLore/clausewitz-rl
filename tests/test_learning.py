@@ -5,6 +5,9 @@ import hashlib
 import io
 import json
 import re
+import shutil
+import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -241,7 +244,108 @@ def test_lesson_27_v31_capacity_vs_exploration_matches_published_json():
     assert v31["h2h_bc_kl_vs_v21"] == h["bc_kl_ppo_best"]["score"]
     assert v31["h2h_bc_only_vs_v21"] == h["bc_only"]["score"]
     assert v31["h2h_pure_wp_s137_vs_v21"] == h["pure_waypoint_turn_s137_best"]["score"]
-    assert v31["holdout_rows"][0][2] == m["bc_kl_ppo_best"]["holdout_det"]["score"]
-    assert v31["holdout_rows"][2][5] == m["bc_kl_ppo_final"]["matched_controls"]["seed_29"]["random_score"]
-    assert v31["holdout_rows"][5][2] == m["pure_flat_turn_best"]["holdout_stoch"]["score"]
-    assert v31["holdout_rows"][6][2] == m["pure_waypoint_turn_s137_best"]["holdout_stoch"]["score"]
+
+    # Validate every holdout row and map/H2H row in Lesson 27 against results_v31.json
+    row_specs = [
+        ("bc_kl_ppo_best", "holdout_det", None),
+        ("bc_only", "holdout_det", None),
+        ("bc_kl_ppo_final", "holdout_stoch", "seed_29"),
+        ("bc_only", "holdout_stoch", "seed_29"),
+        ("bc_kl_ppo_best", "holdout_stoch", "seed_29"),
+        ("pure_flat_turn_best", "holdout_stoch", "seed_29"),
+        ("pure_waypoint_turn_s137_best", "holdout_stoch", "seed_29"),
+        ("pure_waypoint_turn_best", "holdout_stoch", "seed_29"),
+        ("pure_waypoint_plan_final", "holdout_stoch", "seed_29"),
+        ("pure_flat_plan_best", "holdout_stoch", "seed_29"),
+    ]
+    assert len(v31["holdout_rows"]) == len(row_specs)
+    for row, (key, mode, ctrl_key) in zip(v31["holdout_rows"], row_specs, strict=True):
+        ev = m[key][mode]
+        assert row[2] == ev["score"]
+        assert row[3] == ev["mean_margin"]
+        assert row[4] == ev["lost_org_rate"]
+        assert isinstance(row[6], str) and len(row[6]) > 0
+        if ctrl_key is None:
+            assert row[5] is None
+        else:
+            mc = m[key]["matched_controls"][ctrl_key]
+            assert row[5] == mc["random_score"]
+
+    assert len(v31["map_h2h_rows"]) == 5
+    assert f"{m['bc_kl_ppo_best']['holdout_det']['by_site']['austerlitz']['score']*100:.1f}%" in v31["map_h2h_rows"][0][2]
+    assert f"{m['bc_kl_ppo_final']['holdout_stoch']['by_site']['leipzig']['score']*100:.1f}%" in v31["map_h2h_rows"][1][2]
+    assert f"{h['bc_kl_ppo_best']['score']*100:.1f}%" in v31["map_h2h_rows"][2][2]
+    assert f"{h['bc_only']['score']*100:.1f}%" in v31["map_h2h_rows"][3][2]
+    assert f"{h['pure_waypoint_turn_s137_best']['score']*100:.1f}%" in v31["map_h2h_rows"][4][2]
+
+    # Guard against stale print footer, stale final CTA, and JS syntax errors
+    assert "Try all 52 checks" not in page
+    assert "Try all 58 checks" in page
+    assert "research/grand_ppo/V3.md" in page.split("pages.forEach((page,i)=>{")[-1]
+    if shutil.which("node"):
+        script = page.split("<script>", 1)[1].rsplit("</script>", 1)[0]
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as tf:
+            tf.write(script)
+            tmp_js = Path(tf.name)
+        try:
+            chk = subprocess.run(["node", "--check", str(tmp_js)], capture_output=True, text=True)
+            assert chk.returncode == 0, chk.stderr
+        finally:
+            tmp_js.unlink(missing_ok=True)
+
+
+def test_v3_and_v4_markdown_reports_match_published_json():
+    r31 = json.loads((ROOT / "research/grand_ppo/results_v31.json").read_text())
+    v3_md = (ROOT / "research/grand_ppo/V3.md").read_text()
+
+    # Check staff_vs_staff fixed objective hit rate
+    assert r31["baselines_holdout"]["staff_vs_staff"]["objective_hit_rate"] > 0.90
+    assert "| `staff vs staff` (reference) | Ref | `0.5000` | `0.00` | `16.7%` | `96.2%` |" in v3_md
+
+    # Verify every model row in V3.md matches results_v31.json exactly
+    v3_rows = [
+        ("bc_kl_ppo_best", "holdout_det", "| **`bc_kl_ppo` `best_val` (`u20`, det)** |"),
+        ("bc_only", "holdout_det", "| **`bc_only` (`waypoint-turn`, det)** |"),
+        ("bc_kl_ppo_final", "holdout_stoch", "| **`bc_kl_ppo` `final` (`u80`, stoch)** |"),
+        ("bc_only", "holdout_stoch", "| `bc_only` (`waypoint-turn`, stoch) |"),
+        ("bc_kl_ppo_best", "holdout_stoch", "| `bc_kl_ppo` `best_val` (`u20`, stoch) |"),
+        ("bc_kl_ppo_v2_best", "holdout_stoch", "| `bc_kl_ppo_v2` `best_val` (stoch) |"),
+        ("pure_flat_turn_best", "holdout_stoch", "| `pure_flat_turn` `best_val` (`s42`) |"),
+        ("pure_waypoint_turn_s137_best", "holdout_stoch", "| `pure_waypoint_turn` `best_val` (`s137`) |"),
+        ("pure_waypoint_turn_best", "holdout_stoch", "| `pure_waypoint_turn` `best_val` (`s42`) |"),
+        ("pure_waypoint_plan_final", "holdout_stoch", "| `pure_waypoint_plan` `final` (`s42`) |"),
+        ("pure_sp_waypoint_plan_best", "holdout_stoch", "| `pure_sp_waypoint_plan` `best_val` (`sp`) |"),
+        ("pure_flat_turn_final", "holdout_stoch", "| `pure_flat_turn` `final` (`s42`) |"),
+        ("pure_waypoint_turn_s137_final", "holdout_stoch", "| `pure_waypoint_turn` `final` (`s137`) |"),
+        ("pure_waypoint_turn_final", "holdout_stoch", "| `pure_waypoint_turn` `final` (`s42`) |"),
+        ("pure_flat_plan_best", "holdout_stoch", "| `pure_flat_plan` `best_val` (`s42`) |"),
+        ("pure_waypoint_plan_best", "holdout_stoch", "| `pure_waypoint_plan` `best_val` (`s42`) |"),
+        ("pure_flat_plan_final", "holdout_stoch", "| `pure_flat_plan` `final` (`s42`) |"),
+    ]
+    for key, mode, prefix in v3_rows:
+        matches = [ln for ln in v3_md.splitlines() if ln.startswith(prefix)]
+        assert len(matches) == 1, f"Missing or duplicate V3.md row for {key} ({mode})"
+        line = matches[0]
+        ev = r31["models_holdout"][key][mode]
+        ci = ev["score_ci95_seed_clustered"]
+        assert f"`{ev['score']:.4f}`" in line
+        assert f"`[{ci[0]:.3f}, {ci[1]:.3f}]`" in line
+        assert f"`{ev['mean_margin']:.2f}`" in line
+        for site in ("waterloo", "austerlitz", "leipzig"):
+            s0 = ev["by_site"][site]["side_0"]["score"]
+            s1 = ev["by_site"][site]["side_1"]["score"]
+            assert f"`{s0:.2f} / {s1:.2f}`" in line
+        if mode == "holdout_stoch":
+            mc = r31["models_holdout"][key]["matched_controls"]["seed_29"]
+            dci = mc["score_diff_ci95_seed_clustered"]
+            assert f"`{mc['random_score']:.4f}`" in line
+            assert f"`{mc['score_diff']:+.4f}`" in line
+            assert f"`[{dci[0]:+.3f}, {dci[1]:+.3f}]`" in line
+
+    # Check V4.md exit_bc_clean rollout/turn counts and cum_searched_games
+    r4 = json.loads((ROOT / "research/grand_ppo/results_v4.json").read_text())
+    v4_md = (ROOT / "research/grand_ppo/V4.md").read_text()
+    tm = r4["models_holdout"]["exit_bc_clean_best"]["train_meta"]
+    assert tm["cum_searched_games"] == 52
+    assert tm["cum_sims"] == 18364
+    assert "`18,364` rollouts (`1.43M` sim turns)" in v4_md

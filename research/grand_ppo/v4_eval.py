@@ -74,11 +74,19 @@ def run_v4_eval(
         train_meta = {}
         if sum_file.exists():
             sd = json.loads(sum_file.read_text())
+            if "cum_searched_games" in sd:
+                cum_g = sd["cum_searched_games"]
+            elif "wf_seeds" in cfg and "all_seeds" in cfg:
+                n_wf = cfg["wf_seeds"][1] - cfg["wf_seeds"][0] + 1
+                n_all = cfg["all_seeds"][1] - cfg["all_seeds"][0] + 1
+                cum_g = n_wf + n_all * 6
+            else:
+                cum_g = sd.get("search_wf_games")
             train_meta = {
                 "search_mode": cfg.get("search_mode", "evo"),
                 "cum_sims": sd.get("cum_sims"),
                 "cum_sim_turns": sd.get("cum_sim_turns"),
-                "cum_searched_games": sd.get("cum_searched_games", sd.get("search_wf_games")),
+                "cum_searched_games": cum_g,
                 "best_val_iter": sd.get("best_val_iter"),
                 "best_val_score": sd.get("best_val_score"),
                 "seconds": sd.get("seconds"),

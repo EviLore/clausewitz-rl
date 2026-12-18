@@ -9,8 +9,9 @@ import numpy as np
 import pytest
 import torch
 
-from research.grand_ppo import v3, v3_bc, v3_train
+from research.grand_ppo import v3, v3_bc, v3_eval, v3_train
 from research.grand_ppo.plans import (
+    DURATIONS,
     GrandPlanPolicy,
     PlanMemory,
     batch_states,
@@ -125,3 +126,58 @@ def test_v31_rejects_locked_test_overlap(tmp_path):
             val_seeds=[LOCKED_TEST_SEEDS[0]],
             device="cpu",
         )
+    with pytest.raises(ValueError):
+        v3_train.train_v31(tmp_path / "bad0", "waypoint-turn", updates=0, device="cpu")
+
+
+def test_finish_episode_v31_penalizes_collapse_below_worst_standing_loss():
+    # Engine scores early army collapse as 0-0 (margin=0.0); reward must still be strictly
+    # worse than the worst possible standing defeat (-8 margin).
+    collapsed_steps = [{"turn": 1, "value": 0.0, "phi": 0.0}, {"turn": 40, "value": 0.0, "phi": 0.0}]
+    standing_steps = [{"turn": 1, "value": 0.0, "phi": 0.0}, {"turn": 120, "value": 0.0, "phi": 0.0}]
+    v3_train._finish_episode_v31(
+        collapsed_steps,
+        {"reward": -1.0, "margin": 0.0, "collapsed": True, "turns": 45, "site": "waterloo", "side": 0},
+    )
+    v3_train._finish_episode_v31(
+        standing_steps,
+        {"reward": -1.0, "margin": -8.0, "collapsed": False, "turns": 120, "site": "waterloo", "side": 0},
+    )
+    assert collapsed_steps[0]["ret"] < standing_steps[0]["ret"]
+    assert collapsed_steps[-1]["ret"] == pytest.approx(-1.50)
+    assert standing_steps[-1]["ret"] == pytest.approx(-1.25)
+    assert collapsed_steps[0]["ret"] == pytest.approx(-1.50 * (0.995**39))
+
+
+@node
+def test_v3_bc_persistent_arm_durations_interrupts_and_raw_legality(monkeypatch):
+    monkeypatch.setattr(v3_bc, "JOBS", (("waterloo", 0), ("waterloo", 1)))
+    examples, stats = v3_bc.collect_staff_demos([100001], arm="waypoint-plan", n_workers=2)
+    assert examples
+    assert stats["raw_legality_rate"] == pytest.approx(1.0)
+    assert stats["encoding_coverage"] == pytest.approx(1.0)
+    assert stats["raw_staff_orders"] >= stats["staff_orders"]
+    assert stats["event_interrupts"] >= 1
+    assert v3_bc._gap_to_duration_idx(1) == 0
+    assert v3_bc._gap_to_duration_idx(2) == 0
+    assert v3_bc._gap_to_duration_idx(4) == 1
+    assert v3_bc._gap_to_duration_idx(8) == 2
+    assert v3_bc._gap_to_duration_idx(9) == 3
+
+
+@node
+def test_v3_eval_staff_objective_hit_rate_handles_negative_targets(monkeypatch):
+    monkeypatch.setattr(v3, "JOBS", (("waterloo", 0), ("waterloo", 1)))
+    res = v3_eval._run_fixed_policy("staff", [82009])
+    assert res["objective_hit_rate"] > 0.90
+
+
+@node
+def test_evaluate_vs_staff_handles_undersized_vec(monkeypatch):
+    monkeypatch.setattr(v3_train, "JOBS", (("waterloo", 0), ("waterloo", 1), ("austerlitz", 0)))
+    model = GrandPlanPolicy(width=8)
+    with VecGrandEnv(1) as tiny_vec:
+        out = v3_train.evaluate_vs_staff(
+            model, "waypoint-turn", [82001], deterministic=True, vec=tiny_vec
+        )
+    assert out["games"] == 3

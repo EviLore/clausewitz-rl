@@ -107,7 +107,8 @@ def public_potential_v3(obs, enc) -> float:
 
     Combines public objective balance (0.65), mean friendly corps proximity to
     non-owned public objectives (0.20), and own army cohesion (0.15). Uses zero
-    private opponent state and telescopes identically to zero on episode end.
+    private opponent state; with terminal potential 0, undiscounted PBRS
+    telescopes to -pbrs * Phi(s_0), a policy-independent constant.
     """
     side = int(obs["side"])
     own_val = opp_val = tot_val = 0.0

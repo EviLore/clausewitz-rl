@@ -34,7 +34,7 @@ from research.independent_v2.scenarios import (
     engine_sha256,
 )
 
-from .obs import SITES, build_orders_multi, encode_observation
+from .obs import SITES, active_corps_info, build_orders_multi, encode_observation
 from .plans import (
     MAX_ORDERS,
     GrandPlanPolicy,
@@ -227,6 +227,7 @@ def _eval_candidate_plans(
     rollout_policy: GrandPlanPolicy | None,
     future_review_turns: set[int],
     policy_seed: int,
+    init_mem: PlanMemory | None = None,
 ) -> tuple[list[dict], int]:
     """Roll out candidate plans in parallel across VecGrandEnv workers, returning fitness & sim turns."""
     results: list[dict] = []
@@ -280,11 +281,17 @@ def _eval_candidate_plans(
                 results.append(r)
         else:
             # Fast neural-guided rollout: advance directly inside Node workers between review turns
-            # without running 64x64 encode_observation on intermediate STOP turns (~15x faster!).
-            sorted_revs = sorted(future_review_turns)
+            # without running 64x64 encode_observation on intermediate STOP turns (~15x faster!),
+            # while still updating per-slot PlanMemory on EVERY intermediate turn so history features
+            # (time-in-order, 1-turn fatigue delta) match live deployment bit-for-bit.
+            mems = [
+                copy.deepcopy(init_mem) if init_mem is not None else PlanMemory()
+                for _ in range(n_c)
+            ]
 
             def _advance_to_review(slot_i: int, first_orders: list[dict] | None, *, do_restore: bool) -> dict:
                 slot = vec.slots[slot_i]
+                slot_mem = mems[slot_i]
                 if do_restore:
                     slot.site, slot.side, slot.seed = site, side, seed
                     slot.env.restore(snap, side=side)
@@ -299,6 +306,7 @@ def _eval_candidate_plans(
                     gb_s += gb
                     pr_s += pr
                     ch_s += ch
+                    slot_mem.observe(obs, {"corps": active_corps_info(obs, slot.routes)})
                     obs, rew, done = slot.env.step([], opponent="staff")
                     slot.obs = obs
                     n_t += 1
@@ -318,9 +326,11 @@ def _eval_candidate_plans(
                 enc = encode_observation(
                     obs, slot.terrain_ch, slot.limit, slot.site, slot.routes, legacy_weather=vec.legacy_weather
                 )
+                hist = slot_mem.observe(obs, enc)
                 return {
                     "done": False,
                     "enc": enc,
+                    "hist": hist,
                     "gb": gb_s + gb,
                     "pr": pr_s + pr,
                     "ch": ch_s + ch,
@@ -337,7 +347,7 @@ def _eval_candidate_plans(
 
             init_futs = [vec._pool.submit(_advance_to_review, i, p, do_restore=True) for i, p in enumerate(chunk)]
             encs: dict[int, dict] = {}
-            mems = [PlanMemory() for _ in range(n_c)]
+            hists: dict[int, np.ndarray] = {}
             acc = [{"gb": 0.0, "pr": 0.0, "ch": 0.0, "n_t": 0} for _ in range(n_c)]
             done_info: dict[int, dict] = {}
             live: list[int] = []
@@ -351,13 +361,12 @@ def _eval_candidate_plans(
                     done_info[i] = sr
                 else:
                     encs[i] = sr["enc"]
+                    hists[i] = sr["hist"]
                     live.append(i)
 
             while live:
                 states = [
-                    decision_state(
-                        vec.slots[i].obs, encs[i], mems[i].observe(vec.slots[i].obs, encs[i]), True
-                    )
+                    decision_state(vec.slots[i].obs, encs[i], hists[i], True)
                     for i in live
                 ]
                 slots_ns = [
@@ -403,6 +412,7 @@ def _eval_candidate_plans(
                         done_info[i] = sr
                     else:
                         encs[i] = sr["enc"]
+                        hists[i] = sr["hist"]
                         live.append(i)
 
             for i in range(n_c):
@@ -504,6 +514,7 @@ def search_episode(
                     pfits, pst = _eval_candidate_plans(
                         vec, snap, site, seed, side, dedup_pol,
                         rollout_policy=policy, future_review_turns=future_revs, policy_seed=policy_seed,
+                        init_mem=mem,
                     )
                     total_sims += len(dedup_pol)
                     total_sim_turns += pst
@@ -511,6 +522,10 @@ def search_episode(
                     if pfits[bi]["reward"] > 0 and pfits[bi]["margin"] >= 4.0 and not pfits[bi]["collapsed"]:
                         base_orders = dedup_pol[bi]
                         corps_keys = []
+                    elif bi > 0 and pfits[bi]["fit"] > pfits[0]["fit"] + 0.05:
+                        base_orders = dedup_pol[bi]
+                        used_cids = {int(o["c"]) for o in base_orders}
+                        corps_keys = [sc for sc in corps_keys if enc["corps"][sc]["corps_id"] not in used_cids]
                 for sc in corps_keys:
                     if len(base_orders) >= MAX_ORDERS:
                         break
@@ -526,6 +541,7 @@ def search_episode(
                     fits, st = _eval_candidate_plans(
                         vec, snap, site, seed, side, plans,
                         rollout_policy=policy, future_review_turns=future_revs, policy_seed=policy_seed,
+                        init_mem=mem,
                     )
                     total_sims += len(plans)
                     total_sim_turns += st
@@ -603,6 +619,7 @@ def search_episode(
                 fits, st = _eval_candidate_plans(
                     vec, snap, site, seed, side, pop,
                     rollout_policy=policy, future_review_turns=future_revs, policy_seed=policy_seed,
+                    init_mem=mem,
                 )
                 total_sims += len(pop)
                 total_sim_turns += st
@@ -651,6 +668,7 @@ def search_episode(
                     rollout_policy=policy,
                     future_review_turns=future_revs,
                     policy_seed=policy_seed,
+                    init_mem=mem,
                 )
                 total_sims += len(pop)
                 total_sim_turns += st
@@ -687,6 +705,7 @@ def search_episode(
                         rollout_policy=policy,
                         future_review_turns=future_revs,
                         policy_seed=policy_seed,
+                        init_mem=mem,
                     )
                     total_sims += len(children)
                     total_sim_turns += ch_st
@@ -809,7 +828,10 @@ def distill_exit(
             ret = torch.tensor([row["ret"] for row in batch], device=dev, dtype=torch.float32)
             margin = torch.tensor([row["margin"] for row in batch], device=dev, dtype=torch.float32)
             collapse = torch.tensor([row["collapse"] for row in batch], device=dev, dtype=torch.float32)
+            # Mild label smoothing keeps collapse logits bounded when filtered ExIt buffers have 0 collapses
+            collapse_smooth = collapse * 0.96 + 0.02
             weights = torch.tensor([row["weight"] for row in batch], device=dev, dtype=torch.float32)
+            kl_mask = torch.tensor([row.get("kl_mask", 1.0) for row in batch], device=dev, dtype=torch.float32)
             w_norm = weights / weights.mean().clamp_min(1e-6)
 
             out = model(x, False, actions=actions, return_dists=use_kl)
@@ -819,7 +841,7 @@ def distill_exit(
             nll = (per_ex_nll * w_norm).mean()
             vf = F.mse_loss(out["value"], ret)
             aux = F.smooth_l1_loss(out["margin"], margin) + F.binary_cross_entropy_with_logits(
-                out["collapse"], collapse
+                out["collapse"], collapse_smooth
             )
 
             kl_loss = torch.zeros((), device=dev)
@@ -833,7 +855,9 @@ def distill_exit(
                     p_r = lp_r.exp()
                     kl_f = (p_r * (lp_r.clamp_min(-100.0) - lp_n.clamp_min(-100.0))).sum(dim=-1)
                     kl_factors.append(kl_f * valid[:, f_idx])
-                kl_loss = (torch.stack(kl_factors, dim=1).sum(dim=1) / denom).mean()
+                per_ex_kl = torch.stack(kl_factors, dim=1).sum(dim=1) / denom
+                if float(kl_mask.sum().item()) > 0.0:
+                    kl_loss = (per_ex_kl * kl_mask).sum() / kl_mask.sum().clamp_min(1.0)
 
             loss = nll + 0.5 * vf + 0.25 * aux + kl_coef * kl_loss
             optimizer.zero_grad(set_to_none=True)
@@ -875,14 +899,20 @@ def run_exit(
     device: str = "mps",
     init_ckpt: Path | None = None,
     kl_coef: float = 0.0,
+    kl_exclude_seats: tuple[tuple[str, int], ...] = (),
     bc_replay_examples: list[dict] | None = None,
     extra_waterloo_france_seeds: int = 0,
     n_workers: int = 12,
     search_mode: str = "evo",
     quiet_stop_stride: int = 5,
+    select_metric: str = "stoch",
     tag: str = "v4_exit_pure",
 ) -> dict:
     """Run multi-iteration Expert Iteration (search -> distill -> neural-eval) with full cost accounting."""
+    if n_workers < len(JOBS):
+        raise ValueError(f"n_workers ({n_workers}) must be >= len(JOBS) ({len(JOBS)})")
+    if select_metric not in ("stoch", "det"):
+        raise ValueError("select_metric must be 'stoch' or 'det'")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     if (out_dir / "final.pt").exists() or (out_dir / "summary.json").exists():
@@ -904,7 +934,7 @@ def run_exit(
     model = GrandPlanPolicy(width=width).to(dev)
     ref_model: GrandPlanPolicy | None = None
     init_sha: str | None = None
-    is_imitation = init_ckpt is not None
+    is_imitation = (init_ckpt is not None) or bool(bc_replay_examples)
     if init_ckpt is not None:
         blob = torch.load(init_ckpt, map_location=dev, weights_only=False)
         model.load_state_dict(blob["model"])
@@ -934,6 +964,8 @@ def run_exit(
         "init_ckpt": str(init_ckpt) if init_ckpt else None,
         "init_weights_sha256": init_sha,
         "kl_coef": kl_coef,
+        "kl_exclude_seats": [list(s) for s in kl_exclude_seats],
+        "select_metric": select_metric,
         "search_mode": search_mode,
         "quiet_stop_stride": quiet_stop_stride,
         "review_turns": list(PACED_REVIEW_TURNS if search_mode == "coord_paced" else DEFAULT_REVIEW_TURNS),
@@ -942,10 +974,13 @@ def run_exit(
     t0 = time.monotonic()
     rng = np.random.default_rng(seed * 6151 + 19)
     replay_buffer: list[dict] = list(bc_replay_examples) if bc_replay_examples else []
+    exclude_set = {(str(s), int(p)) for s, p in kl_exclude_seats}
     history: list[dict] = []
     cum_sims = 0
     cum_sim_turns = 0
     cum_searched_games = 0
+    best_val_stoch = -1.0
+    best_val_det = -1.0
     best_val_score = -1.0
     best_val_iter = 0
     seed_cursor = 0
@@ -953,11 +988,14 @@ def run_exit(
     with VecGrandEnv(n_workers) as vec:
         init_stoch = evaluate_vs_staff(model, "waypoint-turn", val_list, deterministic=False, vec=vec, include_per_game=False)
         init_det = evaluate_vs_staff(model, "waypoint-turn", val_list, deterministic=True, vec=vec, include_per_game=False)
-        best_val_score = max(init_stoch["score"], init_det["score"])
-        torch.save(
-            {"config": {**config, "selected_iter": 0}, "model": model.state_dict()},
-            out_dir / "best_val.pt",
-        )
+        best_val_stoch = init_stoch["score"]
+        best_val_det = init_det["score"]
+        best_val_score = init_stoch["score"] if select_metric == "stoch" else init_det["score"]
+        for fname in ("best_val.pt", "best_val_stoch.pt", "best_val_det.pt"):
+            torch.save(
+                {"config": {**config, "selected_iter": 0}, "model": model.state_dict()},
+                out_dir / fname,
+            )
         print(
             f"[{tag}] init val stoch={init_stoch['score']:.4f} ({_fmt_sites(init_stoch)}) | "
             f"det={init_det['score']:.4f} ({_fmt_sites(init_det)})",
@@ -994,6 +1032,9 @@ def run_exit(
                     policy_seed=seed * 31 + it,
                     search_mode=search_mode,
                 )
+                if exclude_set and (site, side) in exclude_set:
+                    for row in ex:
+                        row["kl_mask"] = 0.0
                 replay_buffer.extend(ex)
                 new_examples += len(ex)
                 cum_sims += st["sims"]
@@ -1032,7 +1073,19 @@ def run_exit(
 
             ev_stoch = evaluate_vs_staff(model, "waypoint-turn", val_list, deterministic=False, vec=vec, include_per_game=False)
             ev_det = evaluate_vs_staff(model, "waypoint-turn", val_list, deterministic=True, vec=vec, include_per_game=False)
-            sel_score = max(ev_stoch["score"], ev_det["score"])
+            if ev_stoch["score"] >= best_val_stoch:
+                best_val_stoch = ev_stoch["score"]
+                torch.save(
+                    {"config": {**config, "selected_iter": it}, "model": model.state_dict()},
+                    out_dir / "best_val_stoch.pt",
+                )
+            if ev_det["score"] >= best_val_det:
+                best_val_det = ev_det["score"]
+                torch.save(
+                    {"config": {**config, "selected_iter": it}, "model": model.state_dict()},
+                    out_dir / "best_val_det.pt",
+                )
+            sel_score = ev_stoch["score"] if select_metric == "stoch" else ev_det["score"]
             if sel_score >= best_val_score:
                 best_val_score = sel_score
                 best_val_iter = it

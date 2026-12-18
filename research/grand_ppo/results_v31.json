@@ -56,7 +56,7 @@
       "lost_org_rate": 0.1667,
       "stop_rate": 0.7557,
       "orders_per_turn": 0.5802,
-      "objective_hit_rate": 0.5715,
+      "objective_hit_rate": 0.9617,
       "decisions_per_game": 121.33,
       "by_site": {
         "waterloo": {

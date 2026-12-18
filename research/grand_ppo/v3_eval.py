@@ -84,7 +84,7 @@ def _run_fixed_policy(policy_kind: str, seeds: list[int]) -> dict:
                     rec["decisions"] += 1
                     rec["empty_turns"] += int(not issued)
                     rec["orders"] += len(issued)
-                    rec["targeted"] += sum("target" in o for o in issued)
+                    rec["targeted"] += sum(int(o.get("target", -1)) >= 0 for o in issued)
                     rec["objectives"] += sum(o.get("target") in goals for o in issued)
                     if res["done"]:
                         rec.update(res["info"])

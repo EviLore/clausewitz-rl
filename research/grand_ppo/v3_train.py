@@ -54,16 +54,23 @@ def _finish_episode_v31(
     lam: float = 0.995,
     pbrs: float = 0.10,
     margin_coef: float = 0.25,
+    collapse_penalty: float = 0.25,
 ) -> None:
     """Finite-horizon Semi-Markov GAE with undiscounted monotone outcome + exact PBRS.
 
     Uses gamma=1.0 on finite-horizon campaigns (<=144 turns) so discounting never rewards
-    stalling/turtling to delay a loss or collapsing early. Terminal outcome stays on the
-    native [-1, +1] value-head scale with a monotone bounded public score-margin tie-breaker:
-        loss in [-1-margin_coef, -1+margin_coef] < draw in [-margin_coef, +margin_coef] < win.
+    stalling/turtling to delay a loss or collapsing early. Overrides margin on army collapse
+    (where engine scores 0-0) so collapsed losses are strictly worse than any standing loss:
+        collapsed loss = -1 - margin_coef - collapse_penalty
+        < standing loss in [-1 - margin_coef, -1 + margin_coef]
+        < draw in [-margin_coef, +margin_coef] < win.
     """
-    margin_norm = float(np.clip(float(result["margin"]) / 8.0, -1.0, 1.0))
-    terminal_r = float(result["reward"]) + float(margin_coef) * margin_norm
+    coll = bool(result["collapsed"])
+    eff_margin = -8.0 if coll else float(result["margin"])
+    margin_norm = float(np.clip(eff_margin / 8.0, -1.0, 1.0))
+    terminal_r = float(result["reward"]) + float(margin_coef) * margin_norm - (
+        float(collapse_penalty) if coll else 0.0
+    )
     next_turn = int(result["turns"]) + 1
     next_value = next_phi = gae = 0.0
     for step in reversed(steps):
@@ -97,7 +104,8 @@ def play_episodes(
     deterministic: bool = False,
     opp_specs: list[tuple[int | None, GrandPlanPolicy | None]] | None = None,
     opp_policy_seed: int = 202,
-    pbrs_coef: float = 0.25,
+    opp_deterministic: bool = False,
+    pbrs_coef: float = 0.10,
     margin_coef: float = 0.25,
 ) -> tuple[list[dict], list[dict]]:
     """Run `len(seeds) * len(JOBS)` full campaigns in parallel on CPU with optional pinned PFSP opponents."""
@@ -242,7 +250,7 @@ def play_episodes(
             def opp_sample_fn(logits, k, factor, slots=o_slots):
                 return _sample_isolated(
                     logits,
-                    deterministic=False,
+                    deterministic=opp_deterministic,
                     policy_seed=opp_policy_seed,
                     slots=slots,
                     step_k=k,
@@ -501,7 +509,8 @@ def evaluate_vs_staff(
     """Seat-swapped evaluation of a v3.1 policy vs built-in staff with isolated RNGs."""
     cpu_copy = copy.deepcopy(model).to("cpu").eval()
     records: list[dict] = []
-    batch_n = 2 if (vec is None or vec.n_envs >= 12) else 1
+    use_vec = vec is not None and vec.n_envs >= len(JOBS)
+    batch_n = 2 if (not use_vec or vec.n_envs >= 2 * len(JOBS)) else 1
 
     def _run_with(v: VecGrandEnv) -> None:
         for i in range(0, len(seeds), batch_n):
@@ -517,7 +526,7 @@ def evaluate_vs_staff(
             )
             records.extend(recs)
 
-    if vec is not None:
+    if use_vec:
         _run_with(vec)
     else:
         with VecGrandEnv(batch_n * len(JOBS)) as owned:
@@ -550,7 +559,8 @@ def evaluate_h2h_vs_v21(
     cpu_v3 = copy.deepcopy(model_v3).to("cpu").eval()
 
     blob = torch.load(v21_ckpt_path, map_location="cpu", weights_only=False)
-    v21 = GrandSpatialActorCritic(width=64).eval()
+    v21_width = int(blob.get("config", {}).get("width", 64))
+    v21 = GrandSpatialActorCritic(width=v21_width).eval()
     v21.load_state_dict(blob["model"])
     v21_max_orders = int(blob.get("config", {}).get("max_orders", 4))
 
@@ -616,10 +626,12 @@ def evaluate_h2h_vs_v21(
                         game_recs[i]["decisions"] += 1
                         game_recs[i]["review_intervals"][int(pick[-1]) if persistent else 0] += 1
 
-                # Opponent v2.1 plays on opp_obs / opp_encs
+                # Opponent v2.1 plays on opp_obs / opp_encs (include site offset for map-independent RNG)
                 opp_slots = [
                     SimpleNamespace(
-                        obs=vec.slots[i].opp_obs, routes=vec.slots[i].routes, seed=sd
+                        obs=vec.slots[i].opp_obs,
+                        routes=vec.slots[i].routes,
+                        seed=sd * len(SITES) + SITES.index(vec.slots[i].site),
                     )
                     for i in live
                 ]
@@ -694,6 +706,8 @@ def train_v31(
     """Train Grand PPO v3.1 with per-factor PPO, PFSP + staff curriculum, cosine LR, and best-val selection."""
     if arm not in ARMS:
         raise ValueError(f"Unknown arm {arm}")
+    if updates < 1 or seeds_per_update < 1:
+        raise ValueError("updates and seeds_per_update must be >= 1")
     val_list = list(val_seeds) if val_seeds is not None else list(DEV_EVAL_SEEDS[:8])
     total_train_seeds = updates * seeds_per_update
     train_seed_list = list(range(train_start, train_start + total_train_seeds))
@@ -939,9 +953,12 @@ if __name__ == "__main__":
     p.add_argument("--lr-start", type=float, default=3e-4)
     p.add_argument("--lr-end", type=float, default=3e-5)
     p.add_argument("--ent-coef", type=float, default=0.015)
-    p.add_argument("--pbrs-coef", type=float, default=0.25)
-    p.add_argument("--sp-start", type=float, default=0.50)
-    p.add_argument("--sp-end", type=float, default=0.20)
+    p.add_argument("--pbrs-coef", type=float, default=0.10)
+    p.add_argument("--margin-coef", type=float, default=0.25)
+    p.add_argument("--sp-start", type=float, default=0.0)
+    p.add_argument("--sp-end", type=float, default=0.0)
+    p.add_argument("--minibatches-per-epoch", type=int, default=8)
+    p.add_argument("--snapshot-every", type=int, default=10)
     p.add_argument("--eval-every", type=int, default=20)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--train-start", type=int, default=105001)
@@ -949,6 +966,7 @@ if __name__ == "__main__":
     p.add_argument("--init-ckpt", type=Path, default=None)
     p.add_argument("--kl-coef-start", type=float, default=0.0)
     p.add_argument("--kl-coef-end", type=float, default=0.0)
+    p.add_argument("--tag", type=str, default="v3.1")
     args = p.parse_args()
     arms = ARMS if args.arm == "all" else (args.arm,)
     for a in arms:
@@ -964,8 +982,11 @@ if __name__ == "__main__":
             lr_end=args.lr_end,
             ent_coef=args.ent_coef,
             pbrs_coef=args.pbrs_coef,
+            margin_coef=args.margin_coef,
             sp_start=args.sp_start,
             sp_end=args.sp_end,
+            minibatches_per_epoch=args.minibatches_per_epoch,
+            snapshot_every=args.snapshot_every,
             eval_every=args.eval_every,
             seed=args.seed,
             train_start=args.train_start,
@@ -973,4 +994,5 @@ if __name__ == "__main__":
             init_ckpt=args.init_ckpt,
             kl_coef_start=args.kl_coef_start,
             kl_coef_end=args.kl_coef_end,
+            tag=args.tag,
         )

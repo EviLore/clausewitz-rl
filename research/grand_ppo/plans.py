@@ -102,6 +102,49 @@ def destination_mask(obs, enc, waypoints):
     return mask
 
 
+def public_potential_v3(obs, enc) -> float:
+    """Strictly public, bounded potential Phi(s) in [-0.65, 1.0] for policy-invariant PBRS.
+
+    Combines public objective balance (0.65), mean friendly corps proximity to
+    non-owned public objectives (0.20), and own army cohesion (0.15). Uses zero
+    private opponent state and telescopes identically to zero on episode end.
+    """
+    side = int(obs["side"])
+    own_val = opp_val = tot_val = 0.0
+    unowned_coords: list[tuple[int, int]] = []
+    w = int(obs["width"])
+    for g in obs["goals"]:
+        val = float(g.get("value", 1))
+        tot_val += val
+        owner = int(g.get("owner", -1))
+        if owner == side:
+            own_val += val
+        else:
+            if owner >= 0:
+                opp_val += val
+            unowned_coords.append(divmod(int(g["i"]), w))
+    goal_bal = (own_val - opp_val) / max(tot_val, 1.0)
+
+    armies = [a for a in obs["strategy"]["armies"] if int(a.get("side", side)) == side]
+    cohesion = (
+        float(np.mean([float(a.get("cohesion", 0.0)) for a in armies])) / 100.0
+        if armies
+        else 0.0
+    )
+
+    if unowned_coords and enc["corps"]:
+        dists = []
+        for info in enc["corps"].values():
+            cy, cx = divmod(int(info["pos"]), w)
+            dmin = min(abs(cy - gy) + abs(cx - gx) for gy, gx in unowned_coords)
+            dists.append(max(0.0, 1.0 - dmin / 32.0))
+        prox = float(np.mean(dists))
+    else:
+        prox = 1.0 if not unowned_coords else 0.0
+
+    return float(0.65 * goal_bal + 0.15 * cohesion + 0.20 * prox)
+
+
 def decision_state(obs, enc, history, waypoints):
     support = np.zeros(N_CELLS, np.float32)
     progress = obs["strategy"]["victory"]
@@ -141,7 +184,7 @@ class GrandPlanPolicy(GrandSpatialActorCritic):
         self.update_plan = nn.Sequential(nn.Linear(3 * width, 4 * width), nn.Tanh())
         self.duration_head = nn.Linear(4 * width, len(DURATIONS))
 
-    def forward(self, state, persistent, *, sample=None, actions=None):
+    def forward(self, state, persistent, *, sample=None, actions=None, return_dists=False):
         """Use exactly one decoder for collection and replay, including STOP masks.
 
         `sample(logits, order_index, factor_index)` draws one action per row.
@@ -164,7 +207,8 @@ class GrandPlanPolicy(GrandSpatialActorCritic):
         b = torch.arange(len(ctx), device=ctx.device)
         ids = torch.arange(MAX_CORPS + 1, device=ctx.device)
         going = torch.ones_like(mask[:, 0])
-        picks, logps, entropies = [], [], []
+        picks, logps, entropies, norm_ents, valids = [], [], [], [], []
+        dists = [] if return_dists else None
 
         def draw(logits, valid, factor):
             index = len(picks)
@@ -172,8 +216,15 @@ class GrandPlanPolicy(GrandSpatialActorCritic):
             choice = torch.where(valid, choice, 0)
             picks.append(choice)
             lp = logits.log_softmax(-1)
+            probs = lp.exp()
+            raw_ent = -(probs * lp.clamp_min(-100.0)).sum(-1) * valid
+            n_legal = (logits > -1e8).sum(-1).clamp_min(2).float()
             logps.append(lp[b, choice] * valid)
-            entropies.append(-(lp.exp() * lp).sum(-1) * valid)
+            entropies.append(raw_ent)
+            norm_ents.append(raw_ent / torch.log(n_legal))
+            valids.append(valid.float())
+            if return_dists:
+                dists.append(lp)
             return choice
 
         for _ in range(MAX_ORDERS):
@@ -202,12 +253,26 @@ class GrandPlanPolicy(GrandSpatialActorCritic):
         if persistent:
             draw(self.duration_head(ctx), torch.ones_like(going), 3)
         else:
+            z = torch.zeros_like(b, dtype=torch.float32)
             picks.append(torch.zeros_like(b))
-        return {
+            logps.append(z)
+            entropies.append(z)
+            norm_ents.append(z)
+            valids.append(z)
+            if return_dists:
+                dists.append(None)
+
+        out = {
             "actions": torch.stack(picks, 1),
             "logp": torch.stack(logps, 1).sum(1),
             "entropy": torch.stack(entropies, 1).sum(1),
+            "factor_logp": torch.stack(logps, 1),
+            "factor_valid": torch.stack(valids, 1),
+            "factor_norm_entropy": torch.stack(norm_ents, 1),
             "value": self.value_head(value_feats).squeeze(1),
             "margin": self.margin_head(value_feats).squeeze(1),
             "collapse": self.collapse_head(value_feats).squeeze(1),
         }
+        if return_dists:
+            out["dists"] = dists
+        return out

@@ -81,7 +81,7 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <div class="layout">
 <aside>
 <div class="tag">Learning path</div>
-<p id="progress" aria-live="polite"></p><progress id="meter" max="56" value="0" aria-label="Correct knowledge checks"></progress>
+<p id="progress" aria-live="polite"></p><progress id="meter" max="58" value="0" aria-label="Correct knowledge checks"></progress>
 <details open id="menu"><summary>Lessons</summary><div id="chapters"></div></details>
 <div class="flex"><button id="resume">Continue</button><button id="review">Review missed</button></div>
 <div id="saved" class="small"></div>
@@ -688,7 +688,36 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <p><b>3. Real learned skill vs. the flat 4,096-hex offensive ceiling:</b> Direct 48-game head-to-head matches on unseen <code>82009–82016</code> proved <code>v2.1 best_val</code> genuinely learned strategy: it beat native 4-order uniform random <b>66.67%</b> (<code>CI [58.3%, 74.0%]</code>, <code>Austerlitz 75%</code>, <code>Leipzig 75%</code>), beat pre-fix <code>v2 u160</code> deterministically <b>59.38%</b> (<code>Leipzig 78.1%</code>, <code>0%</code> collapse), improved score margin vs. <code>staff</code> by <code>+1.25</code>, and cut deterministic collapse from <b>79.2% → 8.3%</b> (<code>2.1%</code> at u200) — while exposing that <code>final u200</code> drifted backward head-to-head (<code>43.75%</code> vs random, <code>38.54%</code> vs <code>v2</code>). Even so, <b>Waterloo France (0%) and Austerlitz (0%)</b> stayed locked against <code>staff</code>: pure RL from scratch over 4,096 flat hexes discovers survival and ridge defense, but breaking coordinated multi-corps offensives points directly to supervised warm-start (BC + PPO) or a compact strategic waypoint action space.</p>
 <div class="rule">Three safeguards protect every RL benchmark: (1) include a stop-rate-matched random control before claiming self-play gains; (2) evaluate selected checkpoints on an unseen post-selection holdout (and keep a final locked test panel untouched); and (3) pair external-bot scores with direct head-to-head and collapse diagnostics.</div>
 <p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/README.md">Read the Grand PPO v2.1 &amp; 912-game holdout report</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/independent_v2/README.md">Read the Independent v2 &amp; Phase 2 controls report</a></p>
-<div class="print">Try all 56 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
+</section>
+<section id="capacity-exploration" data-name="Capacity vs. exploration">
+<div class="tag">Lesson 27 / Waypoints, Turtling Bugs &amp; Per-Factor KL-PPO</div>
+<h2>Separating network capacity from random-init exploration</h2>
+<p class="intro">When a reinforcement-learning agent stalls at 15% from scratch, is the neural network too small — or can random exploration simply never stumble onto a coordinated multi-corps opening?</p>
+<p>In <b>Grand PPO v3.1</b> (<code>6,700+</code> full campaigns on local Apple Silicon MPS, keeping <code>LOCKED_TEST_SEEDS</code> <code>92001–92016</code> untouched), we tested both halves of that question on the <em>exact same</em> compact <b>435,728-parameter</b> <code>GrandPlanPolicy(width=32)</code> network. First we verified that compressing destinations from <code>4,096</code> hexes down to <code>≤24</code> public waypoints (objectives, home HQ, friendly corps, and recent contacts) is <b>100.0% lossless</b> for built-in <code>staff</code> targeted orders (<code>279/279</code> across all six seats). Second, diagnostic probes uncovered two subtle RL math traps that silently cripple 108–144 turn episodic games.</p>
+<div class="lab">
+<h3>Interactive · Discounting Turtling, Credit Decay &amp; v3.1 Holdout Lab</h3>
+<div class="controls">
+<label for="v31Gamma">Discount factor γ <input id="v31Gamma" type="range" min="0.985" max="1" step="0.001" value="0.995"> <span id="v31GammaVal">0.995</span></label>
+<label for="v31Lam">GAE trace λ <input id="v31Lam" type="range" min="0.9" max="1" step="0.005" value="0.95"> <span id="v31LamVal">0.950</span></label>
+</div>
+<div class="trio">
+<div class="token"><span>Stall-to-120 bonus (r = −1)</span> <b id="v31StallBonus"></b></div>
+<div class="token"><span>Turn-1 outcome credit (100t)</span> <b id="v31Turn1Credit"></b></div>
+<div class="token"><span>Regime</span> <b id="v31Regime"></b></div>
+</div>
+<p id="v31MathNote" class="small"></p>
+<div class="controls" style="margin-top:14px">
+<label for="v31ViewSelect">Inspect Grand PPO v3.1 unseen holdout (82009–82016) <select id="v31ViewSelect"><option value="holdout">Unseen Holdout vs. Staff &amp; Matched Order-Count Controls (48g each)</option><option value="maps">Super-Staff Campaigns &amp; Direct H2H vs. Grand PPO v2.1 (48g each)</option></select></label>
+</div>
+<table><thead><tr id="v31Head"></tr></thead><tbody id="v31Body"></tbody></table>
+<p id="v31Story" class="small"></p>
+</div>
+<p><b>1. The negative-return turtling trap &amp; 100-turn credit decay:</b> With standard <code>γ = 0.995</code> and terminal outcome <code>r ∈ {−1, 0, +1}</code>, collapsing while attacking on turn 45 yields <code>−0.798</code>, whereas sitting at HQ pressing <code>STOP</code> until turn 120 yields <code>−0.548</code> — a <b>+0.250 free return bonus for stalling a defeat</b>. Sure enough, our discounted probe cut collapse from <code>70.8% → 4.2%</code> while <code>P(STOP)</code> spiked to <code>69.1%</code> and mean margin worsened from <code>−4.92 → −6.44</code>. Switching to finite-horizon <code>γ = 1.0</code> eliminated turtling immediately — but exposed a second bug: per-turn <code>λ = 0.95</code> decayed Turn-1 terminal credit to <code>0.95¹⁰⁰ = 0.59%</code>, leaving opening moves driven 99.4% by short-term shaping. Raising <code>λ</code> to <code>0.995</code> (<code>60.6%</code> credit at Turn 1), normalizing advantages per <code>(site, side)</code>, and clipping PPO ratios independently per factor fixed all three pathologies.</p>
+<p><b>2. Capacity proved (separate imitation control, strictly non-independent):</b> Collecting 288 4-order-capped on-policy <code>staff</code> campaigns (<code>34,890</code> decisions, <code>100.0%</code> coverage on training seeds <code>100001–100048</code>) and training <code>BC-only</code> followed by analytical forward-KL PPO (<code>bc_kl_ppo</code>, <code>960</code> RL games) reached <b>47.92% deterministic</b> (margin <code>−0.69</code>) and <b>42.71% stochastic</b> (margin <code>−0.88</code>) on unseen seeds <code>82009–82016</code> — beating matched order-count random controls by <b>+30.2 to +37.5 percentage points</b> across both control seeds (<code>29</code> and <code>31</code>), beating <code>Grand PPO v2.1</code> <b>79.2%</b> head-to-head, and achieving <b>super-staff unseen scores</b> on both <b>Austerlitz (62.5%, France 93.8% 7W–1D–0L)</b> and <b>Leipzig (59.4%, Coalition 81.2% 6W–1D–1L)</b>.</p>
+<p><b>3. Exploration wall isolated (demonstration-free 4-arm matched factorial):</b> Training all four combinations of flat vs. waypoint targets and per-turn vs. persistent plans from scratch with zero demonstrations (<code>1,200</code> campaigns and exactly <code>2,400</code> optimizer steps per arm, plus a second <code>seed=137</code> replicate) still stalled at <b>1.0%–17.7%</b> vs. <code>staff</code> (<code>0%</code> Waterloo France, <code>0%</code> Austerlitz France), tracking close to matched order-count random controls (<code>−5.2pp</code> to <code>+11.5pp</code>) — even though <code>pure_waypoint_turn (s137)</code> edged the 4× larger <code>v2.1</code> <b>55.2%</b> head-to-head. Because the exact same <code>435k</code>-parameter network easily plays near staff parity when warm-started, the remaining barrier to independent discovery is unambiguously <b>multi-corps exploration from random weights</b> — motivating search-guided discovery (AlphaZero / Expert Iteration) rather than more unguided on-policy PPO.</p>
+<div class="rule">Before scaling a neural architecture, run a separate imitation control on the exact same model and action space: if imitation succeeds while demonstration-free RL stalls, the bottleneck is exploration and credit assignment — not capacity.</div>
+<p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V3.md">Read the Grand PPO v3.1 factorial &amp; imitation control report</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/results_v31.json">Inspect the unseen holdout archive (results_v31.json)</a></p>
+<div class="print">Try all 58 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
 </section>
 </main></div>
 <script>
@@ -1263,6 +1292,43 @@ function renderAuditLab(){
 $('auditViewSelect').onchange=renderAuditLab;
 renderAuditLab();
 
+// Lesson 27: Grand PPO v3.1 capacity vs exploration, discounting turtling & KL-PPO lab
+const grandV31={"params":435728,"staff_holdout":0.5,"no_op_holdout":0.0,"bc_only_stoch":0.3958,"bc_only_det":0.4583,"bc_kl_best_stoch":0.3854,"bc_kl_best_det":0.4792,"bc_kl_final_stoch":0.4271,"bc_kl_final_det":0.3958,"bc_kl_best_det_austerlitz":0.625,"bc_kl_best_det_austerlitz_s0":0.9375,"bc_kl_final_stoch_leipzig":0.5938,"bc_kl_final_stoch_leipzig_s1":0.8125,"h2h_bc_kl_vs_v21":0.7917,"h2h_bc_only_vs_v21":0.7812,"h2h_pure_wp_s137_vs_v21":0.5521,"holdout_rows":[["BC + KL-PPO best_val (det)","No (Imit+RL)",0.4792,-0.688,0.3125,null,"Austerlitz 62.5% (France 93.8% 7W-1D-0L)"],["BC-Only waypoint-turn (det)","No (Imit)",0.4583,-1.396,0.25,null,"Waterloo 50.0% (Coal. 8-0), Austerlitz 56.2%"],["BC + KL-PPO final u80 (stoch)","No (Imit+RL)",0.4271,-0.875,0.4583,0.0729,"Leipzig 59.4% (Coal. 81.2%); +35.4pp over ctrl"],["BC-Only waypoint-turn (stoch)","No (Imit)",0.3958,-1.75,0.3125,0.0938,"+30.2pp over matched ctrl (seed 29), +35.4pp (s31)"],["BC + KL-PPO best_val (stoch)","No (Imit+RL)",0.3854,-1.75,0.4167,0.0104,"Waterloo 50.0%; +37.5pp over matched ctrl"],["Pure Flat-Turn best_val (s42)","Yes",0.1771,-4.958,0.6667,0.0625,"1,200g demo-free; +11.5pp over ctrl; Austerlitz 0%"],["Pure WP-Turn best_val (s137)","Yes",0.1667,-5.458,0.6875,0.1146,"2nd seed replicate; +5.2pp over ctrl; 55.2% vs v2.1"],["Pure WP-Turn best_val (s42)","Yes",0.125,-4.875,0.7917,0.1562,"Below matched random control (−3.1pp)"],["Pure WP-Plan final (s42)","Yes",0.125,-4.542,0.6667,0.0833,"Objective hit 32.9%; +4.2pp over ctrl"],["Pure Flat-Plan best_val (s42)","Yes",0.0521,-5.979,0.8125,0.0625,"Persistent plans trailed per-turn (−10.4pp on best)"]],"map_h2h_rows":[["BC + KL-PPO best_val (det) vs staff","Waterloo / Austerlitz / Leipzig","46.9% / 62.5% / 34.4%","−0.69","Super-staff Austerlitz (France 93.8%, +3.50m)"],["BC + KL-PPO final u80 (stoch) vs staff","Waterloo / Austerlitz / Leipzig","43.8% / 25.0% / 59.4%","−0.88","Super-staff Leipzig (Coalition 81.2%, +3.75m)"],["H2H: BC + KL-PPO best vs v2.1","48g unseen (W / A / L)","79.2% (81% / 84% / 72%)","+3.88","4× smaller network crushes v2.1 on all 3 maps"],["H2H: BC-Only vs v2.1","48g unseen (W / A / L)","78.1% (72% / 97% / 66%)","+4.52","96.9% on Austerlitz vs v2.1, only 12.5% lost_org"],["H2H: Pure WP-Turn (s137) vs v2.1","48g unseen (W / A / L)","55.2% (53% / 56% / 56%)","−0.19","Demo-free v3.1 edges v2.1 on all 3 maps"]]};
+function renderV31Math(){
+  const g=Number($('v31Gamma').value), l=Number($('v31Lam').value);
+  put('v31GammaVal',g.toFixed(3)); put('v31LamVal',l.toFixed(3));
+  const stall=(-1)*Math.pow(g,120)-(-1)*Math.pow(g,45);
+  const credit=Math.pow(g*l,100);
+  put('v31StallBonus',(stall>=0?'+':'')+f(stall,3));
+  put('v31Turn1Credit',pct(credit));
+  let reg='Turtling + credit decay';
+  if(g>=0.9995&&l>=0.99)reg='Clean finite-horizon credit';
+  else if(g>=0.9995)reg='No turtling, Turn-1 starved';
+  else if(l>=0.99)reg='Good credit, stalling bias';
+  put('v31Regime',reg);
+  put('v31MathNote','At γ='+g.toFixed(3)+' and λ='+l.toFixed(3)+', delaying a −1.0 defeat from turn 45 to turn 120 adds '+(stall>=0?'+':'')+f(stall,3)+' discounted return, while a Turn-1 order keeps '+pct(credit)+' of the turn-100 outcome signal before value bootstrapping converges.');
+}
+function renderV31Table(){
+  const mode=$('v31ViewSelect').value, head=$('v31Head'), body=$('v31Body');
+  head.replaceChildren(); body.replaceChildren();
+  const addHead=cols=>cols.forEach(c=>{const th=document.createElement('th');th.textContent=c;head.appendChild(th)});
+  const sgn=x=>(x>0?'+':'')+f(x,2);
+  if(mode==='holdout'){
+    addHead(['Model / Arm (82009–16)','Demo-Free','Holdout','Margin','lost_org','Ctrl (s29)','Takeaway']);
+    grandV31.holdout_rows.forEach((r,idx)=>row('v31Body',r[0],[r[1],pct(r[2]),sgn(r[3]),pct(r[4]),r[5]==null?'—':pct(r[5]),r[6]],String,idx<3));
+    put('v31Story','Every imitation-bootstrapped model cleared its matched order-count random control by +30pp to +37.5pp (95% CIs far above zero), whereas every demonstration-free PPO arm stalled near random controls despite 1,200 full campaigns and exact matched optimizer steps.');
+  }else{
+    addHead(['Matchup / Checkpoint (82009–16)','Scope','Score Breakdown','Margin','Headline Finding']);
+    grandV31.map_h2h_rows.forEach((r,idx)=>row('v31Body',r[0],[r[1],r[2],r[3],r[4]],String,idx<3));
+    put('v31Story','The exact same 435k-parameter network exceeds built-in staff on unseen Austerlitz (62.5% det) and unseen Leipzig (59.4% stoch) and beats v2.1 79.2% head-to-head — proving the remaining bottleneck for independent discovery is multi-corps exploration, not representation capacity.');
+  }
+}
+$('v31Gamma').oninput=renderV31Math;
+$('v31Lam').oninput=renderV31Math;
+$('v31ViewSelect').onchange=renderV31Table;
+renderV31Math();
+renderV31Table();
+
 const questions=[
 ['You record one win, one draw and two losses. What is the mean score?','37.5%','25%','50%','The win and draw total 1.5 points across four games. Divide by four.'],
 ['A strategy has a 25% chance of being selected. Will it appear exactly once in four trials?','It might, but other counts are possible','Yes, every group of four must include one','It will win one in four games','Sampling is random. This probability governs selection and says nothing about the outcome.'],
@@ -1319,7 +1385,9 @@ const questions=[
 ['In the 3-arm continual-learning study, what stability–plasticity tradeoff separated Prior-KL (kl=0.20) from Equal-Budget Replay + Prior-KL (kl=0.15)?','Prior-KL cut 2-seed forgetting to 0% but stiffened Leipzig (12.5%), whereas Replay + Prior-KL restored Leipzig (75%) and earned the highest 4-seed retention (50%)','Prior-KL increased forgetting while Replay + Prior-KL trained for twice as many games','Both arms gave identical scores on every map and seed','All three arms used the exact same 18-game budget. Strong Prior-KL preserved Austerlitz completely at the cost of Stage 3 plasticity; blending live replay with gentler KL balanced both.'],
 ['Why did Joint v2.1 + PFSP (Round 14) surge to 75.0% vs. init across 4 seeds while dropping to 4.17% against built-in staff?','It learned a high-tempo rush (~1.9 orders/turn, 1–7% stop rate) that overwhelms passive init even on blank boards but walks into coordinated staff defenses','Built-in staff was given extra armies during Round 14 evaluation','PFSP disabled the value critic and stopped all gradient updates','Self-play score against weak internal snapshots can diverge from out-of-distribution tactical strength — which is why external benchmarks and visual ablations are essential.'],
 ['A trained policy cuts its Stop rate from 60% to 5% and beats its passive untrained start 66.7% of the time, while a random legal policy forced to the same 5% Stop rate beats that start 75.0% of the time (+4.50 vs +1.08 margin). What does this prove?','The vs-init win-rate gain was a tempo artifact — the trained policy has not yet beaten matched-tempo random moves','The trained policy learned superior map tactics because 66.7% is above 50%','Random policies always outperform neural networks in every strategy game','When an untrained baseline is passive, simply issuing more legal orders wins games. Matching the Stop rate with a random control exposes whether strategy or tempo drove the score.'],
-['Grand PPO v2.1 u175 scored highest on the 8-seed validation panel (19.8%), then regressed to 12.5% stochastic on 8 unseen holdout seeds while u200 scored 15.6%. Why keep a third locked test panel (92001–92016) untouched?','Selecting the best checkpoint or architecture using a panel introduces winner’s-curse bias, so final claims require a never-consulted test split','Holdout seeds have different game rules than validation seeds','A locked test panel increases training speed on GPU','Every time you pick the highest score among checkpoints or design choices, random noise gets baked into that estimate. Only a strictly untouched test split yields an unbiased final measurement.']
+['Grand PPO v2.1 u175 scored highest on the 8-seed validation panel (19.8%), then regressed to 12.5% stochastic on 8 unseen holdout seeds while u200 scored 15.6%. Why keep a third locked test panel (92001–92016) untouched?','Selecting the best checkpoint or architecture using a panel introduces winner’s-curse bias, so final claims require a never-consulted test split','Holdout seeds have different game rules than validation seeds','A locked test panel increases training speed on GPU','Every time you pick the highest score among checkpoints or design choices, random noise gets baked into that estimate. Only a strictly untouched test split yields an unbiased final measurement.'],
+['With terminal rewards in {−1, 0, +1} and γ = 0.995 on a 120-turn campaign, why can PPO learn to press STOP and surrender objectives instead of fighting?','Discounting shrinks a Turn-120 loss (−0.548) relative to a Turn-45 combat collapse (−0.798), paying +0.250 return simply to stall defeat','Pressing STOP awards +0.250 bonus points inside the Clausewitz engine','γ = 0.995 forbids issuing more than one corps order per turn','On finite-horizon games with negative terminal outcomes, γ < 1 makes later losses strictly less negative than earlier losses. Setting γ = 1.0 removes the stalling windfall.'],
+['On the exact same 435k-param GrandPlanPolicy(width=32), BC + KL-PPO hit 47.9% det vs. staff (+37.5pp over matched random control) while 4,800+ demonstration-free PPO games stalled at 1–18%. What does this pair of results isolate?','Network capacity and public waypoints are sufficient; the bottleneck to independent discovery is multi-corps exploration from random weights','The 435k-parameter architecture is too small to represent Austerlitz or Leipzig','Public waypoints remove too many legal destinations to match built-in staff','Because the identical architecture and 24-waypoint action space reach super-staff unseen scores on Austerlitz (62.5%) and Leipzig (59.4%) once warm-started, representation capacity is ruled out — pointing next to search-guided discovery.']
 ];
 const pages=Array.from(document.querySelectorAll('main section')),key='clausewitz.learn.course1';
 let marks=questions.map(()=>0),current=0,storage=true;

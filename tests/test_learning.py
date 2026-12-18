@@ -40,7 +40,7 @@ def test_course_matches_qwen_game_and_training_log():
 def test_course_has_navigation_checks_and_offline_copy():
     page = (DOCS / "learn.html").read_text()
     lessons = re.findall(r'<section id="([^"]+)" data-name=', page)
-    assert len(set(lessons)) == len(lessons) == 28
+    assert len(set(lessons)) == len(lessons) == 29
     bank = page.split("const questions=[")[1].split("];")[0]
     assert len(re.findall(r"^\['", bank, re.M)) == 2*len(lessons)
     for name in ("arena", "index", "benchmarks", "qwenrl"):
@@ -67,7 +67,7 @@ def test_switch_lessons_use_real_outcomes_and_locked_choices():
                               for p in game["rows"][1]["pairs"]+row["extra"]]
     assert data["fresh"] == [[r["score"] for r in p] for p in row["audit"]]
     assert len(data["trials"]) == 32 and len(data["fresh"]) == 4
-    assert 'id="meter" max="56"' in page
+    assert 'id="meter" max="58"' in page
     tree = data["tree"]
     assert tree["levels"] == [16,208,4816]
     assert [len(path) for path in tree["paths"]] == [39,15]
@@ -89,7 +89,7 @@ def test_switch_lessons_use_real_outcomes_and_locked_choices():
 def test_direct_lessons_replay_published_moves_and_return_estimates():
     page = (DOCS/"learn.html").read_text()
     data = json.loads(re.search(r"^const direct=(.*?);$", page, re.M).group(1))
-    assert 'id="meter" max="56"' in page
+    assert 'id="meter" max="58"' in page
     with zipfile.ZipFile(ROOT/"research/data/direct.zip") as source:
         def record(name):
             return json.loads(source.read("direct/"+name+".json"))
@@ -216,3 +216,32 @@ def test_lesson_26_controls_and_holdout_matches_published_json():
     assert a["h2h_rows"][0][1] == r21["head_to_head_holdout"]["v21_best_vs_ppo_uniform_random_holdout"]["overall_paired_score"]
     assert a["h2h_rows"][1][1] == r21["head_to_head_holdout"]["v21_best_det_vs_v2_u160_det_holdout"]["overall_paired_score"]
     assert a["v21_best_margin_over_v2"] == r21["paired_differences_holdout"]["v21_best_minus_v2_u160"]["mean_margin_diff"]
+
+
+def test_lesson_27_v31_capacity_vs_exploration_matches_published_json():
+    page = (DOCS / "learn.html").read_text()
+    v31 = json.loads(re.search(r"^const grandV31=(.*?);$", page, re.M).group(1))
+    r31 = json.loads((ROOT / "research/grand_ppo/results_v31.json").read_text())
+    m = r31["models_holdout"]
+    h = r31["h2h_vs_v21_holdout"]
+
+    assert v31["params"] == m["bc_kl_ppo_best"]["params"] == 435728
+    assert v31["staff_holdout"] == r31["baselines_holdout"]["staff_vs_staff"]["score"]
+    assert v31["no_op_holdout"] == r31["baselines_holdout"]["no_op_vs_staff"]["score"]
+    assert v31["bc_only_stoch"] == m["bc_only"]["holdout_stoch"]["score"]
+    assert v31["bc_only_det"] == m["bc_only"]["holdout_det"]["score"]
+    assert v31["bc_kl_best_stoch"] == m["bc_kl_ppo_best"]["holdout_stoch"]["score"]
+    assert v31["bc_kl_best_det"] == m["bc_kl_ppo_best"]["holdout_det"]["score"]
+    assert v31["bc_kl_final_stoch"] == m["bc_kl_ppo_final"]["holdout_stoch"]["score"]
+    assert v31["bc_kl_final_det"] == m["bc_kl_ppo_final"]["holdout_det"]["score"]
+    assert v31["bc_kl_best_det_austerlitz"] == m["bc_kl_ppo_best"]["holdout_det"]["by_site"]["austerlitz"]["score"]
+    assert v31["bc_kl_best_det_austerlitz_s0"] == m["bc_kl_ppo_best"]["holdout_det"]["by_site"]["austerlitz"]["side_0"]["score"]
+    assert v31["bc_kl_final_stoch_leipzig"] == m["bc_kl_ppo_final"]["holdout_stoch"]["by_site"]["leipzig"]["score"]
+    assert v31["bc_kl_final_stoch_leipzig_s1"] == m["bc_kl_ppo_final"]["holdout_stoch"]["by_site"]["leipzig"]["side_1"]["score"]
+    assert v31["h2h_bc_kl_vs_v21"] == h["bc_kl_ppo_best"]["score"]
+    assert v31["h2h_bc_only_vs_v21"] == h["bc_only"]["score"]
+    assert v31["h2h_pure_wp_s137_vs_v21"] == h["pure_waypoint_turn_s137_best"]["score"]
+    assert v31["holdout_rows"][0][2] == m["bc_kl_ppo_best"]["holdout_det"]["score"]
+    assert v31["holdout_rows"][2][5] == m["bc_kl_ppo_final"]["matched_controls"]["seed_29"]["random_score"]
+    assert v31["holdout_rows"][5][2] == m["pure_flat_turn_best"]["holdout_stoch"]["score"]
+    assert v31["holdout_rows"][6][2] == m["pure_waypoint_turn_s137_best"]["holdout_stoch"]["score"]

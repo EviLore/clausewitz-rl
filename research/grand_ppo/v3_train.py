@@ -58,13 +58,12 @@ def _finish_episode_v31(
     """Finite-horizon Semi-Markov GAE with undiscounted monotone outcome + exact PBRS.
 
     Uses gamma=1.0 on finite-horizon campaigns (<=144 turns) so discounting never rewards
-    stalling/turtling to delay a loss or collapsing early. Terminal outcome is strictly
-    monotone in win/draw/loss and bounded public score margin:
-        loss in [0.0, margin_coef], draw in [0.5, 0.5+margin_coef], win in [1.0, 1.0+margin_coef].
+    stalling/turtling to delay a loss or collapsing early. Terminal outcome stays on the
+    native [-1, +1] value-head scale with a monotone bounded public score-margin tie-breaker:
+        loss in [-1-margin_coef, -1+margin_coef] < draw in [-margin_coef, +margin_coef] < win.
     """
-    win_score = 0.5 * (float(result["reward"]) + 1.0)
-    margin_norm = 0.5 * (float(np.clip(float(result["margin"]) / 8.0, -1.0, 1.0)) + 1.0)
-    terminal_r = win_score + float(margin_coef) * margin_norm
+    margin_norm = float(np.clip(float(result["margin"]) / 8.0, -1.0, 1.0))
+    terminal_r = float(result["reward"]) + float(margin_coef) * margin_norm
     next_turn = int(result["turns"]) + 1
     next_value = next_phi = gae = 0.0
     for step in reversed(steps):

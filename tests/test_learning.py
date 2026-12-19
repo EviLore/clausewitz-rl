@@ -43,7 +43,7 @@ def test_course_matches_qwen_game_and_training_log():
 def test_course_has_navigation_checks_and_offline_copy():
     page = (DOCS / "learn.html").read_text()
     lessons = re.findall(r'<section id="([^"]+)" data-name=', page)
-    assert len(set(lessons)) == len(lessons) == 29
+    assert len(set(lessons)) == len(lessons) == 30
     bank = page.split("const questions=[")[1].split("];")[0]
     assert len(re.findall(r"^\['", bank, re.M)) == 2*len(lessons)
     for name in ("arena", "index", "benchmarks", "qwenrl"):
@@ -70,7 +70,7 @@ def test_switch_lessons_use_real_outcomes_and_locked_choices():
                               for p in game["rows"][1]["pairs"]+row["extra"]]
     assert data["fresh"] == [[r["score"] for r in p] for p in row["audit"]]
     assert len(data["trials"]) == 32 and len(data["fresh"]) == 4
-    assert 'id="meter" max="58"' in page
+    assert 'id="meter" max="60"' in page
     tree = data["tree"]
     assert tree["levels"] == [16,208,4816]
     assert [len(path) for path in tree["paths"]] == [39,15]
@@ -92,7 +92,7 @@ def test_switch_lessons_use_real_outcomes_and_locked_choices():
 def test_direct_lessons_replay_published_moves_and_return_estimates():
     page = (DOCS/"learn.html").read_text()
     data = json.loads(re.search(r"^const direct=(.*?);$", page, re.M).group(1))
-    assert 'id="meter" max="58"' in page
+    assert 'id="meter" max="60"' in page
     with zipfile.ZipFile(ROOT/"research/data/direct.zip") as source:
         def record(name):
             return json.loads(source.read("direct/"+name+".json"))
@@ -280,8 +280,9 @@ def test_lesson_27_v31_capacity_vs_exploration_matches_published_json():
 
     # Guard against stale print footer, stale final CTA, and JS syntax errors
     assert "Try all 52 checks" not in page
-    assert "Try all 58 checks" in page
-    assert "research/grand_ppo/V3.md" in page.split("pages.forEach((page,i)=>{")[-1]
+    assert "Try all 58 checks" not in page
+    assert "Try all 60 checks" in page
+    assert "research/grand_ppo/V5.md" in page.split("pages.forEach((page,i)=>{")[-1]
     if shutil.which("node"):
         script = page.split("<script>", 1)[1].rsplit("</script>", 1)[0]
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as tf:
@@ -349,3 +350,57 @@ def test_v3_and_v4_markdown_reports_match_published_json():
     assert tm["cum_searched_games"] == 52
     assert tm["cum_sims"] == 18364
     assert "`18,364` rollouts (`1.43M` sim turns)" in v4_md
+
+    # Check Lesson 28 (grandV5) and V5.md match results_v5.json exactly
+    page = (DOCS / "learn.html").read_text()
+    v5 = json.loads(re.search(r"^const grandV5=(.*?);$", page, re.M).group(1))
+    r5 = json.loads((ROOT / "research/grand_ppo/results_v5.json").read_text())
+    v5_md = (ROOT / "research/grand_ppo/V5.md").read_text()
+    m5 = r5["models_holdout"]
+    h5 = r5["h2h_vs_v21_holdout"]
+    p5 = r5["paired_contrasts_holdout"]
+
+    assert r5["locked_test_seeds_untouched"] is True
+    assert v5["v5_s42_ppo_det"] == m5["v5_s42_ppo_best"]["holdout_det"]["score"]
+    assert v5["v5_s42_ppo_det_margin"] == m5["v5_s42_ppo_best"]["holdout_det"]["mean_margin"]
+    assert v5["v5_s42_ppo_det_org"] == m5["v5_s42_ppo_best"]["holdout_det"]["lost_org_rate"]
+    assert v5["v5_s42_ppo_stoch"] == m5["v5_s42_ppo_best"]["holdout_stoch"]["score"]
+    assert v5["v5_s42_ppo_det_leipzig"] == m5["v5_s42_ppo_best"]["holdout_det"]["by_site"]["leipzig"]["score"]
+    assert v5["v5_s137_ppo_det"] == m5["v5_s137_ppo_best"]["holdout_det"]["score"]
+    assert v5["v5_s137_ppo_det_austerlitz_s0"] == m5["v5_s137_ppo_best"]["holdout_det"]["by_site"]["austerlitz"]["side_0"]["score"]
+    assert v5["s42_ppo_lift_det"] == p5["v5_s42_ppo_best_det_vs_v5_s42_exit_best_stoch_det"]["diff"]
+    assert v5["s137_ppo_lift_det"] == p5["v5_s137_ppo_best_det_vs_v5_s137_exit_best_stoch_det"]["diff"]
+    assert v5["h2h_s42_exit_det"] == h5["v5_s42_exit_best_stoch"]["det_vs_det"]["score"]
+    assert v5["h2h_s42_ppo_stoch"] == h5["v5_s42_ppo_best"]["stoch_vs_stoch"]["score"]
+    assert v5["h2h_s137_ppo_det"] == h5["v5_s137_ppo_best"]["det_vs_det"]["score"]
+    assert v5["h2h_s137_ppo_stoch"] == h5["v5_s137_ppo_best"]["stoch_vs_stoch"]["score"]
+    assert len(v5["progression_rows"]) == 8
+    assert len(v5["h2h_rows"]) == 5
+
+    # Verify V5.md holdout table rows match results_v5.json
+    v5_rows = [
+        ("v5_s42_ppo_best", "holdout_det", "| **`v5_s42_ppo_best`** (`ExIt+KL-PPO`, `s42`) | **det** |"),
+        ("v5_s137_ppo_best", "holdout_det", "| **`v5_s137_ppo_best`** (`ExIt+KL-PPO`, `s137`) | **det** |"),
+        ("v5_s42_ppo_best", "holdout_stoch", "| **`v5_s42_ppo_best`** (`ExIt+KL-PPO`, `s42`) | stoch |"),
+        ("v5_s42_exit_best_stoch", "holdout_stoch", "| `v5_s42_exit_best_stoch` (`ExIt-only`, `s42`) | stoch |"),
+        ("v5_s137_ppo_best", "holdout_stoch", "| `v5_s137_ppo_best` (`ExIt+KL-PPO`, `s137`) | stoch |"),
+        ("v5_s137_exit_best_det", "holdout_stoch", "| `v5_s137_exit_best_det` (`ExIt-only`, `s137`) | stoch |"),
+        ("v5_s137_exit_best_det", "holdout_det", "| `v5_s137_exit_best_det` (`ExIt-only`, `s137`) | det |"),
+        ("v5_s42_exit_best_stoch", "holdout_det", "| `v5_s42_exit_best_stoch` (`ExIt-only`, `s42`) | det |"),
+        ("v5_s137_exit_best_stoch", "holdout_det", "| `v5_s137_exit_best_stoch` (`ExIt-only`, `s137`) | det |"),
+    ]
+    for key, mode, prefix in v5_rows:
+        matches = [ln for ln in v5_md.splitlines() if ln.startswith(prefix)]
+        assert len(matches) == 1, f"Missing V5.md row for {key} ({mode})"
+        line = matches[0]
+        ev = m5[key][mode]
+        ci = ev["score_ci95_seed_clustered"]
+        mc_k = "matched_controls_det" if mode == "holdout_det" else "matched_controls_stoch"
+        mc = m5[key][mc_k]["seed_29"]
+        dci = mc["score_diff_ci95_seed_clustered"]
+        assert f"`{ev['score']:.4f}`" in line
+        assert f"`[{ci[0]:.3f}, {ci[1]:.3f}]`" in line
+        assert f"`{ev['mean_margin']:.2f}`" in line
+        assert f"`{mc['random_score']:.4f}`" in line
+        assert f"`{mc['score_diff']:+.4f}`" in line
+        assert f"`[{dci[0]:+.3f}, {dci[1]:+.3f}]`" in line

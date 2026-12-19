@@ -81,7 +81,7 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <div class="layout">
 <aside>
 <div class="tag">Learning path</div>
-<p id="progress" aria-live="polite"></p><progress id="meter" max="58" value="0" aria-label="Correct knowledge checks"></progress>
+<p id="progress" aria-live="polite"></p><progress id="meter" max="60" value="0" aria-label="Correct knowledge checks"></progress>
 <details open id="menu"><summary>Lessons</summary><div id="chapters"></div></details>
 <div class="flex"><button id="resume">Continue</button><button id="review">Review missed</button></div>
 <div id="saved" class="small"></div>
@@ -716,7 +716,36 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <p><b>3. Exploration wall isolated (demonstration-free 4-arm matched factorial):</b> Training all four combinations of flat vs. waypoint targets and per-turn vs. persistent plans from scratch with zero demonstrations (<code>1,200</code> campaigns and exactly <code>2,400</code> optimizer steps per arm, plus a second <code>seed=137</code> replicate) still stalled at <b>1.0%–17.7%</b> vs. <code>staff</code> (<code>0%</code> Waterloo France, <code>0%</code> Austerlitz France), tracking close to matched order-count random controls (<code>−5.2pp</code> to <code>+11.5pp</code>) — even though <code>pure_waypoint_turn (s137)</code> edged the 4× larger <code>v2.1</code> <b>55.2%</b> head-to-head. Because the exact same <code>435k</code>-parameter network easily plays near staff parity when warm-started, the remaining barrier to independent discovery is unambiguously <b>multi-corps exploration from random weights</b> — motivating search-guided discovery (AlphaZero / Expert Iteration) rather than more unguided on-policy PPO.</p>
 <div class="rule">Before scaling a neural architecture, run a separate imitation control on the exact same model and action space: if imitation succeeds while demonstration-free RL stalls, the bottleneck is exploration and credit assignment — not capacity.</div>
 <p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V3.md">Read the Grand PPO v3.1 factorial &amp; imitation control report</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/results_v31.json">Inspect the unseen holdout archive (results_v31.json)</a></p>
-<div class="print">Try all 58 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
+</section>
+<section id="expert-iteration" data-name="Expert Iteration &amp; KL-PPO">
+<div class="tag">Lesson 28 / Search-Guided Discovery, Joint-MLE &amp; ExIt → KL-PPO</div>
+<h2>Breaking the exploration wall without demonstrations</h2>
+<p class="intro">Random-init PPO stalled at 1–18% because stumbling onto coordinated multi-corps openings has probability &lt;10⁻⁶. How do you discover winning grand-campaign tactics from scratch — and then compress them into a zero-search neural network without losing half your strength?</p>
+<p>In <b>Grand ExIt v4 &amp; v5</b> (on the <em>exact same</em> 435,728-parameter <code>GrandPlanPolicy(width=32)</code>, zero <code>staff</code> demonstrations, zero search at test time, keeping <code>LOCKED_TEST_SEEDS</code> <code>92001–92016</code> untouched), we paired parallel public-waypoint search during training with neural distillation. While <code>v4</code> proved demo-free search compounds cleanly across iterations (<code>51.7% → 68.3%</code>) and broke the random-control barrier (<code>20.8%</code> unseen holdout), a 47-point gap remained between search and zero-search play. Forensic audits of the <code>v4</code> buffers revealed a subtle calculus bug hiding in supervised multi-factor distillation — and showed why pairing <b>ExIt + On-Policy KL-PPO</b> closes the gap across independent seeds.</p>
+<div class="lab">
+<h3>Interactive · The Per-Factor STOP-Bias Trap &amp; ExIt v4 → v5 Lab</h3>
+<div class="controls">
+<label for="v5StopData">True buffer STOP share <input id="v5StopData" type="range" min="0.40" max="0.90" step="0.02" value="0.84"> <span id="v5StopDataVal">84%</span></label>
+<label for="v5Orders">Orders per active turn <input id="v5Orders" type="range" min="1" max="4" step="1" value="4"> <span id="v5OrdersVal">4 (12 factors)</span></label>
+</div>
+<div class="trio">
+<div class="token"><span>Broken /denom MLE P*(STOP)</span> <b id="v5BadStop"></b></div>
+<div class="token"><span>True Joint-MLE P*(STOP)</span> <b id="v5GoodStop"></b></div>
+<div class="token"><span>STOP gradient bias</span> <b id="v5BiasRatio"></b></div>
+</div>
+<p id="v5MathNote" class="small"></p>
+<div class="controls" style="margin-top:14px">
+<label for="v5ViewSelect">Inspect unseen holdout 82009–82016 (48g each, zero search) <select id="v5ViewSelect"><option value="progression">Demo-Free Progression: v3.1 → v4 → v5 ExIt → v5 ExIt+KL-PPO</option><option value="h2h">Direct Head-to-Head vs. 4× Larger Grand PPO v2.1 (48g each)</option></select></label>
+</div>
+<table><thead><tr id="v5Head"></tr></thead><tbody id="v5Body"></tbody></table>
+<p id="v5Story" class="small"></p>
+</div>
+<p><b>1. The per-factor <code>/denom</code> MLE trap:</b> In PPO, averaging log-probabilities per factor stops long plans from swamping short <code>STOP</code> gradients. Copying that same <code>/denom</code> division into supervised distillation silently breaks maximum likelihood! Because <code>STOP</code> has <code>1</code> active factor while a 4-order turn has <code>12</code>, dividing per example down-weights the active side of <code>actor_0</code> by <code>12×</code>. Even on a 50/50 dataset, the unique optimum shifts to <code>12/13 = 92.3% STOP</code> — and on an 84%-<code>STOP</code> buffer it collapses to <code>98.4% STOP</code>. Replacing <code>/denom</code> with <b>true joint-MLE plan NLL</b> (constant scale), filtering out unverified off-review DAgger orders, and fresh-init re-distillation restored natural tempo (<code>stop ≈ 77–83%</code>) and unlocked demo-free search up to <b>75%–76%</b>.</p>
+<p><b>2. ExIt finds the basin; On-Policy KL-PPO sharpens the policy (+23pp to +25pp):</b> Supervised ExIt alone still plateaued at <code>10.4%–18.8%</code> zero-search unseen holdout (<code>46–71%</code> collapse). Running just <code>360–600</code> games of <b>100% demonstration-free fixed-H1 On-Policy KL-PPO</b> anchored to the ExIt checkpoint jumped unseen deterministic holdout by <b>+25.0pp on seed 42</b> (<code>14.6% → 39.58%</code>, margin <code>−1.35</code>, <code>lost_org 18.8%</code>, <b>super-staff 62.5% on BOTH unseen Leipzig seats</b>) and <b>+22.9pp on seed 137</b> (<code>10.4% → 33.33%</code>, margin <code>−2.42</code>, winning across <b>all 5 winnable seats</b> including <b>43.8% unseen Austerlitz France</b>) — both clearing matched order-count controls by <b>+25.0pp</b> and beating 4× larger <code>Grand PPO v2.1</code> <b>71.9%–80.2% det</b> and <b>68.8%–76.0% stoch</b>.</p>
+<p><b>3. What stays open for the next stage:</b> Stochastic decoding (<code>27.1%</code> / <code>18.8%</code>) still trails deterministic play because sampling across 4 autoregressive orders compounds off-mode collapse risk, and <b>Waterloo France (<code>0%</code> zero-search)</b> remains locked across both seeds — isolating reactive temporal belief (Stage B) cleanly from multi-corps exploration.</p>
+<div class="rule">Expert Iteration and On-Policy RL are complementary: search-guided ExIt solves the exponential exploration barrier to place the policy inside a winning basin, and KL-regularized On-Policy PPO turns that rough supervised basin into sharp, low-collapse zero-search play.</div>
+<p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V5.md">Read the Grand ExIt v5 report</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V4.md">Read Grand ExIt v4</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/results_v5.json">Inspect results_v5.json</a></p>
+<div class="print">Try all 60 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
 </section>
 </main></div>
 <script>
@@ -1328,6 +1357,39 @@ $('v31ViewSelect').onchange=renderV31Table;
 renderV31Math();
 renderV31Table();
 
+// Lesson 28: Grand ExIt v4 -> v5 joint-MLE STOP-bias & Stage A2 KL-PPO lab
+const grandV5={"v5_s42_ppo_det":0.3958,"v5_s42_ppo_det_margin":-1.354,"v5_s42_ppo_det_org":0.1875,"v5_s42_ppo_stoch":0.2708,"v5_s42_ppo_det_leipzig":0.625,"v5_s137_ppo_det":0.3333,"v5_s137_ppo_det_margin":-2.417,"v5_s137_ppo_det_austerlitz_s0":0.4375,"s42_ppo_lift_det":0.25,"s137_ppo_lift_det":0.2292,"h2h_s42_exit_det":0.8854,"h2h_s42_ppo_stoch":0.6875,"h2h_s137_ppo_det":0.8021,"h2h_s137_ppo_stoch":0.7604,"progression_rows":[["v5 ExIt+KL-PPO (s42, det)","Demo-Free",0.3958,-1.354,0.1875,0.25,"Super-staff Leipzig (62.5% both seats); W_s1 87.5%"],["v5 ExIt+KL-PPO (s137, det)","Demo-Free",0.3333,-2.417,0.2708,0.25,"2nd seed; wins all 5 winnable seats (A_s0 43.8%, L 46.9%)"],["v5 ExIt+KL-PPO (s42, stoch)","Demo-Free",0.2708,-3.125,0.6875,0.1771,"All-time demo-free stochastic high (+17.7pp over ctrl)"],["v4 ExIt coord_paced (s42, stoch)","Demo-Free",0.2083,-3.562,0.4792,0.1354,"First demo-free model to clear matched random control"],["v5 ExIt-only (s42, stoch)","Demo-Free",0.1875,-3.271,0.625,0.125,"Unlocks Austerlitz/Leipzig basin before +25pp KL-PPO lift"],["v5 ExIt-only (s42, det)","Demo-Free",0.1458,-4.208,0.4792,0.1146,"Stage A1 baseline (+25.0pp det lift after Stage A2 KL-PPO)"],["v3.1 Pure WP-Turn (s137, stoch)","Demo-Free",0.1667,-5.458,0.6875,0.0521,"Unguided random-init PPO ceiling (4.2% det)"],["BC-Only reference (det)","Imitation",0.4583,-1.396,0.25,null,"288 staff demos (v5 demo-free beats its −1.40 margin!)"]],"h2h_rows":[["v5 ExIt-only (s42) vs v2.1","Det / Stoch",0.8854,0.5521,4.75,"100% Austerlitz, 91% Leipzig, 2.1% collapse"],["v5 ExIt+KL-PPO (s137) vs v2.1","Det / Stoch",0.8021,0.7604,3.938,"100% Austerlitz in BOTH det & stoch; 2.1% collapse"],["v5 ExIt+KL-PPO (s42) vs v2.1","Det / Stoch",0.7188,0.6875,3.146,"Crushes 4× larger v2.1 in BOTH det & stoch (+3.5m)"],["v4 ExIt pure (s137) vs v2.1","Det / Stoch",0.7292,0.3333,3.25,"Strong det, trailed v2.1 stochastically (33.3%)"],["v4 Imit+ExIt (super iter2) vs v2.1","Det / Stoch",0.8958,0.9062,6.0,"Imitation+ExIt ceiling (43.8% stoch vs staff, −0.56m)"]]};
+function renderV5Math(){
+  const ps=Number($('v5StopData').value), k=Number($('v5Orders').value), m=3*k;
+  put('v5StopDataVal',Math.round(ps*100)+'%');
+  put('v5OrdersVal',k+' ('+m+' factor'+(m>1?'s':'')+')');
+  const pBad=(ps*m)/(ps*m+(1-ps));
+  put('v5BadStop',pct(pBad));
+  put('v5GoodStop',pct(ps));
+  put('v5BiasRatio',m+'× toward STOP');
+  put('v5MathNote','When the buffer has '+Math.round(ps*100)+'% STOP turns and active turns have '+k+' orders ('+m+' factors), dividing NLL by active factor count shifts the unique MLE optimum from '+pct(ps)+' to '+pct(pBad)+' — starving openings until true joint-MLE restores exact calibration.');
+}
+function renderV5Table(){
+  const mode=$('v5ViewSelect').value, head=$('v5Head'), body=$('v5Body');
+  head.replaceChildren(); body.replaceChildren();
+  const addHead=cols=>cols.forEach(c=>{const th=document.createElement('th');th.textContent=c;head.appendChild(th)});
+  const sgn=x=>(x>0?'+':'')+f(x,2);
+  if(mode==='progression'){
+    addHead(['Model (Unseen 82009–16)','Track','Holdout','Margin','lost_org','vs Ctrl','Takeaway']);
+    grandV5.progression_rows.forEach((r,idx)=>row('v5Body',r[0],[r[1],pct(r[2]),sgn(r[3]),pct(r[4]),r[5]==null?'—':(r[5]>=0?'+':'')+f(r[5]*100,1)+'pp',r[6]],String,idx<2));
+    put('v5Story','Pure ExIt alone plateaued at 10–19% unseen holdout, while adding just 360–600 games of demo-free fixed-H1 KL-PPO lifted BOTH independent seeds by +22.9pp to +25.0pp deterministically (39.6% / 33.3%), beating BC-only’s unseen margin (−1.35 vs −1.40) and hitting super-staff 62.5% on both Leipzig seats without a single demonstration.');
+  }else{
+    addHead(['Matchup vs Grand PPO v2.1 (48g)','Modes','Det Score','Stoch Score','Det Margin','Takeaway']);
+    grandV5.h2h_rows.forEach((r,idx)=>row('v5Body',r[0],[r[1],pct(r[2]),pct(r[3]),sgn(r[4]),r[5]],String,idx<3));
+    put('v5Story','Both demo-free v5 ExIt+KL-PPO seeds decisively beat the 4× larger 1.62M-param v2.1 specialist in BOTH deterministic (71.9% / 80.2%) and stochastic (68.8% / 76.0%) head-to-head play, including 100.0% on unseen Austerlitz.');
+  }
+}
+$('v5StopData').oninput=renderV5Math;
+$('v5Orders').oninput=renderV5Math;
+$('v5ViewSelect').onchange=renderV5Table;
+renderV5Math();
+renderV5Table();
+
 const questions=[
 ['You record one win, one draw and two losses. What is the mean score?','37.5%','25%','50%','The win and draw total 1.5 points across four games. Divide by four.'],
 ['A strategy has a 25% chance of being selected. Will it appear exactly once in four trials?','It might, but other counts are possible','Yes, every group of four must include one','It will win one in four games','Sampling is random. This probability governs selection and says nothing about the outcome.'],
@@ -1386,7 +1448,9 @@ const questions=[
 ['A trained policy cuts its Stop rate from 60% to 5% and beats its passive untrained start 66.7% of the time, while a random legal policy forced to the same 5% Stop rate beats that start 75.0% of the time (+4.50 vs +1.08 margin). What does this prove?','The vs-init win-rate gain was a tempo artifact — the trained policy has not yet beaten matched-tempo random moves','The trained policy learned superior map tactics because 66.7% is above 50%','Random policies always outperform neural networks in every strategy game','When an untrained baseline is passive, simply issuing more legal orders wins games. Matching the Stop rate with a random control exposes whether strategy or tempo drove the score.'],
 ['Grand PPO v2.1 u175 scored highest on the 8-seed validation panel (19.8%), then regressed to 12.5% stochastic on 8 unseen holdout seeds while u200 scored 15.6%. Why keep a third locked test panel (92001–92016) untouched?','Selecting the best checkpoint or architecture using a panel introduces winner’s-curse bias, so final claims require a never-consulted test split','Holdout seeds have different game rules than validation seeds','A locked test panel increases training speed on GPU','Every time you pick the highest score among checkpoints or design choices, random noise gets baked into that estimate. Only a strictly untouched test split yields an unbiased final measurement.'],
 ['With terminal rewards in {−1, 0, +1} and γ = 0.995 on a 120-turn campaign, why can PPO learn to press STOP and surrender objectives instead of fighting?','Discounting shrinks a Turn-120 loss (−0.548) relative to a Turn-45 combat collapse (−0.798), paying +0.250 return simply to stall defeat','Pressing STOP awards +0.250 bonus points inside the Clausewitz engine','γ = 0.995 forbids issuing more than one corps order per turn','On finite-horizon games with negative terminal outcomes, γ < 1 makes later losses strictly less negative than earlier losses. Setting γ = 1.0 removes the stalling windfall.'],
-['On the exact same 435k-param GrandPlanPolicy(width=32), BC + KL-PPO hit 47.9% det / 38.5%–42.7% stoch vs. staff (+35.4pp to +37.5pp over stochastic matched random controls) while 4,800+ demonstration-free PPO games stalled at 1–18%. What does this pair of results isolate?','Network capacity and public waypoints are sufficient; the bottleneck to independent discovery is multi-corps exploration from random weights','The 435k-parameter architecture is too small to represent Austerlitz or Leipzig','Public waypoints remove too many legal destinations to match built-in staff','Because the identical architecture and 24-waypoint action space reach super-staff unseen scores on Austerlitz (62.5%) and Leipzig (59.4%) once warm-started, representation capacity is ruled out — pointing next to search-guided discovery.']
+['On the exact same 435k-param GrandPlanPolicy(width=32), BC + KL-PPO hit 47.9% det / 38.5%–42.7% stoch vs. staff (+35.4pp to +37.5pp over stochastic matched random controls) while 4,800+ demonstration-free PPO games stalled at 1–18%. What does this pair of results isolate?','Network capacity and public waypoints are sufficient; the bottleneck to independent discovery is multi-corps exploration from random weights','The 435k-parameter architecture is too small to represent Austerlitz or Leipzig','Public waypoints remove too many legal destinations to match built-in staff','Because the identical architecture and 24-waypoint action space reach super-staff unseen scores on Austerlitz (62.5%) and Leipzig (59.4%) once warm-started, representation capacity is ruled out — pointing next to search-guided discovery.'],
+['Why did dividing supervised distillation NLL by active factor count (1 for STOP, 12 for a 4-order turn) collapse Grand ExIt v4 policies into 95–98% STOP zombies?','It weighted the STOP side of actor_0 12× more heavily than active turns, shifting the MLE optimum to 12/13 (92.3%) even on a 50/50 dataset','Because STOP is the only legal action on Waterloo and Austerlitz','It doubled the learning rate on every active order','Per-example factor averaging works for PPO advantage scaling, but in supervised MLE it biases variable-length decisions toward the shortest sequence. True joint-MLE (un-normalized sum of factor log-probs) restores exact calibration.'],
+['In Grand ExIt v5, supervised ExIt alone reached 10–19% unseen holdout while adding 360–600 games of demo-free KL-PPO jumped both seeds to 33.3%–39.6% det (+22.9pp to +25.0pp). Why did PPO succeed here when 4,800 games of random-init PPO stalled in v3.1?','ExIt search solved the multi-corps exploration barrier to place the policy in a winning basin across all 5 winnable seats, letting on-policy KL-PPO sharpen execution and slash collapse','KL-PPO used 288 built-in staff demonstrations during Stage A2','Grand ExIt v5 ran live tree search during unseen holdout evaluation','ExIt and on-policy RL solve different bottlenecks: search discovers coordinated openings from random weights, and fixed-H1 KL-PPO refines every-turn execution under the real deployment distribution with zero search at test time.']
 ];
 const pages=Array.from(document.querySelectorAll('main section')),key='clausewitz.learn.course1';
 let marks=questions.map(()=>0),current=0,storage=true;
@@ -1467,7 +1531,7 @@ pages.forEach((page,i)=>{
   q.className='quiz';controls.className='ends';
   if(i)controls.append(button('← Previous',()=>go(i-1)));
   if(i<pages.length-1)controls.append(button('Next · '+pages[i+1].dataset.name+' →',()=>go(i+1),'primary'));
-  else{const a=document.createElement('a');a.className='go primary';a.href='https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V3.md';a.textContent='Read the Grand PPO v3.1 & v4 reports →';controls.append(a)}
+  else{const a=document.createElement('a');a.className='go primary';a.href='https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V5.md';a.textContent='Read the Grand ExIt v5 report →';controls.append(a)}
   page.append(q,controls);
 });
 function route(){openPage(Math.max(0,pages.findIndex(p=>'#'+p.id===location.hash)))}

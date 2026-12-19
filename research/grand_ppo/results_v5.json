@@ -1,0 +1,5108 @@
+{
+  "schema": "grand_ppo_v5_exit_results_v1",
+  "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+  "val_selection_seeds": [
+    82001,
+    82002,
+    82003,
+    82004,
+    82005,
+    82006,
+    82007,
+    82008
+  ],
+  "unseen_holdout_seeds": [
+    82009,
+    82010,
+    82011,
+    82012,
+    82013,
+    82014,
+    82015,
+    82016
+  ],
+  "locked_test_seeds_untouched": true,
+  "locked_test_seed_range": [
+    92001,
+    92016
+  ],
+  "models_holdout": {
+    "v5_s42_exit_best_stoch": {
+      "arm": "waypoint-turn",
+      "is_imitation_control": false,
+      "checkpoint": "exit_v5_pure_s42/best_val_stoch.pt",
+      "weights_sha256": "c6a518d448526814521ad4296409036c05584a28c033813620e9dec6639613e7",
+      "params": 435728,
+      "train_meta": {
+        "stage": "exit_only",
+        "cum_sims": 63649,
+        "cum_sim_turns": 5909471,
+        "cum_searched_games": 240,
+        "best_val_iter": 4,
+        "best_val_stoch": 0.2396,
+        "best_val_det": 0.1771,
+        "exit_seconds": 10613.25,
+        "search_trajectory": [
+          {
+            "iter": 1,
+            "searched_games": 36,
+            "search_score": 0.6806,
+            "search_margin": 3.639,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.5,
+              "austerlitz_s1": 0.6667,
+              "leipzig_s0": 0.9167,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 0,
+            "buffer_size": 925,
+            "val_stoch": 0.1875,
+            "val_det": 0.0521,
+            "cum_sims": 11798,
+            "cum_sim_turns": 1074535
+          },
+          {
+            "iter": 2,
+            "searched_games": 60,
+            "search_score": 0.7,
+            "search_margin": 1.9,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.6,
+              "austerlitz_s1": 0.7,
+              "leipzig_s0": 0.9,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 226,
+            "buffer_size": 2620,
+            "val_stoch": 0.1354,
+            "val_det": 0.1771,
+            "cum_sims": 27345,
+            "cum_sim_turns": 2519326
+          },
+          {
+            "iter": 3,
+            "searched_games": 72,
+            "search_score": 0.75,
+            "search_margin": 2.194,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.9167,
+              "austerlitz_s1": 0.75,
+              "leipzig_s0": 0.8333,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 281,
+            "buffer_size": 4222,
+            "val_stoch": 0.1771,
+            "val_det": 0.1042,
+            "cum_sims": 44740,
+            "cum_sim_turns": 4158121
+          },
+          {
+            "iter": 4,
+            "searched_games": 72,
+            "search_score": 0.7361,
+            "search_margin": 2.694,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.75,
+              "austerlitz_s1": 0.75,
+              "leipzig_s0": 0.9167,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 246,
+            "buffer_size": 5983,
+            "val_stoch": 0.2396,
+            "val_det": 0.1458,
+            "cum_sims": 63649,
+            "cum_sim_turns": 5909471
+          }
+        ]
+      },
+      "holdout_stoch": {
+        "arm": "waypoint-turn",
+        "deterministic": false,
+        "policy_seed": 101,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5640,
+        "decisions": 5640,
+        "score": 0.1875,
+        "score_ci95_seed_clustered": [
+          0.0938,
+          0.2812
+        ],
+        "mean_margin": -3.271,
+        "margin_ci95_seed_clustered": [
+          -4.854,
+          -1.813
+        ],
+        "lost_org_rate": 0.625,
+        "stop_rate": 0.7624,
+        "orders_per_turn": 0.6821,
+        "objective_hit_rate": 0.9825,
+        "decisions_per_game": 117.5,
+        "by_site": {
+          "waterloo": {
+            "score": 0.0938,
+            "mean_margin": -4.125,
+            "lost_org_rate": 0.5,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -5.625,
+              "lost_org_rate": 1.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 0,
+              "draws": 3,
+              "losses": 5,
+              "score": 0.1875,
+              "mean_margin": -2.625,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.0938,
+            "mean_margin": -4.062,
+            "lost_org_rate": 0.875,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 1,
+              "losses": 7,
+              "score": 0.0625,
+              "mean_margin": -6.625,
+              "lost_org_rate": 0.875
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 1,
+              "draws": 0,
+              "losses": 7,
+              "score": 0.125,
+              "mean_margin": -1.5,
+              "lost_org_rate": 0.875
+            }
+          },
+          "leipzig": {
+            "score": 0.375,
+            "mean_margin": -1.625,
+            "lost_org_rate": 0.5,
+            "side_0": {
+              "games": 8,
+              "wins": 2,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.25,
+              "mean_margin": -3.5,
+              "lost_org_rate": 0.625
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 4,
+              "draws": 0,
+              "losses": 4,
+              "score": 0.5,
+              "mean_margin": 0.25,
+              "lost_org_rate": 0.375
+            }
+          }
+        }
+      },
+      "holdout_det": {
+        "arm": "waypoint-turn",
+        "deterministic": true,
+        "policy_seed": 101,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5701,
+        "decisions": 5701,
+        "score": 0.1458,
+        "score_ci95_seed_clustered": [
+          0.0521,
+          0.2396
+        ],
+        "mean_margin": -4.208,
+        "margin_ci95_seed_clustered": [
+          -5.562,
+          -2.833
+        ],
+        "lost_org_rate": 0.4792,
+        "stop_rate": 0.8074,
+        "orders_per_turn": 0.5748,
+        "objective_hit_rate": 0.9943,
+        "decisions_per_game": 118.77,
+        "by_site": {
+          "waterloo": {
+            "score": 0.0,
+            "mean_margin": -5.5,
+            "lost_org_rate": 0.375,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -6.625,
+              "lost_org_rate": 0.75
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -4.375,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.1875,
+            "mean_margin": -3.75,
+            "lost_org_rate": 0.5625,
+            "side_0": {
+              "games": 8,
+              "wins": 2,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.25,
+              "mean_margin": -5.25,
+              "lost_org_rate": 0.75
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 1,
+              "draws": 0,
+              "losses": 7,
+              "score": 0.125,
+              "mean_margin": -2.25,
+              "lost_org_rate": 0.375
+            }
+          },
+          "leipzig": {
+            "score": 0.25,
+            "mean_margin": -3.375,
+            "lost_org_rate": 0.5,
+            "side_0": {
+              "games": 8,
+              "wins": 1,
+              "draws": 0,
+              "losses": 7,
+              "score": 0.125,
+              "mean_margin": -5.75,
+              "lost_org_rate": 0.5
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 2,
+              "draws": 2,
+              "losses": 4,
+              "score": 0.375,
+              "mean_margin": -1.0,
+              "lost_org_rate": 0.5
+            }
+          }
+        }
+      },
+      "matched_controls_stoch": {
+        "seed_29": {
+          "arm": "waypoint-turn",
+          "control_seed": 29,
+          "games": 48,
+          "identical_traces": 36,
+          "order_shortfall": 48,
+          "policy_orders": 3847,
+          "random_orders": 3799,
+          "policy_score": 0.1875,
+          "random_score": 0.0625,
+          "score_diff": 0.125,
+          "score_diff_ci95_seed_clustered": [
+            -0.0208,
+            0.2604
+          ],
+          "random_mean_margin": -6.062,
+          "random_lost_org_rate": 0.5,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.0625,
+              "mean_margin": -5.75,
+              "lost_org_rate": 0.5,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.75,
+                "lost_org_rate": 1.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -3.75,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0625,
+              "mean_margin": -5.438,
+              "lost_org_rate": 0.4375,
+              "side_0": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -5.625,
+                "lost_org_rate": 0.625
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -5.25,
+                "lost_org_rate": 0.25
+              }
+            },
+            "leipzig": {
+              "score": 0.0625,
+              "mean_margin": -7.0,
+              "lost_org_rate": 0.5625,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.25,
+                "lost_org_rate": 0.625
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -5.75,
+                "lost_org_rate": 0.5
+              }
+            }
+          }
+        },
+        "seed_31": {
+          "arm": "waypoint-turn",
+          "control_seed": 31,
+          "games": 48,
+          "identical_traces": 35,
+          "order_shortfall": 85,
+          "policy_orders": 3847,
+          "random_orders": 3762,
+          "policy_score": 0.1875,
+          "random_score": 0.0312,
+          "score_diff": 0.1562,
+          "score_diff_ci95_seed_clustered": [
+            0.0417,
+            0.2604
+          ],
+          "random_mean_margin": -6.5,
+          "random_lost_org_rate": 0.5,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.0625,
+              "mean_margin": -6.0,
+              "lost_org_rate": 0.4375,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.875,
+                "lost_org_rate": 0.875
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -4.125,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0312,
+              "mean_margin": -6.375,
+              "lost_org_rate": 0.625,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.875,
+                "lost_org_rate": 0.875
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 1,
+                "losses": 7,
+                "score": 0.0625,
+                "mean_margin": -4.875,
+                "lost_org_rate": 0.375
+              }
+            },
+            "leipzig": {
+              "score": 0.0,
+              "mean_margin": -7.125,
+              "lost_org_rate": 0.4375,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.0,
+                "lost_org_rate": 0.75
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.25,
+                "lost_org_rate": 0.125
+              }
+            }
+          }
+        }
+      },
+      "matched_controls_det": {
+        "seed_29": {
+          "arm": "waypoint-turn",
+          "control_seed": 29,
+          "games": 48,
+          "identical_traces": 41,
+          "order_shortfall": 62,
+          "policy_orders": 3277,
+          "random_orders": 3215,
+          "policy_score": 0.1458,
+          "random_score": 0.0312,
+          "score_diff": 0.1146,
+          "score_diff_ci95_seed_clustered": [
+            0.0104,
+            0.2188
+          ],
+          "random_mean_margin": -6.521,
+          "random_lost_org_rate": 0.3125,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.0,
+              "mean_margin": -6.062,
+              "lost_org_rate": 0.3125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.625,
+                "lost_org_rate": 0.625
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -3.5,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0312,
+              "mean_margin": -7.0,
+              "lost_org_rate": 0.5,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 1,
+                "losses": 7,
+                "score": 0.0625,
+                "mean_margin": -6.75,
+                "lost_org_rate": 0.625
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.25,
+                "lost_org_rate": 0.375
+              }
+            },
+            "leipzig": {
+              "score": 0.0625,
+              "mean_margin": -6.5,
+              "lost_org_rate": 0.125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.75,
+                "lost_org_rate": 0.25
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -5.25,
+                "lost_org_rate": 0.0
+              }
+            }
+          }
+        },
+        "seed_31": {
+          "arm": "waypoint-turn",
+          "control_seed": 31,
+          "games": 48,
+          "identical_traces": 39,
+          "order_shortfall": 27,
+          "policy_orders": 3277,
+          "random_orders": 3250,
+          "policy_score": 0.1458,
+          "random_score": 0.0208,
+          "score_diff": 0.125,
+          "score_diff_ci95_seed_clustered": [
+            0.0521,
+            0.2083
+          ],
+          "random_mean_margin": -6.438,
+          "random_lost_org_rate": 0.3333,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.0,
+              "mean_margin": -6.062,
+              "lost_org_rate": 0.375,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -9.0,
+                "lost_org_rate": 0.75
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -3.125,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -6.375,
+              "lost_org_rate": 0.4375,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.125,
+                "lost_org_rate": 0.5
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -4.625,
+                "lost_org_rate": 0.375
+              }
+            },
+            "leipzig": {
+              "score": 0.0625,
+              "mean_margin": -6.875,
+              "lost_org_rate": 0.1875,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.0,
+                "lost_org_rate": 0.25
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -5.75,
+                "lost_org_rate": 0.125
+              }
+            }
+          }
+        }
+      }
+    },
+    "v5_s42_exit_best_det": {
+      "arm": "waypoint-turn",
+      "is_imitation_control": false,
+      "checkpoint": "exit_v5_pure_s42/best_val_det.pt",
+      "weights_sha256": "190ac1fb808b3f0d313d694ce5dabc34c8ca5643838e9370f9fd871e49d63f76",
+      "params": 435728,
+      "train_meta": {
+        "stage": "exit_only",
+        "cum_sims": 63649,
+        "cum_sim_turns": 5909471,
+        "cum_searched_games": 240,
+        "best_val_iter": 4,
+        "best_val_stoch": 0.2396,
+        "best_val_det": 0.1771,
+        "exit_seconds": 10613.25,
+        "search_trajectory": [
+          {
+            "iter": 1,
+            "searched_games": 36,
+            "search_score": 0.6806,
+            "search_margin": 3.639,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.5,
+              "austerlitz_s1": 0.6667,
+              "leipzig_s0": 0.9167,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 0,
+            "buffer_size": 925,
+            "val_stoch": 0.1875,
+            "val_det": 0.0521,
+            "cum_sims": 11798,
+            "cum_sim_turns": 1074535
+          },
+          {
+            "iter": 2,
+            "searched_games": 60,
+            "search_score": 0.7,
+            "search_margin": 1.9,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.6,
+              "austerlitz_s1": 0.7,
+              "leipzig_s0": 0.9,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 226,
+            "buffer_size": 2620,
+            "val_stoch": 0.1354,
+            "val_det": 0.1771,
+            "cum_sims": 27345,
+            "cum_sim_turns": 2519326
+          },
+          {
+            "iter": 3,
+            "searched_games": 72,
+            "search_score": 0.75,
+            "search_margin": 2.194,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.9167,
+              "austerlitz_s1": 0.75,
+              "leipzig_s0": 0.8333,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 281,
+            "buffer_size": 4222,
+            "val_stoch": 0.1771,
+            "val_det": 0.1042,
+            "cum_sims": 44740,
+            "cum_sim_turns": 4158121
+          },
+          {
+            "iter": 4,
+            "searched_games": 72,
+            "search_score": 0.7361,
+            "search_margin": 2.694,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.75,
+              "austerlitz_s1": 0.75,
+              "leipzig_s0": 0.9167,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 246,
+            "buffer_size": 5983,
+            "val_stoch": 0.2396,
+            "val_det": 0.1458,
+            "cum_sims": 63649,
+            "cum_sim_turns": 5909471
+          }
+        ]
+      },
+      "holdout_stoch": {
+        "arm": "waypoint-turn",
+        "deterministic": false,
+        "policy_seed": 101,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5576,
+        "decisions": 5576,
+        "score": 0.1562,
+        "score_ci95_seed_clustered": [
+          0.0833,
+          0.2396
+        ],
+        "mean_margin": -3.583,
+        "margin_ci95_seed_clustered": [
+          -4.854,
+          -2.125
+        ],
+        "lost_org_rate": 0.6458,
+        "stop_rate": 0.8162,
+        "orders_per_turn": 0.4553,
+        "objective_hit_rate": 0.9702,
+        "decisions_per_game": 116.17,
+        "by_site": {
+          "waterloo": {
+            "score": 0.2812,
+            "mean_margin": -2.875,
+            "lost_org_rate": 0.4375,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -5.5,
+              "lost_org_rate": 0.875
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 3,
+              "draws": 3,
+              "losses": 2,
+              "score": 0.5625,
+              "mean_margin": -0.25,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.0,
+            "mean_margin": -3.75,
+            "lost_org_rate": 0.875,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -6.75,
+              "lost_org_rate": 0.875
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -0.75,
+              "lost_org_rate": 0.875
+            }
+          },
+          "leipzig": {
+            "score": 0.1875,
+            "mean_margin": -4.125,
+            "lost_org_rate": 0.625,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -6.25,
+              "lost_org_rate": 0.625
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 3,
+              "draws": 0,
+              "losses": 5,
+              "score": 0.375,
+              "mean_margin": -2.0,
+              "lost_org_rate": 0.625
+            }
+          }
+        }
+      },
+      "holdout_det": {
+        "arm": "waypoint-turn",
+        "deterministic": true,
+        "policy_seed": 101,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5673,
+        "decisions": 5673,
+        "score": 0.1354,
+        "score_ci95_seed_clustered": [
+          0.0521,
+          0.2292
+        ],
+        "mean_margin": -4.229,
+        "margin_ci95_seed_clustered": [
+          -5.458,
+          -2.625
+        ],
+        "lost_org_rate": 0.375,
+        "stop_rate": 0.8676,
+        "orders_per_turn": 0.3404,
+        "objective_hit_rate": 0.9891,
+        "decisions_per_game": 118.19,
+        "by_site": {
+          "waterloo": {
+            "score": 0.0625,
+            "mean_margin": -5.875,
+            "lost_org_rate": 0.125,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -9.0,
+              "lost_org_rate": 0.25
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 1,
+              "draws": 0,
+              "losses": 7,
+              "score": 0.125,
+              "mean_margin": -2.75,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.0938,
+            "mean_margin": -3.812,
+            "lost_org_rate": 0.6875,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -6.75,
+              "lost_org_rate": 0.875
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 1,
+              "draws": 1,
+              "losses": 6,
+              "score": 0.1875,
+              "mean_margin": -0.875,
+              "lost_org_rate": 0.5
+            }
+          },
+          "leipzig": {
+            "score": 0.25,
+            "mean_margin": -3.0,
+            "lost_org_rate": 0.3125,
+            "side_0": {
+              "games": 8,
+              "wins": 1,
+              "draws": 0,
+              "losses": 7,
+              "score": 0.125,
+              "mean_margin": -4.75,
+              "lost_org_rate": 0.375
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 3,
+              "draws": 0,
+              "losses": 5,
+              "score": 0.375,
+              "mean_margin": -1.25,
+              "lost_org_rate": 0.25
+            }
+          }
+        }
+      },
+      "matched_controls_stoch": {
+        "seed_29": {
+          "arm": "waypoint-turn",
+          "control_seed": 29,
+          "games": 48,
+          "identical_traces": 29,
+          "order_shortfall": 39,
+          "policy_orders": 2539,
+          "random_orders": 2500,
+          "policy_score": 0.1562,
+          "random_score": 0.0208,
+          "score_diff": 0.1354,
+          "score_diff_ci95_seed_clustered": [
+            0.0417,
+            0.2292
+          ],
+          "random_mean_margin": -6.812,
+          "random_lost_org_rate": 0.375,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.0,
+              "mean_margin": -6.938,
+              "lost_org_rate": 0.375,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -9.0,
+                "lost_org_rate": 0.75
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -4.875,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -7.75,
+              "lost_org_rate": 0.4375,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.125,
+                "lost_org_rate": 0.75
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.375,
+                "lost_org_rate": 0.125
+              }
+            },
+            "leipzig": {
+              "score": 0.0625,
+              "mean_margin": -5.75,
+              "lost_org_rate": 0.3125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.75,
+                "lost_org_rate": 0.375
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -4.75,
+                "lost_org_rate": 0.25
+              }
+            }
+          }
+        }
+      },
+      "matched_controls_det": {
+        "seed_29": {
+          "arm": "waypoint-turn",
+          "control_seed": 29,
+          "games": 48,
+          "identical_traces": 41,
+          "order_shortfall": 28,
+          "policy_orders": 1931,
+          "random_orders": 1903,
+          "policy_score": 0.1354,
+          "random_score": 0.0,
+          "score_diff": 0.1354,
+          "score_diff_ci95_seed_clustered": [
+            0.0521,
+            0.2292
+          ],
+          "random_mean_margin": -6.625,
+          "random_lost_org_rate": 0.3125,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.0,
+              "mean_margin": -5.5,
+              "lost_org_rate": 0.3125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.75,
+                "lost_org_rate": 0.625
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -3.25,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -7.0,
+              "lost_org_rate": 0.25,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.0,
+                "lost_org_rate": 0.375
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.0,
+                "lost_org_rate": 0.125
+              }
+            },
+            "leipzig": {
+              "score": 0.0,
+              "mean_margin": -7.375,
+              "lost_org_rate": 0.375,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.0,
+                "lost_org_rate": 0.5
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.75,
+                "lost_org_rate": 0.25
+              }
+            }
+          }
+        }
+      }
+    },
+    "v5_s42_ppo_best": {
+      "arm": "waypoint-turn",
+      "is_imitation_control": false,
+      "checkpoint": "exit_v5_pure_s42/ppo_refine/best_val.pt",
+      "weights_sha256": "c870355b97af8d1fd4f80b6f2784f9bc139c68b99a1a8b654f2bf2a70c1e1400",
+      "params": 435728,
+      "train_meta": {
+        "stage": "exit_plus_kl_ppo",
+        "cum_sims": 63649,
+        "cum_sim_turns": 5909471,
+        "cum_searched_games": 240,
+        "best_val_iter": 4,
+        "best_val_stoch": 0.2396,
+        "best_val_det": 0.1771,
+        "exit_seconds": 10613.25,
+        "search_trajectory": [
+          {
+            "iter": 1,
+            "searched_games": 36,
+            "search_score": 0.6806,
+            "search_margin": 3.639,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.5,
+              "austerlitz_s1": 0.6667,
+              "leipzig_s0": 0.9167,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 0,
+            "buffer_size": 925,
+            "val_stoch": 0.1875,
+            "val_det": 0.0521,
+            "cum_sims": 11798,
+            "cum_sim_turns": 1074535
+          },
+          {
+            "iter": 2,
+            "searched_games": 60,
+            "search_score": 0.7,
+            "search_margin": 1.9,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.6,
+              "austerlitz_s1": 0.7,
+              "leipzig_s0": 0.9,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 226,
+            "buffer_size": 2620,
+            "val_stoch": 0.1354,
+            "val_det": 0.1771,
+            "cum_sims": 27345,
+            "cum_sim_turns": 2519326
+          },
+          {
+            "iter": 3,
+            "searched_games": 72,
+            "search_score": 0.75,
+            "search_margin": 2.194,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.9167,
+              "austerlitz_s1": 0.75,
+              "leipzig_s0": 0.8333,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 281,
+            "buffer_size": 4222,
+            "val_stoch": 0.1771,
+            "val_det": 0.1042,
+            "cum_sims": 44740,
+            "cum_sim_turns": 4158121
+          },
+          {
+            "iter": 4,
+            "searched_games": 72,
+            "search_score": 0.7361,
+            "search_margin": 2.694,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.75,
+              "austerlitz_s1": 0.75,
+              "leipzig_s0": 0.9167,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 246,
+            "buffer_size": 5983,
+            "val_stoch": 0.2396,
+            "val_det": 0.1458,
+            "cum_sims": 63649,
+            "cum_sim_turns": 5909471
+          }
+        ],
+        "ppo_refine": {
+          "best_val_score": 0.2604,
+          "best_val_update": 20,
+          "total_games": 600,
+          "total_decisions": 71109,
+          "final_val_score": 0.1354,
+          "best_val_weights_sha256": "c870355b97af8d1fd4f80b6f2784f9bc139c68b99a1a8b654f2bf2a70c1e1400"
+        },
+        "ppo_seconds": 1053.77,
+        "ppo_best_val_update": 20,
+        "ppo_best_val_score": 0.2604,
+        "ppo_games": 600,
+        "ppo_decisions": 71109
+      },
+      "holdout_stoch": {
+        "arm": "waypoint-turn",
+        "deterministic": false,
+        "policy_seed": 101,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5783,
+        "decisions": 5783,
+        "score": 0.2708,
+        "score_ci95_seed_clustered": [
+          0.1667,
+          0.375
+        ],
+        "mean_margin": -3.125,
+        "margin_ci95_seed_clustered": [
+          -4.417,
+          -1.792
+        ],
+        "lost_org_rate": 0.6875,
+        "stop_rate": 0.4728,
+        "orders_per_turn": 1.6839,
+        "objective_hit_rate": 0.8945,
+        "decisions_per_game": 120.48,
+        "by_site": {
+          "waterloo": {
+            "score": 0.375,
+            "mean_margin": -1.75,
+            "lost_org_rate": 0.5,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -5.625,
+              "lost_org_rate": 1.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 6,
+              "draws": 0,
+              "losses": 2,
+              "score": 0.75,
+              "mean_margin": 2.125,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.0938,
+            "mean_margin": -6.0,
+            "lost_org_rate": 0.875,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -6.5,
+              "lost_org_rate": 1.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 1,
+              "draws": 1,
+              "losses": 6,
+              "score": 0.1875,
+              "mean_margin": -5.5,
+              "lost_org_rate": 0.75
+            }
+          },
+          "leipzig": {
+            "score": 0.3438,
+            "mean_margin": -1.625,
+            "lost_org_rate": 0.6875,
+            "side_0": {
+              "games": 8,
+              "wins": 2,
+              "draws": 1,
+              "losses": 5,
+              "score": 0.3125,
+              "mean_margin": -2.0,
+              "lost_org_rate": 0.75
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 3,
+              "draws": 0,
+              "losses": 5,
+              "score": 0.375,
+              "mean_margin": -1.25,
+              "lost_org_rate": 0.625
+            }
+          }
+        }
+      },
+      "holdout_det": {
+        "arm": "waypoint-turn",
+        "deterministic": true,
+        "policy_seed": 101,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5742,
+        "decisions": 5742,
+        "score": 0.3958,
+        "score_ci95_seed_clustered": [
+          0.3536,
+          0.4583
+        ],
+        "mean_margin": -1.354,
+        "margin_ci95_seed_clustered": [
+          -2.479,
+          -0.188
+        ],
+        "lost_org_rate": 0.1875,
+        "stop_rate": 0.5294,
+        "orders_per_turn": 1.6271,
+        "objective_hit_rate": 0.9744,
+        "decisions_per_game": 119.62,
+        "by_site": {
+          "waterloo": {
+            "score": 0.4375,
+            "mean_margin": -2.5,
+            "lost_org_rate": 0.0,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -9.0,
+              "lost_org_rate": 0.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 7,
+              "draws": 0,
+              "losses": 1,
+              "score": 0.875,
+              "mean_margin": 4.0,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.125,
+            "mean_margin": -5.062,
+            "lost_org_rate": 0.375,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -6.25,
+              "lost_org_rate": 0.5
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 2,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.25,
+              "mean_margin": -3.875,
+              "lost_org_rate": 0.25
+            }
+          },
+          "leipzig": {
+            "score": 0.625,
+            "mean_margin": 3.5,
+            "lost_org_rate": 0.1875,
+            "side_0": {
+              "games": 8,
+              "wins": 5,
+              "draws": 0,
+              "losses": 3,
+              "score": 0.625,
+              "mean_margin": 3.25,
+              "lost_org_rate": 0.125
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 5,
+              "draws": 0,
+              "losses": 3,
+              "score": 0.625,
+              "mean_margin": 3.75,
+              "lost_org_rate": 0.25
+            }
+          }
+        }
+      },
+      "matched_controls_stoch": {
+        "seed_29": {
+          "arm": "waypoint-turn",
+          "control_seed": 29,
+          "games": 48,
+          "identical_traces": 23,
+          "order_shortfall": 1586,
+          "policy_orders": 9738,
+          "random_orders": 8152,
+          "policy_score": 0.2708,
+          "random_score": 0.0938,
+          "score_diff": 0.1771,
+          "score_diff_ci95_seed_clustered": [
+            0.0417,
+            0.2917
+          ],
+          "random_mean_margin": -5.75,
+          "random_lost_org_rate": 0.7292,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.25,
+              "mean_margin": -4.75,
+              "lost_org_rate": 0.5,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.875,
+                "lost_org_rate": 1.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 4,
+                "draws": 0,
+                "losses": 4,
+                "score": 0.5,
+                "mean_margin": -0.625,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0312,
+              "mean_margin": -5.25,
+              "lost_org_rate": 0.75,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 1,
+                "losses": 7,
+                "score": 0.0625,
+                "mean_margin": -6.25,
+                "lost_org_rate": 0.75
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -4.25,
+                "lost_org_rate": 0.75
+              }
+            },
+            "leipzig": {
+              "score": 0.0,
+              "mean_margin": -7.25,
+              "lost_org_rate": 0.9375,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.75,
+                "lost_org_rate": 1.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.75,
+                "lost_org_rate": 0.875
+              }
+            }
+          }
+        },
+        "seed_31": {
+          "arm": "waypoint-turn",
+          "control_seed": 31,
+          "games": 48,
+          "identical_traces": 31,
+          "order_shortfall": 1499,
+          "policy_orders": 9738,
+          "random_orders": 8239,
+          "policy_score": 0.2708,
+          "random_score": 0.1458,
+          "score_diff": 0.125,
+          "score_diff_ci95_seed_clustered": [
+            -0.0208,
+            0.25
+          ],
+          "random_mean_margin": -5.25,
+          "random_lost_org_rate": 0.5625,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.375,
+              "mean_margin": -3.562,
+              "lost_org_rate": 0.5,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.875,
+                "lost_org_rate": 1.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 6,
+                "draws": 0,
+                "losses": 2,
+                "score": 0.75,
+                "mean_margin": 0.75,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -6.562,
+              "lost_org_rate": 0.5625,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.0,
+                "lost_org_rate": 0.875
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -5.125,
+                "lost_org_rate": 0.25
+              }
+            },
+            "leipzig": {
+              "score": 0.0625,
+              "mean_margin": -5.625,
+              "lost_org_rate": 0.625,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.5,
+                "lost_org_rate": 0.625
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -4.75,
+                "lost_org_rate": 0.625
+              }
+            }
+          }
+        }
+      },
+      "matched_controls_det": {
+        "seed_29": {
+          "arm": "waypoint-turn",
+          "control_seed": 29,
+          "games": 48,
+          "identical_traces": 35,
+          "order_shortfall": 1630,
+          "policy_orders": 9343,
+          "random_orders": 7713,
+          "policy_score": 0.3958,
+          "random_score": 0.1458,
+          "score_diff": 0.25,
+          "score_diff_ci95_seed_clustered": [
+            0.1875,
+            0.3125
+          ],
+          "random_mean_margin": -5.708,
+          "random_lost_org_rate": 0.4583,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.4062,
+              "mean_margin": -3.688,
+              "lost_org_rate": 0.0,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -9.0,
+                "lost_org_rate": 0.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 6,
+                "draws": 1,
+                "losses": 1,
+                "score": 0.8125,
+                "mean_margin": 1.625,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0312,
+              "mean_margin": -6.688,
+              "lost_org_rate": 0.5,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 1,
+                "losses": 7,
+                "score": 0.0625,
+                "mean_margin": -6.25,
+                "lost_org_rate": 0.5
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.125,
+                "lost_org_rate": 0.5
+              }
+            },
+            "leipzig": {
+              "score": 0.0,
+              "mean_margin": -6.75,
+              "lost_org_rate": 0.875,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.75,
+                "lost_org_rate": 1.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -5.75,
+                "lost_org_rate": 0.75
+              }
+            }
+          }
+        },
+        "seed_31": {
+          "arm": "waypoint-turn",
+          "control_seed": 31,
+          "games": 48,
+          "identical_traces": 34,
+          "order_shortfall": 1637,
+          "policy_orders": 9343,
+          "random_orders": 7706,
+          "policy_score": 0.3958,
+          "random_score": 0.1354,
+          "score_diff": 0.2604,
+          "score_diff_ci95_seed_clustered": [
+            0.2083,
+            0.3125
+          ],
+          "random_mean_margin": -5.708,
+          "random_lost_org_rate": 0.4167,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.3438,
+              "mean_margin": -4.312,
+              "lost_org_rate": 0.0,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -9.0,
+                "lost_org_rate": 0.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 5,
+                "draws": 1,
+                "losses": 2,
+                "score": 0.6875,
+                "mean_margin": 0.375,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -7.062,
+              "lost_org_rate": 0.5,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.125,
+                "lost_org_rate": 0.875
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.0,
+                "lost_org_rate": 0.125
+              }
+            },
+            "leipzig": {
+              "score": 0.0625,
+              "mean_margin": -5.75,
+              "lost_org_rate": 0.75,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.75,
+                "lost_org_rate": 0.875
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -4.75,
+                "lost_org_rate": 0.625
+              }
+            }
+          }
+        }
+      }
+    },
+    "v5_s137_exit_best_stoch": {
+      "arm": "waypoint-turn",
+      "is_imitation_control": false,
+      "checkpoint": "exit_v5_pure_s137/best_val_stoch.pt",
+      "weights_sha256": "92e193e679f253d82af6ed9050a20a3216aeb8405fe742727daef4816a0c7721",
+      "params": 435728,
+      "train_meta": {
+        "stage": "exit_only",
+        "cum_sims": 53360,
+        "cum_sim_turns": 5009270,
+        "cum_searched_games": 204,
+        "best_val_iter": 4,
+        "best_val_stoch": 0.2083,
+        "best_val_det": 0.1562,
+        "exit_seconds": 5795.99,
+        "search_trajectory": [
+          {
+            "iter": 1,
+            "searched_games": 36,
+            "search_score": 0.75,
+            "search_margin": 4.194,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.5,
+              "austerlitz_s1": 1.0,
+              "leipzig_s0": 1.0,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 0,
+            "buffer_size": 996,
+            "val_stoch": 0.125,
+            "val_det": 0.1562,
+            "cum_sims": 11812,
+            "cum_sim_turns": 1075688
+          },
+          {
+            "iter": 2,
+            "searched_games": 48,
+            "search_score": 0.7604,
+            "search_margin": 2.604,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 1.0,
+              "austerlitz_s1": 0.75,
+              "leipzig_s0": 0.875,
+              "leipzig_s1": 0.9375
+            },
+            "early_accepts": 178,
+            "buffer_size": 2279,
+            "val_stoch": 0.1667,
+            "val_det": 0.0833,
+            "cum_sims": 24039,
+            "cum_sim_turns": 2222666
+          },
+          {
+            "iter": 3,
+            "searched_games": 60,
+            "search_score": 0.7,
+            "search_margin": 2.017,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.4,
+              "austerlitz_s1": 0.8,
+              "leipzig_s0": 1.0,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 217,
+            "buffer_size": 3741,
+            "val_stoch": 0.1667,
+            "val_det": 0.0729,
+            "cum_sims": 39036,
+            "cum_sim_turns": 3630241
+          },
+          {
+            "iter": 4,
+            "searched_games": 60,
+            "search_score": 0.7333,
+            "search_margin": 1.867,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.6,
+              "austerlitz_s1": 0.8,
+              "leipzig_s0": 1.0,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 239,
+            "buffer_size": 5219,
+            "val_stoch": 0.2083,
+            "val_det": 0.1458,
+            "cum_sims": 53360,
+            "cum_sim_turns": 5009270
+          }
+        ]
+      },
+      "holdout_stoch": {
+        "arm": "waypoint-turn",
+        "deterministic": false,
+        "policy_seed": 101,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5705,
+        "decisions": 5705,
+        "score": 0.1562,
+        "score_ci95_seed_clustered": [
+          0.0938,
+          0.2083
+        ],
+        "mean_margin": -4.562,
+        "margin_ci95_seed_clustered": [
+          -5.438,
+          -3.542
+        ],
+        "lost_org_rate": 0.7083,
+        "stop_rate": 0.8091,
+        "orders_per_turn": 0.5018,
+        "objective_hit_rate": 0.9811,
+        "decisions_per_game": 118.85,
+        "by_site": {
+          "waterloo": {
+            "score": 0.3125,
+            "mean_margin": -3.25,
+            "lost_org_rate": 0.5,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -7.875,
+              "lost_org_rate": 1.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 4,
+              "draws": 2,
+              "losses": 2,
+              "score": 0.625,
+              "mean_margin": 1.375,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.0,
+            "mean_margin": -4.562,
+            "lost_org_rate": 0.8125,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -5.875,
+              "lost_org_rate": 0.875
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -3.25,
+              "lost_org_rate": 0.75
+            }
+          },
+          "leipzig": {
+            "score": 0.1562,
+            "mean_margin": -5.875,
+            "lost_org_rate": 0.8125,
+            "side_0": {
+              "games": 8,
+              "wins": 1,
+              "draws": 2,
+              "losses": 5,
+              "score": 0.25,
+              "mean_margin": -4.5,
+              "lost_org_rate": 0.75
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 0,
+              "draws": 1,
+              "losses": 7,
+              "score": 0.0625,
+              "mean_margin": -7.25,
+              "lost_org_rate": 0.875
+            }
+          }
+        }
+      },
+      "holdout_det": {
+        "arm": "waypoint-turn",
+        "deterministic": true,
+        "policy_seed": 101,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5712,
+        "decisions": 5712,
+        "score": 0.1042,
+        "score_ci95_seed_clustered": [
+          0.0417,
+          0.1458
+        ],
+        "mean_margin": -4.479,
+        "margin_ci95_seed_clustered": [
+          -5.25,
+          -3.583
+        ],
+        "lost_org_rate": 0.4583,
+        "stop_rate": 0.9009,
+        "orders_per_turn": 0.2717,
+        "objective_hit_rate": 0.9915,
+        "decisions_per_game": 119.0,
+        "by_site": {
+          "waterloo": {
+            "score": 0.0625,
+            "mean_margin": -3.875,
+            "lost_org_rate": 0.25,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -4.625,
+              "lost_org_rate": 0.5
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 1,
+              "draws": 0,
+              "losses": 7,
+              "score": 0.125,
+              "mean_margin": -3.125,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.125,
+            "mean_margin": -5.062,
+            "lost_org_rate": 0.5,
+            "side_0": {
+              "games": 8,
+              "wins": 1,
+              "draws": 0,
+              "losses": 7,
+              "score": 0.125,
+              "mean_margin": -5.625,
+              "lost_org_rate": 0.625
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 1,
+              "draws": 0,
+              "losses": 7,
+              "score": 0.125,
+              "mean_margin": -4.5,
+              "lost_org_rate": 0.375
+            }
+          },
+          "leipzig": {
+            "score": 0.125,
+            "mean_margin": -4.5,
+            "lost_org_rate": 0.625,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -6.5,
+              "lost_org_rate": 0.75
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 2,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.25,
+              "mean_margin": -2.5,
+              "lost_org_rate": 0.5
+            }
+          }
+        }
+      },
+      "matched_controls_stoch": {
+        "seed_29": {
+          "arm": "waypoint-turn",
+          "control_seed": 29,
+          "games": 48,
+          "identical_traces": 37,
+          "order_shortfall": 113,
+          "policy_orders": 2863,
+          "random_orders": 2750,
+          "policy_score": 0.1562,
+          "random_score": 0.0625,
+          "score_diff": 0.0938,
+          "score_diff_ci95_seed_clustered": [
+            0.0,
+            0.1667
+          ],
+          "random_mean_margin": -6.0,
+          "random_lost_org_rate": 0.4583,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.0,
+              "mean_margin": -5.125,
+              "lost_org_rate": 0.4375,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.875,
+                "lost_org_rate": 0.875
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -2.375,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -7.5,
+              "lost_org_rate": 0.5625,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.75,
+                "lost_org_rate": 1.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.25,
+                "lost_org_rate": 0.125
+              }
+            },
+            "leipzig": {
+              "score": 0.1875,
+              "mean_margin": -5.375,
+              "lost_org_rate": 0.375,
+              "side_0": {
+                "games": 8,
+                "wins": 2,
+                "draws": 0,
+                "losses": 6,
+                "score": 0.25,
+                "mean_margin": -4.75,
+                "lost_org_rate": 0.375
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -6.0,
+                "lost_org_rate": 0.375
+              }
+            }
+          }
+        },
+        "seed_31": {
+          "arm": "waypoint-turn",
+          "control_seed": 31,
+          "games": 48,
+          "identical_traces": 36,
+          "order_shortfall": 119,
+          "policy_orders": 2863,
+          "random_orders": 2744,
+          "policy_score": 0.1562,
+          "random_score": 0.0208,
+          "score_diff": 0.1354,
+          "score_diff_ci95_seed_clustered": [
+            0.0729,
+            0.1979
+          ],
+          "random_mean_margin": -6.25,
+          "random_lost_org_rate": 0.4375,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.0,
+              "mean_margin": -6.938,
+              "lost_org_rate": 0.3125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -9.0,
+                "lost_org_rate": 0.625
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -4.875,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -6.062,
+              "lost_org_rate": 0.625,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.75,
+                "lost_org_rate": 0.875
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -4.375,
+                "lost_org_rate": 0.375
+              }
+            },
+            "leipzig": {
+              "score": 0.0625,
+              "mean_margin": -5.75,
+              "lost_org_rate": 0.375,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.25,
+                "lost_org_rate": 0.625
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -5.25,
+                "lost_org_rate": 0.125
+              }
+            }
+          }
+        }
+      },
+      "matched_controls_det": {
+        "seed_29": {
+          "arm": "waypoint-turn",
+          "control_seed": 29,
+          "games": 48,
+          "identical_traces": 43,
+          "order_shortfall": 0,
+          "policy_orders": 1552,
+          "random_orders": 1552,
+          "policy_score": 0.1042,
+          "random_score": 0.0208,
+          "score_diff": 0.0833,
+          "score_diff_ci95_seed_clustered": [
+            0.0,
+            0.1458
+          ],
+          "random_mean_margin": -6.5,
+          "random_lost_org_rate": 0.1875,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.0625,
+              "mean_margin": -5.75,
+              "lost_org_rate": 0.125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.875,
+                "lost_org_rate": 0.25
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -2.625,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -6.75,
+              "lost_org_rate": 0.3125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.0,
+                "lost_org_rate": 0.5
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.5,
+                "lost_org_rate": 0.125
+              }
+            },
+            "leipzig": {
+              "score": 0.0,
+              "mean_margin": -7.0,
+              "lost_org_rate": 0.125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.0,
+                "lost_org_rate": 0.125
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.0,
+                "lost_org_rate": 0.125
+              }
+            }
+          }
+        },
+        "seed_31": {
+          "arm": "waypoint-turn",
+          "control_seed": 31,
+          "games": 48,
+          "identical_traces": 44,
+          "order_shortfall": 0,
+          "policy_orders": 1552,
+          "random_orders": 1552,
+          "policy_score": 0.1042,
+          "random_score": 0.0104,
+          "score_diff": 0.0938,
+          "score_diff_ci95_seed_clustered": [
+            0.0208,
+            0.1458
+          ],
+          "random_mean_margin": -6.667,
+          "random_lost_org_rate": 0.2292,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.0312,
+              "mean_margin": -5.375,
+              "lost_org_rate": 0.1875,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.75,
+                "lost_org_rate": 0.375
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 1,
+                "losses": 7,
+                "score": 0.0625,
+                "mean_margin": -3.0,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -7.375,
+              "lost_org_rate": 0.25,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.0,
+                "lost_org_rate": 0.5
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.75,
+                "lost_org_rate": 0.0
+              }
+            },
+            "leipzig": {
+              "score": 0.0,
+              "mean_margin": -7.25,
+              "lost_org_rate": 0.25,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.0,
+                "lost_org_rate": 0.25
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.5,
+                "lost_org_rate": 0.25
+              }
+            }
+          }
+        }
+      }
+    },
+    "v5_s137_exit_best_det": {
+      "arm": "waypoint-turn",
+      "is_imitation_control": false,
+      "checkpoint": "exit_v5_pure_s137/best_val_det.pt",
+      "weights_sha256": "fce9efcf09430218fda00d1fbe433e0c0d68bc20cb94e48481e0ff3db2939c94",
+      "params": 435728,
+      "train_meta": {
+        "stage": "exit_only",
+        "cum_sims": 53360,
+        "cum_sim_turns": 5009270,
+        "cum_searched_games": 204,
+        "best_val_iter": 4,
+        "best_val_stoch": 0.2083,
+        "best_val_det": 0.1562,
+        "exit_seconds": 5795.99,
+        "search_trajectory": [
+          {
+            "iter": 1,
+            "searched_games": 36,
+            "search_score": 0.75,
+            "search_margin": 4.194,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.5,
+              "austerlitz_s1": 1.0,
+              "leipzig_s0": 1.0,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 0,
+            "buffer_size": 996,
+            "val_stoch": 0.125,
+            "val_det": 0.1562,
+            "cum_sims": 11812,
+            "cum_sim_turns": 1075688
+          },
+          {
+            "iter": 2,
+            "searched_games": 48,
+            "search_score": 0.7604,
+            "search_margin": 2.604,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 1.0,
+              "austerlitz_s1": 0.75,
+              "leipzig_s0": 0.875,
+              "leipzig_s1": 0.9375
+            },
+            "early_accepts": 178,
+            "buffer_size": 2279,
+            "val_stoch": 0.1667,
+            "val_det": 0.0833,
+            "cum_sims": 24039,
+            "cum_sim_turns": 2222666
+          },
+          {
+            "iter": 3,
+            "searched_games": 60,
+            "search_score": 0.7,
+            "search_margin": 2.017,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.4,
+              "austerlitz_s1": 0.8,
+              "leipzig_s0": 1.0,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 217,
+            "buffer_size": 3741,
+            "val_stoch": 0.1667,
+            "val_det": 0.0729,
+            "cum_sims": 39036,
+            "cum_sim_turns": 3630241
+          },
+          {
+            "iter": 4,
+            "searched_games": 60,
+            "search_score": 0.7333,
+            "search_margin": 1.867,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.6,
+              "austerlitz_s1": 0.8,
+              "leipzig_s0": 1.0,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 239,
+            "buffer_size": 5219,
+            "val_stoch": 0.2083,
+            "val_det": 0.1458,
+            "cum_sims": 53360,
+            "cum_sim_turns": 5009270
+          }
+        ]
+      },
+      "holdout_stoch": {
+        "arm": "waypoint-turn",
+        "deterministic": false,
+        "policy_seed": 101,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5525,
+        "decisions": 5525,
+        "score": 0.1771,
+        "score_ci95_seed_clustered": [
+          0.1042,
+          0.25
+        ],
+        "mean_margin": -3.312,
+        "margin_ci95_seed_clustered": [
+          -4.792,
+          -2.021
+        ],
+        "lost_org_rate": 0.7083,
+        "stop_rate": 0.8586,
+        "orders_per_turn": 0.3265,
+        "objective_hit_rate": 0.9881,
+        "decisions_per_game": 115.1,
+        "by_site": {
+          "waterloo": {
+            "score": 0.2188,
+            "mean_margin": -3.0,
+            "lost_org_rate": 0.4375,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -6.0,
+              "lost_org_rate": 0.875
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 1,
+              "draws": 5,
+              "losses": 2,
+              "score": 0.4375,
+              "mean_margin": 0.0,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.0,
+            "mean_margin": -4.938,
+            "lost_org_rate": 1.0,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -8.125,
+              "lost_org_rate": 1.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -1.75,
+              "lost_org_rate": 1.0
+            }
+          },
+          "leipzig": {
+            "score": 0.3125,
+            "mean_margin": -2.0,
+            "lost_org_rate": 0.6875,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -6.5,
+              "lost_org_rate": 1.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 5,
+              "draws": 0,
+              "losses": 3,
+              "score": 0.625,
+              "mean_margin": 2.5,
+              "lost_org_rate": 0.375
+            }
+          }
+        }
+      },
+      "holdout_det": {
+        "arm": "waypoint-turn",
+        "deterministic": true,
+        "policy_seed": 101,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5727,
+        "decisions": 5727,
+        "score": 0.1667,
+        "score_ci95_seed_clustered": [
+          0.1042,
+          0.2292
+        ],
+        "mean_margin": -4.458,
+        "margin_ci95_seed_clustered": [
+          -5.146,
+          -3.792
+        ],
+        "lost_org_rate": 0.4375,
+        "stop_rate": 0.9597,
+        "orders_per_turn": 0.1062,
+        "objective_hit_rate": 1.0,
+        "decisions_per_game": 119.31,
+        "by_site": {
+          "waterloo": {
+            "score": 0.3125,
+            "mean_margin": -3.25,
+            "lost_org_rate": 0.3125,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -7.25,
+              "lost_org_rate": 0.625
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 2,
+              "draws": 6,
+              "losses": 0,
+              "score": 0.625,
+              "mean_margin": 0.75,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.0,
+            "mean_margin": -6.875,
+            "lost_org_rate": 0.625,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -8.25,
+              "lost_org_rate": 1.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -5.5,
+              "lost_org_rate": 0.25
+            }
+          },
+          "leipzig": {
+            "score": 0.1875,
+            "mean_margin": -3.25,
+            "lost_org_rate": 0.375,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -5.0,
+              "lost_org_rate": 0.5
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 3,
+              "draws": 0,
+              "losses": 5,
+              "score": 0.375,
+              "mean_margin": -1.5,
+              "lost_org_rate": 0.25
+            }
+          }
+        }
+      },
+      "matched_controls_stoch": {
+        "seed_29": {
+          "arm": "waypoint-turn",
+          "control_seed": 29,
+          "games": 48,
+          "identical_traces": 34,
+          "order_shortfall": 18,
+          "policy_orders": 1804,
+          "random_orders": 1786,
+          "policy_score": 0.1771,
+          "random_score": 0.0208,
+          "score_diff": 0.1562,
+          "score_diff_ci95_seed_clustered": [
+            0.0625,
+            0.2396
+          ],
+          "random_mean_margin": -6.479,
+          "random_lost_org_rate": 0.25,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.0625,
+              "mean_margin": -6.062,
+              "lost_org_rate": 0.125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.875,
+                "lost_org_rate": 0.25
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -3.25,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -7.375,
+              "lost_org_rate": 0.125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.0,
+                "lost_org_rate": 0.25
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.75,
+                "lost_org_rate": 0.0
+              }
+            },
+            "leipzig": {
+              "score": 0.0,
+              "mean_margin": -6.0,
+              "lost_org_rate": 0.5,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.25,
+                "lost_org_rate": 0.625
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -5.75,
+                "lost_org_rate": 0.375
+              }
+            }
+          }
+        }
+      },
+      "matched_controls_det": {
+        "seed_29": {
+          "arm": "waypoint-turn",
+          "control_seed": 29,
+          "games": 48,
+          "identical_traces": 45,
+          "order_shortfall": 0,
+          "policy_orders": 608,
+          "random_orders": 608,
+          "policy_score": 0.1667,
+          "random_score": 0.0104,
+          "score_diff": 0.1562,
+          "score_diff_ci95_seed_clustered": [
+            0.1042,
+            0.2188
+          ],
+          "random_mean_margin": -7.042,
+          "random_lost_org_rate": 0.0625,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.0312,
+              "mean_margin": -5.688,
+              "lost_org_rate": 0.0,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.875,
+                "lost_org_rate": 0.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 1,
+                "losses": 7,
+                "score": 0.0625,
+                "mean_margin": -2.5,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -7.938,
+              "lost_org_rate": 0.125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.125,
+                "lost_org_rate": 0.25
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.75,
+                "lost_org_rate": 0.0
+              }
+            },
+            "leipzig": {
+              "score": 0.0,
+              "mean_margin": -7.5,
+              "lost_org_rate": 0.0625,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.5,
+                "lost_org_rate": 0.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.5,
+                "lost_org_rate": 0.125
+              }
+            }
+          }
+        }
+      }
+    },
+    "v5_s137_ppo_best": {
+      "arm": "waypoint-turn",
+      "is_imitation_control": false,
+      "checkpoint": "exit_v5_pure_s137/ppo_refine/best_val.pt",
+      "weights_sha256": "02d3deedb0ea8841f2c17d7744dc0408f10016c3f39a2b361c65b101086eb943",
+      "params": 435728,
+      "train_meta": {
+        "stage": "exit_plus_kl_ppo",
+        "cum_sims": 53360,
+        "cum_sim_turns": 5009270,
+        "cum_searched_games": 204,
+        "best_val_iter": 4,
+        "best_val_stoch": 0.2083,
+        "best_val_det": 0.1562,
+        "exit_seconds": 5795.99,
+        "search_trajectory": [
+          {
+            "iter": 1,
+            "searched_games": 36,
+            "search_score": 0.75,
+            "search_margin": 4.194,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.5,
+              "austerlitz_s1": 1.0,
+              "leipzig_s0": 1.0,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 0,
+            "buffer_size": 996,
+            "val_stoch": 0.125,
+            "val_det": 0.1562,
+            "cum_sims": 11812,
+            "cum_sim_turns": 1075688
+          },
+          {
+            "iter": 2,
+            "searched_games": 48,
+            "search_score": 0.7604,
+            "search_margin": 2.604,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 1.0,
+              "austerlitz_s1": 0.75,
+              "leipzig_s0": 0.875,
+              "leipzig_s1": 0.9375
+            },
+            "early_accepts": 178,
+            "buffer_size": 2279,
+            "val_stoch": 0.1667,
+            "val_det": 0.0833,
+            "cum_sims": 24039,
+            "cum_sim_turns": 2222666
+          },
+          {
+            "iter": 3,
+            "searched_games": 60,
+            "search_score": 0.7,
+            "search_margin": 2.017,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.4,
+              "austerlitz_s1": 0.8,
+              "leipzig_s0": 1.0,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 217,
+            "buffer_size": 3741,
+            "val_stoch": 0.1667,
+            "val_det": 0.0729,
+            "cum_sims": 39036,
+            "cum_sim_turns": 3630241
+          },
+          {
+            "iter": 4,
+            "searched_games": 60,
+            "search_score": 0.7333,
+            "search_margin": 1.867,
+            "search_by_seat": {
+              "waterloo_s0": 0.0,
+              "waterloo_s1": 1.0,
+              "austerlitz_s0": 0.6,
+              "austerlitz_s1": 0.8,
+              "leipzig_s0": 1.0,
+              "leipzig_s1": 1.0
+            },
+            "early_accepts": 239,
+            "buffer_size": 5219,
+            "val_stoch": 0.2083,
+            "val_det": 0.1458,
+            "cum_sims": 53360,
+            "cum_sim_turns": 5009270
+          }
+        ],
+        "ppo_refine": {
+          "best_val_score": 0.2604,
+          "best_val_update": 30,
+          "total_games": 360,
+          "total_decisions": 42824,
+          "final_val_score": 0.2604,
+          "best_val_weights_sha256": "02d3deedb0ea8841f2c17d7744dc0408f10016c3f39a2b361c65b101086eb943"
+        },
+        "ppo_seconds": 553.91,
+        "ppo_best_val_update": 30,
+        "ppo_best_val_score": 0.2604,
+        "ppo_games": 360,
+        "ppo_decisions": 42824
+      },
+      "holdout_stoch": {
+        "arm": "waypoint-turn",
+        "deterministic": false,
+        "policy_seed": 101,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5736,
+        "decisions": 5736,
+        "score": 0.1875,
+        "score_ci95_seed_clustered": [
+          0.1042,
+          0.2708
+        ],
+        "mean_margin": -2.958,
+        "margin_ci95_seed_clustered": [
+          -4.333,
+          -1.749
+        ],
+        "lost_org_rate": 0.6667,
+        "stop_rate": 0.4412,
+        "orders_per_turn": 1.8984,
+        "objective_hit_rate": 0.9327,
+        "decisions_per_game": 119.5,
+        "by_site": {
+          "waterloo": {
+            "score": 0.25,
+            "mean_margin": -3.125,
+            "lost_org_rate": 0.375,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -7.625,
+              "lost_org_rate": 0.75
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 4,
+              "draws": 0,
+              "losses": 4,
+              "score": 0.5,
+              "mean_margin": 1.375,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.0,
+            "mean_margin": -4.0,
+            "lost_org_rate": 0.9375,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -5.0,
+              "lost_org_rate": 1.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -3.0,
+              "lost_org_rate": 0.875
+            }
+          },
+          "leipzig": {
+            "score": 0.3125,
+            "mean_margin": -1.75,
+            "lost_org_rate": 0.6875,
+            "side_0": {
+              "games": 8,
+              "wins": 2,
+              "draws": 0,
+              "losses": 6,
+              "score": 0.25,
+              "mean_margin": -2.0,
+              "lost_org_rate": 0.75
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 3,
+              "draws": 0,
+              "losses": 5,
+              "score": 0.375,
+              "mean_margin": -1.5,
+              "lost_org_rate": 0.625
+            }
+          }
+        }
+      },
+      "holdout_det": {
+        "arm": "waypoint-turn",
+        "deterministic": true,
+        "policy_seed": 101,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5679,
+        "decisions": 5679,
+        "score": 0.3333,
+        "score_ci95_seed_clustered": [
+          0.25,
+          0.4167
+        ],
+        "mean_margin": -2.417,
+        "margin_ci95_seed_clustered": [
+          -3.104,
+          -1.792
+        ],
+        "lost_org_rate": 0.2708,
+        "stop_rate": 0.5746,
+        "orders_per_turn": 1.4856,
+        "objective_hit_rate": 0.9942,
+        "decisions_per_game": 118.31,
+        "by_site": {
+          "waterloo": {
+            "score": 0.2188,
+            "mean_margin": -5.0,
+            "lost_org_rate": 0.0,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -9.0,
+              "lost_org_rate": 0.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 3,
+              "draws": 1,
+              "losses": 4,
+              "score": 0.4375,
+              "mean_margin": -1.0,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.3125,
+            "mean_margin": -2.375,
+            "lost_org_rate": 0.4375,
+            "side_0": {
+              "games": 8,
+              "wins": 3,
+              "draws": 1,
+              "losses": 4,
+              "score": 0.4375,
+              "mean_margin": -2.0,
+              "lost_org_rate": 0.375
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 1,
+              "draws": 1,
+              "losses": 6,
+              "score": 0.1875,
+              "mean_margin": -2.75,
+              "lost_org_rate": 0.5
+            }
+          },
+          "leipzig": {
+            "score": 0.4688,
+            "mean_margin": 0.125,
+            "lost_org_rate": 0.375,
+            "side_0": {
+              "games": 8,
+              "wins": 4,
+              "draws": 0,
+              "losses": 4,
+              "score": 0.5,
+              "mean_margin": -1.75,
+              "lost_org_rate": 0.5
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 3,
+              "draws": 1,
+              "losses": 4,
+              "score": 0.4375,
+              "mean_margin": 2.0,
+              "lost_org_rate": 0.25
+            }
+          }
+        }
+      },
+      "matched_controls_stoch": {
+        "seed_29": {
+          "arm": "waypoint-turn",
+          "control_seed": 29,
+          "games": 48,
+          "identical_traces": 23,
+          "order_shortfall": 1750,
+          "policy_orders": 10889,
+          "random_orders": 9139,
+          "policy_score": 0.1875,
+          "random_score": 0.1562,
+          "score_diff": 0.0312,
+          "score_diff_ci95_seed_clustered": [
+            -0.0833,
+            0.1562
+          ],
+          "random_mean_margin": -4.646,
+          "random_lost_org_rate": 0.6667,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.3438,
+              "mean_margin": -2.938,
+              "lost_org_rate": 0.5,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.75,
+                "lost_org_rate": 1.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 5,
+                "draws": 1,
+                "losses": 2,
+                "score": 0.6875,
+                "mean_margin": 0.875,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -6.25,
+              "lost_org_rate": 0.6875,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.125,
+                "lost_org_rate": 1.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -4.375,
+                "lost_org_rate": 0.375
+              }
+            },
+            "leipzig": {
+              "score": 0.125,
+              "mean_margin": -4.75,
+              "lost_org_rate": 0.8125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.0,
+                "lost_org_rate": 1.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 2,
+                "draws": 0,
+                "losses": 6,
+                "score": 0.25,
+                "mean_margin": -2.5,
+                "lost_org_rate": 0.625
+              }
+            }
+          }
+        },
+        "seed_31": {
+          "arm": "waypoint-turn",
+          "control_seed": 31,
+          "games": 48,
+          "identical_traces": 26,
+          "order_shortfall": 1309,
+          "policy_orders": 10889,
+          "random_orders": 9580,
+          "policy_score": 0.1875,
+          "random_score": 0.1042,
+          "score_diff": 0.0833,
+          "score_diff_ci95_seed_clustered": [
+            -0.0208,
+            0.1875
+          ],
+          "random_mean_margin": -6.042,
+          "random_lost_org_rate": 0.5833,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.25,
+              "mean_margin": -4.688,
+              "lost_org_rate": 0.3125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -9.0,
+                "lost_org_rate": 0.625
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 4,
+                "draws": 0,
+                "losses": 4,
+                "score": 0.5,
+                "mean_margin": -0.375,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -6.938,
+              "lost_org_rate": 0.625,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.625,
+                "lost_org_rate": 0.875
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.25,
+                "lost_org_rate": 0.375
+              }
+            },
+            "leipzig": {
+              "score": 0.0625,
+              "mean_margin": -6.5,
+              "lost_org_rate": 0.8125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -8.5,
+                "lost_org_rate": 1.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 1,
+                "draws": 0,
+                "losses": 7,
+                "score": 0.125,
+                "mean_margin": -4.5,
+                "lost_org_rate": 0.625
+              }
+            }
+          }
+        }
+      },
+      "matched_controls_det": {
+        "seed_29": {
+          "arm": "waypoint-turn",
+          "control_seed": 29,
+          "games": 48,
+          "identical_traces": 32,
+          "order_shortfall": 666,
+          "policy_orders": 8437,
+          "random_orders": 7771,
+          "policy_score": 0.3333,
+          "random_score": 0.0833,
+          "score_diff": 0.25,
+          "score_diff_ci95_seed_clustered": [
+            0.1562,
+            0.3646
+          ],
+          "random_mean_margin": -5.854,
+          "random_lost_org_rate": 0.5208,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.25,
+              "mean_margin": -4.812,
+              "lost_org_rate": 0.0,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -9.0,
+                "lost_org_rate": 0.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 4,
+                "draws": 0,
+                "losses": 4,
+                "score": 0.5,
+                "mean_margin": -0.625,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0,
+              "mean_margin": -7.375,
+              "lost_org_rate": 0.625,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.25,
+                "lost_org_rate": 0.75
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.5,
+                "lost_org_rate": 0.5
+              }
+            },
+            "leipzig": {
+              "score": 0.0,
+              "mean_margin": -5.375,
+              "lost_org_rate": 0.9375,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -6.75,
+                "lost_org_rate": 0.875
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -4.0,
+                "lost_org_rate": 1.0
+              }
+            }
+          }
+        },
+        "seed_31": {
+          "arm": "waypoint-turn",
+          "control_seed": 31,
+          "games": 48,
+          "identical_traces": 30,
+          "order_shortfall": 1032,
+          "policy_orders": 8437,
+          "random_orders": 7405,
+          "policy_score": 0.3333,
+          "random_score": 0.1458,
+          "score_diff": 0.1875,
+          "score_diff_ci95_seed_clustered": [
+            0.0625,
+            0.3229
+          ],
+          "random_mean_margin": -5.542,
+          "random_lost_org_rate": 0.5,
+          "random_by_site": {
+            "waterloo": {
+              "score": 0.25,
+              "mean_margin": -4.5,
+              "lost_org_rate": 0.0,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -9.0,
+                "lost_org_rate": 0.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 4,
+                "draws": 0,
+                "losses": 4,
+                "score": 0.5,
+                "mean_margin": 0.0,
+                "lost_org_rate": 0.0
+              }
+            },
+            "austerlitz": {
+              "score": 0.0312,
+              "mean_margin": -7.0,
+              "lost_org_rate": 0.6875,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.875,
+                "lost_org_rate": 1.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 0,
+                "draws": 1,
+                "losses": 7,
+                "score": 0.0625,
+                "mean_margin": -6.125,
+                "lost_org_rate": 0.375
+              }
+            },
+            "leipzig": {
+              "score": 0.1562,
+              "mean_margin": -5.125,
+              "lost_org_rate": 0.8125,
+              "side_0": {
+                "games": 8,
+                "wins": 0,
+                "draws": 0,
+                "losses": 8,
+                "score": 0.0,
+                "mean_margin": -7.0,
+                "lost_org_rate": 1.0
+              },
+              "side_1": {
+                "games": 8,
+                "wins": 2,
+                "draws": 1,
+                "losses": 5,
+                "score": 0.3125,
+                "mean_margin": -3.25,
+                "lost_org_rate": 0.625
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "h2h_vs_v21_holdout": {
+    "v5_s42_exit_best_stoch": {
+      "stoch_vs_stoch": {
+        "arm": "waypoint-turn",
+        "opponent": "best_val.pt",
+        "deterministic_v3": false,
+        "deterministic_v21": false,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5807,
+        "decisions": 5807,
+        "score": 0.5521,
+        "score_ci95_seed_clustered": [
+          0.4583,
+          0.6354
+        ],
+        "mean_margin": 1.646,
+        "margin_ci95_seed_clustered": [
+          0.104,
+          3.25
+        ],
+        "lost_org_rate": 0.3958,
+        "stop_rate": 0.7997,
+        "orders_per_turn": 0.5437,
+        "objective_hit_rate": 0.984,
+        "decisions_per_game": 120.98,
+        "by_site": {
+          "waterloo": {
+            "score": 0.5,
+            "mean_margin": 2.25,
+            "lost_org_rate": 0.375,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -2.5,
+              "lost_org_rate": 0.75
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 7.0,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.6875,
+            "mean_margin": 2.688,
+            "lost_org_rate": 0.25,
+            "side_0": {
+              "games": 8,
+              "wins": 7,
+              "draws": 0,
+              "losses": 1,
+              "score": 0.875,
+              "mean_margin": 4.0,
+              "lost_org_rate": 0.125
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 4,
+              "draws": 0,
+              "losses": 4,
+              "score": 0.5,
+              "mean_margin": 1.375,
+              "lost_org_rate": 0.375
+            }
+          },
+          "leipzig": {
+            "score": 0.4688,
+            "mean_margin": 0.0,
+            "lost_org_rate": 0.5625,
+            "side_0": {
+              "games": 8,
+              "wins": 4,
+              "draws": 2,
+              "losses": 2,
+              "score": 0.625,
+              "mean_margin": 1.25,
+              "lost_org_rate": 0.5
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 2,
+              "draws": 1,
+              "losses": 5,
+              "score": 0.3125,
+              "mean_margin": -1.25,
+              "lost_org_rate": 0.625
+            }
+          }
+        }
+      },
+      "det_vs_det": {
+        "arm": "waypoint-turn",
+        "opponent": "best_val.pt",
+        "deterministic_v3": true,
+        "deterministic_v21": true,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5824,
+        "decisions": 5824,
+        "score": 0.8854,
+        "score_ci95_seed_clustered": [
+          0.8021,
+          0.9688
+        ],
+        "mean_margin": 4.75,
+        "margin_ci95_seed_clustered": [
+          3.625,
+          5.583
+        ],
+        "lost_org_rate": 0.0208,
+        "stop_rate": 0.8903,
+        "orders_per_turn": 0.311,
+        "objective_hit_rate": 0.9972,
+        "decisions_per_game": 121.33,
+        "by_site": {
+          "waterloo": {
+            "score": 0.75,
+            "mean_margin": 3.125,
+            "lost_org_rate": 0.0,
+            "side_0": {
+              "games": 8,
+              "wins": 4,
+              "draws": 0,
+              "losses": 4,
+              "score": 0.5,
+              "mean_margin": -0.125,
+              "lost_org_rate": 0.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 6.375,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 1.0,
+            "mean_margin": 6.0,
+            "lost_org_rate": 0.0,
+            "side_0": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 5.375,
+              "lost_org_rate": 0.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 6.625,
+              "lost_org_rate": 0.0
+            }
+          },
+          "leipzig": {
+            "score": 0.9062,
+            "mean_margin": 5.125,
+            "lost_org_rate": 0.0625,
+            "side_0": {
+              "games": 8,
+              "wins": 7,
+              "draws": 0,
+              "losses": 1,
+              "score": 0.875,
+              "mean_margin": 5.0,
+              "lost_org_rate": 0.125
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 7,
+              "draws": 1,
+              "losses": 0,
+              "score": 0.9375,
+              "mean_margin": 5.25,
+              "lost_org_rate": 0.0
+            }
+          }
+        }
+      }
+    },
+    "v5_s42_ppo_best": {
+      "stoch_vs_stoch": {
+        "arm": "waypoint-turn",
+        "opponent": "best_val.pt",
+        "deterministic_v3": false,
+        "deterministic_v21": false,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5824,
+        "decisions": 5824,
+        "score": 0.6875,
+        "score_ci95_seed_clustered": [
+          0.6042,
+          0.7708
+        ],
+        "mean_margin": 3.458,
+        "margin_ci95_seed_clustered": [
+          2.104,
+          4.875
+        ],
+        "lost_org_rate": 0.25,
+        "stop_rate": 0.2897,
+        "orders_per_turn": 2.2509,
+        "objective_hit_rate": 0.9042,
+        "decisions_per_game": 121.33,
+        "by_site": {
+          "waterloo": {
+            "score": 0.4688,
+            "mean_margin": 1.125,
+            "lost_org_rate": 0.3125,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -3.625,
+              "lost_org_rate": 0.625
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 7,
+              "draws": 1,
+              "losses": 0,
+              "score": 0.9375,
+              "mean_margin": 5.875,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.875,
+            "mean_margin": 5.375,
+            "lost_org_rate": 0.125,
+            "side_0": {
+              "games": 8,
+              "wins": 7,
+              "draws": 0,
+              "losses": 1,
+              "score": 0.875,
+              "mean_margin": 4.0,
+              "lost_org_rate": 0.125
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 7,
+              "draws": 0,
+              "losses": 1,
+              "score": 0.875,
+              "mean_margin": 6.75,
+              "lost_org_rate": 0.125
+            }
+          },
+          "leipzig": {
+            "score": 0.7188,
+            "mean_margin": 3.875,
+            "lost_org_rate": 0.3125,
+            "side_0": {
+              "games": 8,
+              "wins": 5,
+              "draws": 0,
+              "losses": 3,
+              "score": 0.625,
+              "mean_margin": 2.25,
+              "lost_org_rate": 0.375
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 6,
+              "draws": 1,
+              "losses": 1,
+              "score": 0.8125,
+              "mean_margin": 5.5,
+              "lost_org_rate": 0.25
+            }
+          }
+        }
+      },
+      "det_vs_det": {
+        "arm": "waypoint-turn",
+        "opponent": "best_val.pt",
+        "deterministic_v3": true,
+        "deterministic_v21": true,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5824,
+        "decisions": 5824,
+        "score": 0.7188,
+        "score_ci95_seed_clustered": [
+          0.6771,
+          0.7708
+        ],
+        "mean_margin": 3.146,
+        "margin_ci95_seed_clustered": [
+          2.458,
+          3.958
+        ],
+        "lost_org_rate": 0.0625,
+        "stop_rate": 0.3592,
+        "orders_per_turn": 2.2533,
+        "objective_hit_rate": 0.9677,
+        "decisions_per_game": 121.33,
+        "by_site": {
+          "waterloo": {
+            "score": 0.5,
+            "mean_margin": 0.5,
+            "lost_org_rate": 0.0,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -6.5,
+              "lost_org_rate": 0.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 7.5,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.8438,
+            "mean_margin": 5.438,
+            "lost_org_rate": 0.0,
+            "side_0": {
+              "games": 8,
+              "wins": 5,
+              "draws": 1,
+              "losses": 2,
+              "score": 0.6875,
+              "mean_margin": 3.875,
+              "lost_org_rate": 0.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 7.0,
+              "lost_org_rate": 0.0
+            }
+          },
+          "leipzig": {
+            "score": 0.8125,
+            "mean_margin": 3.5,
+            "lost_org_rate": 0.1875,
+            "side_0": {
+              "games": 8,
+              "wins": 6,
+              "draws": 0,
+              "losses": 2,
+              "score": 0.75,
+              "mean_margin": 2.75,
+              "lost_org_rate": 0.25
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 7,
+              "draws": 0,
+              "losses": 1,
+              "score": 0.875,
+              "mean_margin": 4.25,
+              "lost_org_rate": 0.125
+            }
+          }
+        }
+      }
+    },
+    "v5_s137_exit_best_stoch": {
+      "stoch_vs_stoch": {
+        "arm": "waypoint-turn",
+        "opponent": "best_val.pt",
+        "deterministic_v3": false,
+        "deterministic_v21": false,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5824,
+        "decisions": 5824,
+        "score": 0.5417,
+        "score_ci95_seed_clustered": [
+          0.4896,
+          0.5938
+        ],
+        "mean_margin": 0.104,
+        "margin_ci95_seed_clustered": [
+          -0.708,
+          0.979
+        ],
+        "lost_org_rate": 0.2708,
+        "stop_rate": 0.8329,
+        "orders_per_turn": 0.4368,
+        "objective_hit_rate": 0.982,
+        "decisions_per_game": 121.33,
+        "by_site": {
+          "waterloo": {
+            "score": 0.6562,
+            "mean_margin": 1.812,
+            "lost_org_rate": 0.0625,
+            "side_0": {
+              "games": 8,
+              "wins": 2,
+              "draws": 1,
+              "losses": 5,
+              "score": 0.3125,
+              "mean_margin": -2.0,
+              "lost_org_rate": 0.125
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 5.625,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 0.8125,
+            "mean_margin": 3.125,
+            "lost_org_rate": 0.0625,
+            "side_0": {
+              "games": 8,
+              "wins": 7,
+              "draws": 0,
+              "losses": 1,
+              "score": 0.875,
+              "mean_margin": 5.0,
+              "lost_org_rate": 0.125
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 5,
+              "draws": 2,
+              "losses": 1,
+              "score": 0.75,
+              "mean_margin": 1.25,
+              "lost_org_rate": 0.0
+            }
+          },
+          "leipzig": {
+            "score": 0.1562,
+            "mean_margin": -4.625,
+            "lost_org_rate": 0.6875,
+            "side_0": {
+              "games": 8,
+              "wins": 1,
+              "draws": 0,
+              "losses": 7,
+              "score": 0.125,
+              "mean_margin": -5.0,
+              "lost_org_rate": 0.625
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 1,
+              "draws": 1,
+              "losses": 6,
+              "score": 0.1875,
+              "mean_margin": -4.25,
+              "lost_org_rate": 0.75
+            }
+          }
+        }
+      },
+      "det_vs_det": {
+        "arm": "waypoint-turn",
+        "opponent": "best_val.pt",
+        "deterministic_v3": true,
+        "deterministic_v21": true,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5824,
+        "decisions": 5824,
+        "score": 0.7708,
+        "score_ci95_seed_clustered": [
+          0.6771,
+          0.8542
+        ],
+        "mean_margin": 3.167,
+        "margin_ci95_seed_clustered": [
+          2.25,
+          3.979
+        ],
+        "lost_org_rate": 0.0208,
+        "stop_rate": 0.9361,
+        "orders_per_turn": 0.1748,
+        "objective_hit_rate": 0.9955,
+        "decisions_per_game": 121.33,
+        "by_site": {
+          "waterloo": {
+            "score": 0.625,
+            "mean_margin": 3.0,
+            "lost_org_rate": 0.0,
+            "side_0": {
+              "games": 8,
+              "wins": 1,
+              "draws": 2,
+              "losses": 5,
+              "score": 0.25,
+              "mean_margin": -0.625,
+              "lost_org_rate": 0.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 6.625,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 1.0,
+            "mean_margin": 4.875,
+            "lost_org_rate": 0.0,
+            "side_0": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 5.125,
+              "lost_org_rate": 0.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 4.625,
+              "lost_org_rate": 0.0
+            }
+          },
+          "leipzig": {
+            "score": 0.6875,
+            "mean_margin": 1.625,
+            "lost_org_rate": 0.0625,
+            "side_0": {
+              "games": 8,
+              "wins": 5,
+              "draws": 0,
+              "losses": 3,
+              "score": 0.625,
+              "mean_margin": 0.75,
+              "lost_org_rate": 0.125
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 5,
+              "draws": 2,
+              "losses": 1,
+              "score": 0.75,
+              "mean_margin": 2.5,
+              "lost_org_rate": 0.0
+            }
+          }
+        }
+      }
+    },
+    "v5_s137_ppo_best": {
+      "stoch_vs_stoch": {
+        "arm": "waypoint-turn",
+        "opponent": "best_val.pt",
+        "deterministic_v3": false,
+        "deterministic_v21": false,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5741,
+        "decisions": 5741,
+        "score": 0.7604,
+        "score_ci95_seed_clustered": [
+          0.6667,
+          0.8438
+        ],
+        "mean_margin": 3.521,
+        "margin_ci95_seed_clustered": [
+          2.167,
+          4.854
+        ],
+        "lost_org_rate": 0.2083,
+        "stop_rate": 0.2853,
+        "orders_per_turn": 2.4412,
+        "objective_hit_rate": 0.9281,
+        "decisions_per_game": 119.6,
+        "by_site": {
+          "waterloo": {
+            "score": 0.5625,
+            "mean_margin": 0.812,
+            "lost_org_rate": 0.3125,
+            "side_0": {
+              "games": 8,
+              "wins": 1,
+              "draws": 0,
+              "losses": 7,
+              "score": 0.125,
+              "mean_margin": -4.25,
+              "lost_org_rate": 0.625
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 5.875,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 1.0,
+            "mean_margin": 6.5,
+            "lost_org_rate": 0.0,
+            "side_0": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 6.0,
+              "lost_org_rate": 0.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 7.0,
+              "lost_org_rate": 0.0
+            }
+          },
+          "leipzig": {
+            "score": 0.7188,
+            "mean_margin": 3.25,
+            "lost_org_rate": 0.3125,
+            "side_0": {
+              "games": 8,
+              "wins": 6,
+              "draws": 0,
+              "losses": 2,
+              "score": 0.75,
+              "mean_margin": 5.25,
+              "lost_org_rate": 0.25
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 5,
+              "draws": 1,
+              "losses": 2,
+              "score": 0.6875,
+              "mean_margin": 1.25,
+              "lost_org_rate": 0.375
+            }
+          }
+        }
+      },
+      "det_vs_det": {
+        "arm": "waypoint-turn",
+        "opponent": "best_val.pt",
+        "deterministic_v3": true,
+        "deterministic_v21": true,
+        "engine_sha256": "13805dad6a92d81124332c497b5df2a4c65809f9152f183f4458d896bbf5a814",
+        "games": 48,
+        "seeds": [
+          82009,
+          82010,
+          82011,
+          82012,
+          82013,
+          82014,
+          82015,
+          82016
+        ],
+        "turns": 5824,
+        "decisions": 5824,
+        "score": 0.8021,
+        "score_ci95_seed_clustered": [
+          0.7604,
+          0.8333
+        ],
+        "mean_margin": 3.938,
+        "margin_ci95_seed_clustered": [
+          3.083,
+          4.75
+        ],
+        "lost_org_rate": 0.0208,
+        "stop_rate": 0.4081,
+        "orders_per_turn": 2.0955,
+        "objective_hit_rate": 0.9796,
+        "decisions_per_game": 121.33,
+        "by_site": {
+          "waterloo": {
+            "score": 0.5,
+            "mean_margin": 0.688,
+            "lost_org_rate": 0.0,
+            "side_0": {
+              "games": 8,
+              "wins": 0,
+              "draws": 0,
+              "losses": 8,
+              "score": 0.0,
+              "mean_margin": -6.5,
+              "lost_org_rate": 0.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 7.875,
+              "lost_org_rate": 0.0
+            }
+          },
+          "austerlitz": {
+            "score": 1.0,
+            "mean_margin": 6.0,
+            "lost_org_rate": 0.0,
+            "side_0": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 5.125,
+              "lost_org_rate": 0.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 8,
+              "draws": 0,
+              "losses": 0,
+              "score": 1.0,
+              "mean_margin": 6.875,
+              "lost_org_rate": 0.0
+            }
+          },
+          "leipzig": {
+            "score": 0.9062,
+            "mean_margin": 5.125,
+            "lost_org_rate": 0.0625,
+            "side_0": {
+              "games": 8,
+              "wins": 7,
+              "draws": 1,
+              "losses": 0,
+              "score": 0.9375,
+              "mean_margin": 5.5,
+              "lost_org_rate": 0.0
+            },
+            "side_1": {
+              "games": 8,
+              "wins": 7,
+              "draws": 0,
+              "losses": 1,
+              "score": 0.875,
+              "mean_margin": 4.75,
+              "lost_org_rate": 0.125
+            }
+          }
+        }
+      }
+    }
+  },
+  "paired_contrasts_holdout": {
+    "v5_s42_exit_best_stoch_stoch_vs_v31_pure_s137_stoch": {
+      "mean_a": 0.1875,
+      "mean_b": 0.1667,
+      "diff": 0.0208,
+      "ci95_seed_clustered": [
+        -0.0521,
+        0.0833
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_exit_best_stoch_det_vs_v31_pure_s137_det": {
+      "mean_a": 0.1458,
+      "mean_b": 0.0417,
+      "diff": 0.1042,
+      "ci95_seed_clustered": [
+        0.0417,
+        0.1875
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_exit_best_stoch_stoch_vs_v4_coord_s42_stoch": {
+      "mean_a": 0.1875,
+      "mean_b": 0.2083,
+      "diff": -0.0208,
+      "ci95_seed_clustered": [
+        -0.1458,
+        0.125
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_exit_best_stoch_det_vs_v4_coord_s42_det": {
+      "mean_a": 0.1458,
+      "mean_b": 0.1042,
+      "diff": 0.0417,
+      "ci95_seed_clustered": [
+        -0.1042,
+        0.1979
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_exit_best_stoch_stoch_vs_v4_pure_s42_stoch": {
+      "mean_a": 0.1875,
+      "mean_b": 0.1875,
+      "diff": 0.0,
+      "ci95_seed_clustered": [
+        -0.0937,
+        0.1042
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_exit_best_stoch_det_vs_v4_pure_s42_det": {
+      "mean_a": 0.1458,
+      "mean_b": 0.1875,
+      "diff": -0.0417,
+      "ci95_seed_clustered": [
+        -0.1771,
+        0.0729
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_ppo_best_stoch_vs_v31_pure_s137_stoch": {
+      "mean_a": 0.2708,
+      "mean_b": 0.1667,
+      "diff": 0.1042,
+      "ci95_seed_clustered": [
+        -0.0104,
+        0.2083
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_ppo_best_det_vs_v31_pure_s137_det": {
+      "mean_a": 0.3958,
+      "mean_b": 0.0417,
+      "diff": 0.3542,
+      "ci95_seed_clustered": [
+        0.2917,
+        0.4167
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_ppo_best_stoch_vs_v4_coord_s42_stoch": {
+      "mean_a": 0.2708,
+      "mean_b": 0.2083,
+      "diff": 0.0625,
+      "ci95_seed_clustered": [
+        -0.0625,
+        0.1458
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_ppo_best_det_vs_v4_coord_s42_det": {
+      "mean_a": 0.3958,
+      "mean_b": 0.1042,
+      "diff": 0.2917,
+      "ci95_seed_clustered": [
+        0.1979,
+        0.3958
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_ppo_best_stoch_vs_v4_pure_s42_stoch": {
+      "mean_a": 0.2708,
+      "mean_b": 0.1875,
+      "diff": 0.0833,
+      "ci95_seed_clustered": [
+        -0.0208,
+        0.1875
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_ppo_best_det_vs_v4_pure_s42_det": {
+      "mean_a": 0.3958,
+      "mean_b": 0.1875,
+      "diff": 0.2083,
+      "ci95_seed_clustered": [
+        0.0937,
+        0.3125
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_exit_best_stoch_stoch_vs_v31_pure_s137_stoch": {
+      "mean_a": 0.1562,
+      "mean_b": 0.1667,
+      "diff": -0.0104,
+      "ci95_seed_clustered": [
+        -0.0937,
+        0.0729
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_exit_best_stoch_det_vs_v31_pure_s137_det": {
+      "mean_a": 0.1042,
+      "mean_b": 0.0417,
+      "diff": 0.0625,
+      "ci95_seed_clustered": [
+        0.0,
+        0.125
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_exit_best_stoch_stoch_vs_v4_coord_s42_stoch": {
+      "mean_a": 0.1562,
+      "mean_b": 0.2083,
+      "diff": -0.0521,
+      "ci95_seed_clustered": [
+        -0.1875,
+        0.0729
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_exit_best_stoch_det_vs_v4_coord_s42_det": {
+      "mean_a": 0.1042,
+      "mean_b": 0.1042,
+      "diff": 0.0,
+      "ci95_seed_clustered": [
+        -0.1146,
+        0.1042
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_exit_best_stoch_stoch_vs_v4_pure_s42_stoch": {
+      "mean_a": 0.1562,
+      "mean_b": 0.1875,
+      "diff": -0.0312,
+      "ci95_seed_clustered": [
+        -0.1148,
+        0.0729
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_exit_best_stoch_det_vs_v4_pure_s42_det": {
+      "mean_a": 0.1042,
+      "mean_b": 0.1875,
+      "diff": -0.0833,
+      "ci95_seed_clustered": [
+        -0.1979,
+        0.0208
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_ppo_best_stoch_vs_v31_pure_s137_stoch": {
+      "mean_a": 0.1875,
+      "mean_b": 0.1667,
+      "diff": 0.0208,
+      "ci95_seed_clustered": [
+        -0.1042,
+        0.1354
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_ppo_best_det_vs_v31_pure_s137_det": {
+      "mean_a": 0.3333,
+      "mean_b": 0.0417,
+      "diff": 0.2917,
+      "ci95_seed_clustered": [
+        0.1771,
+        0.4062
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_ppo_best_stoch_vs_v4_coord_s42_stoch": {
+      "mean_a": 0.1875,
+      "mean_b": 0.2083,
+      "diff": -0.0208,
+      "ci95_seed_clustered": [
+        -0.1146,
+        0.0729
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_ppo_best_det_vs_v4_coord_s42_det": {
+      "mean_a": 0.3333,
+      "mean_b": 0.1042,
+      "diff": 0.2292,
+      "ci95_seed_clustered": [
+        0.1458,
+        0.3021
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_ppo_best_stoch_vs_v4_pure_s42_stoch": {
+      "mean_a": 0.1875,
+      "mean_b": 0.1875,
+      "diff": 0.0,
+      "ci95_seed_clustered": [
+        -0.125,
+        0.125
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_ppo_best_det_vs_v4_pure_s42_det": {
+      "mean_a": 0.3333,
+      "mean_b": 0.1875,
+      "diff": 0.1458,
+      "ci95_seed_clustered": [
+        0.0104,
+        0.2917
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_ppo_best_stoch_vs_v5_s42_exit_best_stoch_stoch": {
+      "mean_a": 0.2708,
+      "mean_b": 0.1875,
+      "diff": 0.0833,
+      "ci95_seed_clustered": [
+        -0.0625,
+        0.2188
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s42_ppo_best_det_vs_v5_s42_exit_best_stoch_det": {
+      "mean_a": 0.3958,
+      "mean_b": 0.1458,
+      "diff": 0.25,
+      "ci95_seed_clustered": [
+        0.1771,
+        0.3229
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_ppo_best_stoch_vs_v5_s137_exit_best_stoch_stoch": {
+      "mean_a": 0.1875,
+      "mean_b": 0.1562,
+      "diff": 0.0312,
+      "ci95_seed_clustered": [
+        -0.0625,
+        0.1146
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    },
+    "v5_s137_ppo_best_det_vs_v5_s137_exit_best_stoch_det": {
+      "mean_a": 0.3333,
+      "mean_b": 0.1042,
+      "diff": 0.2292,
+      "ci95_seed_clustered": [
+        0.1042,
+        0.3646
+      ],
+      "seeds": [
+        82009,
+        82010,
+        82011,
+        82012,
+        82013,
+        82014,
+        82015,
+        82016
+      ]
+    }
+  },
+  "eval_seconds": 1330.02
+}

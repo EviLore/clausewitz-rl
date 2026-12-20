@@ -41,12 +41,12 @@ def streams():
     return jobs
 
 
-def check_streams(jobs):
+def check_streams(jobs, splits=SPLITS):
     """Keep the bootstrap unit intact and all continuation streams disjoint."""
-    if len(jobs) != sum(n * draws for n, draws in SPLITS.values()):
+    if len(jobs) != sum(n * draws for n, draws in splits.values()):
         raise ValueError("Wrong stream count")
     used = set()
-    for split, (n, draws) in SPLITS.items():
+    for split, (n, draws) in splits.items():
         panel = [j for j in jobs if j["split"] == split]
         if len(panel) != n * draws:
             raise ValueError("Wrong stream count")
@@ -90,6 +90,10 @@ def plans(split, opening):
         starts, ends = [41, 43], [48, 52]
     else:
         raise ValueError("Unknown split")
+    return rotation(opening, groups, starts, ends)
+
+
+def rotation(opening, groups, starts, ends):
     result = {"quiet": {"from": None, "until": None, "corps": []}}
     for i, roster in enumerate(groups):
         start = starts[(opening + i) % len(starts)]
@@ -108,25 +112,25 @@ def clock():
     return [model["vocab"][i] for i in model["fits"]["onehot_42"]["choices"]]
 
 
-def collect(jobs, split, workers):
-    _, draws = SPLITS[split]
+def collect(jobs, split, workers, *, splits=SPLITS, schedule=plans):
+    _, draws = splits[split]
     sequence = clock()
     subset = [j for j in jobs if j["split"] == split]
     requests = [
-        (j["seed"], j["futureSeed"], plans(split, i // draws), sequence) for i, j in enumerate(subset)
+        (j["seed"], j["futureSeed"], schedule(split, i // draws), sequence) for i, j in enumerate(subset)
     ]
     rows = run_jobs(requests, workers, GAME)
-    validate(rows, jobs, split)
+    validate(rows, jobs, split, splits=splits, schedule=schedule)
     return rows
 
 
-def validate(rows, jobs, split):
+def validate(rows, jobs, split, *, splits=SPLITS, schedule=plans):
     subset = [j for j in jobs if j["split"] == split]
-    n, draws = SPLITS[split]
+    n, draws = splits[split]
     if len(rows) != n * draws or len(subset) != len(rows):
         raise ValueError("Wrong panel size")
     for i, (r, j) in enumerate(zip(rows, subset, strict=True)):
-        design = plans(split, i // draws)
+        design = schedule(split, i // draws)
         if (r["seed"], r["futureSeed"]) != (j["seed"], j["futureSeed"]) or set(r["branches"]) != set(
             NAMES
         ):

@@ -47,11 +47,11 @@ def inputs(rows):
     return np.asarray([r["history"] for r in branches(rows)], dtype=np.float64)
 
 
-def train(rows, seed):
+def train(rows, seed, *, fitter=fit_models):
     y = np.array([points(b["farm"]) - points(b["ridge"]) for b in branches(rows)])
     x = inputs(rows)
     groups = np.arange(len(y)) // len(NAMES)
-    models = fit_models(x, y, groups, seed)
+    models = fitter(x, y, groups, seed)
     return {"models": models, "fixed": "farm" if y.sum() > 0 else "ridge", "games_sha256": digest(rows)}
 
 

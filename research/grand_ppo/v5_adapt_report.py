@@ -63,9 +63,9 @@ def scramble(x, rng):
     return changed
 
 
-def choices(fit, x):
+def choices(fit, x, *, estimator=predict):
     """Only the public series reaches inference. True selects farm, False ridge."""
-    predictions = predict(fit["models"], x)
+    predictions = estimator(fit["models"], x)
     q = {k: (v > 0).astype(float) for k, v in predictions.items()}
     q["farm"] = np.ones(len(x))
     q["ridge"] = np.zeros(len(x))
@@ -152,7 +152,6 @@ def reversals(scores, q, indices):
 
 def evaluate(rows, fit, cutoff=None):
     n, draws = SPLITS["transfer"]
-    idx = np.random.default_rng(121957).integers(n, size=(5000, n))
     x = inputs(rows)
     q = choices(fit, x)
     pairs = PAIRS
@@ -162,6 +161,12 @@ def evaluate(rows, fit, cutoff=None):
         if not np.array_equal(acts[:, 1::2], acts[:, 2::2]):
             raise ValueError("Cutoff differentiated indistinguishable pressure pairs")
         pairs += (("history", "cutoff"), ("current", "cutoff"))
+    return score_choices(rows, q, pairs, n, draws)
+
+
+def score_choices(rows, q, pairs, n, draws):
+    """Keep every draw and opponent in the same resampled opening."""
+    idx = np.random.default_rng(121957).integers(n, size=(5000, n))
     y = outcomes(rows)
     metrics = {k: payoff(a, q) for k, a in y.items()}
     result = {}

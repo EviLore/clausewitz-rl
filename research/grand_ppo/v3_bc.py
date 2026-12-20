@@ -37,7 +37,7 @@ from .vec_env import VecGrandEnv
 
 
 def _pack_state(st: dict) -> dict:
-    return {
+    out = {
         "spatial": st["spatial"].astype(np.float16),
         "glob": st["glob"],
         "corps_pos": st["corps_pos"],
@@ -47,10 +47,14 @@ def _pack_state(st: dict) -> dict:
         "destinations_bits": np.packbits(st["destinations"], axis=-1),
         "targeted": st["targeted"],
     }
+    if "belief_seq" in st:
+        out["belief_seq"] = st["belief_seq"].astype(np.float16)
+        out["belief_len"] = np.int16(st["belief_len"])
+    return out
 
 
 def _unpack_state(st: dict) -> dict:
-    return {
+    out = {
         "spatial": st["spatial"].astype(np.float32),
         "glob": st["glob"],
         "corps_pos": st["corps_pos"],
@@ -60,6 +64,10 @@ def _unpack_state(st: dict) -> dict:
         "destinations": np.unpackbits(st["destinations_bits"], axis=-1).astype(bool),
         "targeted": st["targeted"],
     }
+    if "belief_seq" in st:
+        out["belief_seq"] = st["belief_seq"].astype(np.float32)
+        out["belief_len"] = np.int64(st["belief_len"])
+    return out
 
 
 def _gap_to_duration_idx(gap: int) -> int:

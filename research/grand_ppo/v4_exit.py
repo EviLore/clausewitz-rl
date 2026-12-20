@@ -38,6 +38,7 @@ from .obs import SITES, active_corps_info, build_orders_multi, encode_observatio
 from .plans import (
     MAX_ORDERS,
     GrandPlanPolicy,
+    GrandRecurrentPlanPolicy,
     PlanMemory,
     batch_states,
     decision_state,
@@ -365,10 +366,18 @@ def _eval_candidate_plans(
                     live.append(i)
 
             while live:
-                states = [
-                    decision_state(vec.slots[i].obs, encs[i], hists[i], True)
-                    for i in live
-                ]
+                use_rec = isinstance(rollout_policy, GrandRecurrentPlanPolicy)
+                states = []
+                for i in live:
+                    if use_rec:
+                        b_seq, b_len = mems[i].belief_window(mode="intact")
+                        states.append(
+                            decision_state(
+                                vec.slots[i].obs, encs[i], hists[i], True, belief_seq=b_seq, belief_len=b_len
+                            )
+                        )
+                    else:
+                        states.append(decision_state(vec.slots[i].obs, encs[i], hists[i], True))
                 slots_ns = [
                     SimpleNamespace(
                         seed=seed * len(SITES) + SITES.index(site) + i * 97,

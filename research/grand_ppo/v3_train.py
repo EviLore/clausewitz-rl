@@ -27,9 +27,11 @@ from research.independent_v2.scenarios import (
 from .model import GrandSpatialActorCritic
 from .obs import SITES, build_orders_multi
 from .plans import (
+    BELIEF_HISTORY_MODES,
     DURATIONS,
     MAX_ORDERS,
     GrandPlanPolicy,
+    GrandRecurrentPlanPolicy,
     PlanMemory,
     batch_states,
     decision_state,
@@ -107,15 +109,20 @@ def play_episodes(
     opp_deterministic: bool = False,
     pbrs_coef: float = 0.10,
     margin_coef: float = 0.25,
+    belief_mode: str = "intact",
+    scramble_seed: int = 707,
 ) -> tuple[list[dict], list[dict]]:
     """Run `len(seeds) * len(JOBS)` full campaigns in parallel on CPU with optional pinned PFSP opponents."""
     if arm not in ARMS:
         raise ValueError(f"Unknown arm {arm}")
+    if belief_mode not in BELIEF_HISTORY_MODES:
+        raise ValueError(f"Unknown belief_mode {belief_mode!r}")
     for sd in seeds:
         validate_seed(sd, training=training)
 
     persistent = arm.endswith("-plan")
     waypoints = arm.startswith("waypoint-")
+    use_belief = isinstance(cpu_model, GrandRecurrentPlanPolicy)
     cpu_model.eval()
 
     job_list = [(site, sd, side) for sd in seeds for site, side in JOBS]
@@ -164,7 +171,24 @@ def play_episodes(
             history = memories[i].observe(obs, encs[i])
             if obs["turn"] >= memories[i].review_at:
                 review.append(i)
-                states.append(decision_state(obs, encs[i], history, waypoints))
+                if use_belief:
+                    s_rng = (
+                        np.random.default_rng(
+                            scramble_seed * 100003
+                            + vec.slots[i].seed * 97
+                            + SITES.index(vec.slots[i].site) * 13
+                            + vec.slots[i].side * 7
+                            + int(obs["turn"])
+                        )
+                        if belief_mode == "scrambled_past"
+                        else None
+                    )
+                    b_seq, b_len = memories[i].belief_window(mode=belief_mode, rng=s_rng)
+                    states.append(
+                        decision_state(obs, encs[i], history, waypoints, belief_seq=b_seq, belief_len=b_len)
+                    )
+                else:
+                    states.append(decision_state(obs, encs[i], history, waypoints))
 
         if review:
             slots = [
@@ -231,9 +255,14 @@ def play_episodes(
                 if o_obs["turn"] >= opp_memories[i].review_at:
                     key = id(omod)
                     opp_model_lookup[key] = omod
-                    opp_by_model.setdefault(key, []).append(
-                        (i, decision_state(o_obs, opp_encs[i], o_hist, waypoints))
-                    )
+                    if isinstance(omod, GrandRecurrentPlanPolicy):
+                        ob_seq, ob_len = opp_memories[i].belief_window(mode="intact")
+                        o_st = decision_state(
+                            o_obs, opp_encs[i], o_hist, waypoints, belief_seq=ob_seq, belief_len=ob_len
+                        )
+                    else:
+                        o_st = decision_state(o_obs, opp_encs[i], o_hist, waypoints)
+                    opp_by_model.setdefault(key, []).append((i, o_st))
 
         for key, items in opp_by_model.items():
             omod = opp_model_lookup[key]
@@ -505,8 +534,10 @@ def evaluate_vs_staff(
     deterministic: bool = False,
     vec: VecGrandEnv | None = None,
     include_per_game: bool = True,
+    belief_mode: str = "intact",
+    scramble_seed: int = 707,
 ) -> dict:
-    """Seat-swapped evaluation of a v3.1 policy vs built-in staff with isolated RNGs."""
+    """Seat-swapped evaluation of a v3.1/v6 policy vs built-in staff with isolated RNGs."""
     cpu_copy = copy.deepcopy(model).to("cpu").eval()
     records: list[dict] = []
     use_vec = vec is not None and vec.n_envs >= len(JOBS)
@@ -523,6 +554,8 @@ def evaluate_vs_staff(
                 training=False,
                 policy_seed=policy_seed,
                 deterministic=deterministic,
+                belief_mode=belief_mode,
+                scramble_seed=scramble_seed,
             )
             records.extend(recs)
 
@@ -552,10 +585,13 @@ def evaluate_h2h_vs_v21(
     opp_policy_seed: int = 202,
     deterministic_v3: bool = False,
     deterministic_v21: bool = False,
+    belief_mode: str = "intact",
+    scramble_seed: int = 707,
 ) -> dict:
-    """Direct seat-swapped head-to-head match between a v3.1 model and Grand PPO v2.1."""
+    """Direct seat-swapped head-to-head match between a v3.1/v6 model and Grand PPO v2.1."""
     persistent = arm.endswith("-plan")
     waypoints = arm.startswith("waypoint-")
+    use_belief = isinstance(model_v3, GrandRecurrentPlanPolicy)
     cpu_v3 = copy.deepcopy(model_v3).to("cpu").eval()
 
     blob = torch.load(v21_ckpt_path, map_location="cpu", weights_only=False)
@@ -593,7 +629,24 @@ def evaluate_h2h_vs_v21(
                     hist = memories[i].observe(obs, encs[i])
                     if obs["turn"] >= memories[i].review_at:
                         review.append(i)
-                        states.append(decision_state(obs, encs[i], hist, waypoints))
+                        if use_belief:
+                            s_rng = (
+                                np.random.default_rng(
+                                    scramble_seed * 100003
+                                    + sd * 97
+                                    + SITES.index(vec.slots[i].site) * 13
+                                    + vec.slots[i].side * 7
+                                    + int(obs["turn"])
+                                )
+                                if belief_mode == "scrambled_past"
+                                else None
+                            )
+                            b_seq, b_len = memories[i].belief_window(mode=belief_mode, rng=s_rng)
+                            states.append(
+                                decision_state(obs, encs[i], hist, waypoints, belief_seq=b_seq, belief_len=b_len)
+                            )
+                        else:
+                            states.append(decision_state(obs, encs[i], hist, waypoints))
                 if review:
                     slots = [
                         SimpleNamespace(
@@ -701,13 +754,20 @@ def train_v31(
     init_ckpt: Path | None = None,
     kl_coef_start: float = 0.0,
     kl_coef_end: float = 0.0,
+    recurrent: bool = False,
+    belief_hidden: int = 64,
+    belief_mode: str = "intact",
+    belief_lr_mult: float = 1.0,
+    eval_det_val: bool = False,
     tag: str = "v3.1",
 ) -> dict:
-    """Train Grand PPO v3.1 with per-factor PPO, PFSP + staff curriculum, cosine LR, and best-val selection."""
+    """Train Grand PPO v3.1/v6 with per-factor PPO, PFSP + staff curriculum, cosine LR, and best-val selection."""
     if arm not in ARMS:
         raise ValueError(f"Unknown arm {arm}")
     if updates < 1 or seeds_per_update < 1:
         raise ValueError("updates and seeds_per_update must be >= 1")
+    if belief_mode not in BELIEF_HISTORY_MODES:
+        raise ValueError(f"Unknown belief_mode {belief_mode!r}")
     val_list = list(val_seeds) if val_seeds is not None else list(DEV_EVAL_SEEDS[:8])
     total_train_seeds = updates * seeds_per_update
     train_seed_list = list(range(train_start, train_start + total_train_seeds))
@@ -726,12 +786,19 @@ def train_v31(
 
     dev = torch.device(device if (device != "mps" or torch.backends.mps.is_available()) else "cpu")
     torch.manual_seed(seed)
-    model = GrandPlanPolicy(width=width).to(dev)
+    model: GrandPlanPolicy = (
+        GrandRecurrentPlanPolicy(width=width, belief_hidden=belief_hidden).to(dev)
+        if recurrent
+        else GrandPlanPolicy(width=width).to(dev)
+    )
     ref_model: GrandPlanPolicy | None = None
     init_sha: str | None = None
     if init_ckpt is not None:
         blob = torch.load(init_ckpt, map_location=dev, weights_only=False)
-        model.load_state_dict(blob["model"])
+        if recurrent and "belief_gru.weight_ih_l0" not in blob["model"]:
+            model.load_markov_weights(blob["model"], zero_init_belief=True)
+        else:
+            model.load_state_dict(blob["model"])
         init_sha = hashlib.sha256(Path(init_ckpt).read_bytes()).hexdigest()
         if kl_coef_start > 0.0 or kl_coef_end > 0.0:
             ref_model = copy.deepcopy(model).to(dev).eval()
@@ -739,7 +806,23 @@ def train_v31(
                 p.requires_grad_(False)
 
     cpu_model = copy.deepcopy(model).to("cpu").eval()
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr_start, eps=1e-5, weight_decay=1e-4)
+    if recurrent and belief_lr_mult != 1.0:
+        base_params = [p for n, p in model.named_parameters() if not n.startswith("belief_")]
+        belief_params = [p for n, p in model.named_parameters() if n.startswith("belief_")]
+        optimizer = torch.optim.AdamW(
+            [
+                {"params": base_params, "lr": lr_start, "lr_mult": 1.0},
+                {"params": belief_params, "lr": lr_start * belief_lr_mult, "lr_mult": float(belief_lr_mult)},
+            ],
+            eps=1e-5,
+            weight_decay=1e-4,
+        )
+    else:
+        optimizer = torch.optim.AdamW(
+            [{"params": list(model.parameters()), "lr": lr_start, "lr_mult": 1.0}],
+            eps=1e-5,
+            weight_decay=1e-4,
+        )
     shuffle_gen = torch.Generator().manual_seed(seed * 1009 + 53)
     pfsp_rng = np.random.default_rng(seed * 7919 + 17)
 
@@ -769,6 +852,10 @@ def train_v31(
         "init_weights_sha256": init_sha,
         "kl_coef_start": kl_coef_start,
         "kl_coef_end": kl_coef_end,
+        "recurrent": bool(recurrent),
+        "belief_hidden": int(belief_hidden) if recurrent else None,
+        "belief_mode": belief_mode if recurrent else None,
+        "belief_lr_mult": float(belief_lr_mult) if recurrent else None,
         "eval_policy_seed": 101,
         "max_orders": MAX_ORDERS,
         "intervals": list(DURATIONS),
@@ -809,19 +896,34 @@ def train_v31(
     history: list[dict] = []
     best_val_score = -1.0
     best_val_update = 0
+    best_val_det_score = -1.0
+    best_val_det_update = 0
 
     with VecGrandEnv(n_envs) as vec:
-        init_eval = evaluate_vs_staff(model, arm, val_list, vec=vec, include_per_game=False)
+        init_eval = evaluate_vs_staff(
+            model, arm, val_list, vec=vec, include_per_game=False, belief_mode=belief_mode
+        )
         best_val_score = init_eval["score"]
         best_val_update = 0
         torch.save(
             {"config": {**config, "selected_update": 0}, "model": model.state_dict()},
             out_dir / "best_val.pt",
         )
+        if eval_det_val:
+            init_det = evaluate_vs_staff(
+                model, arm, val_list, deterministic=True, vec=vec, include_per_game=False, belief_mode=belief_mode
+            )
+            best_val_det_score = init_det["score"]
+            best_val_det_update = 0
+            torch.save(
+                {"config": {**config, "selected_update": 0}, "model": model.state_dict()},
+                out_dir / "best_val_det.pt",
+            )
         print(
             f"[{tag}:{arm}] init val={init_eval['score']:.4f} "
             f"({_fmt_sites(init_eval)}) "
-            f"lost_org={init_eval['lost_org_rate']:.3f} obj={init_eval['objective_hit_rate']:.3f}",
+            f"lost_org={init_eval['lost_org_rate']:.3f} obj={init_eval['objective_hit_rate']:.3f}"
+            + (f" | det={init_det['score']:.4f} org={init_det['lost_org_rate']:.3f}" if eval_det_val else ""),
             flush=True,
         )
 
@@ -830,7 +932,7 @@ def train_v31(
             frac = (u - 1) / max(updates - 1, 1)
             lr = lr_end + 0.5 * (lr_start - lr_end) * (1.0 + math.cos(math.pi * frac))
             for pg in optimizer.param_groups:
-                pg["lr"] = lr
+                pg["lr"] = lr * float(pg.get("lr_mult", 1.0))
             sp_prob = sp_start + (sp_end - sp_start) * frac
             kl_now = kl_coef_start + (kl_coef_end - kl_coef_start) * frac
 
@@ -849,6 +951,7 @@ def train_v31(
                 opp_policy_seed=seed * 29 + u,
                 pbrs_coef=pbrs_coef,
                 margin_coef=margin_coef,
+                belief_mode=belief_mode,
             )
             for rec in recs:
                 oid = rec["opponent_id"]
@@ -886,10 +989,13 @@ def train_v31(
                 "sec": round(time.monotonic() - t_u, 2),
                 **upd_metrics,
             }
+            if isinstance(model, GrandRecurrentPlanPolicy):
+                row["belief_ctx_norm"] = round(float(model.belief_to_ctx.weight.detach().norm().item()), 4)
+                row["belief_corps_norm"] = round(float(model.belief_to_corps.weight.detach().norm().item()), 4)
 
             if (eval_every > 0 and u % eval_every == 0) or u == updates:
                 ev = evaluate_vs_staff(
-                    model, arm, val_list, vec=vec, include_per_game=(u == updates)
+                    model, arm, val_list, vec=vec, include_per_game=(u == updates), belief_mode=belief_mode
                 )
                 row["val_eval"] = {k: v for k, v in ev.items() if k != "per_game"}
                 if ev["score"] >= best_val_score:
@@ -899,11 +1005,25 @@ def train_v31(
                         {"config": {**config, "selected_update": u}, "model": model.state_dict()},
                         out_dir / "best_val.pt",
                     )
+                det_str = ""
+                if eval_det_val:
+                    ev_d = evaluate_vs_staff(
+                        model, arm, val_list, deterministic=True, vec=vec, include_per_game=False, belief_mode=belief_mode
+                    )
+                    row["val_eval_det"] = ev_d
+                    if ev_d["score"] >= best_val_det_score:
+                        best_val_det_score = ev_d["score"]
+                        best_val_det_update = u
+                        torch.save(
+                            {"config": {**config, "selected_update": u}, "model": model.state_dict()},
+                            out_dir / "best_val_det.pt",
+                        )
+                    det_str = f" | det={ev_d['score']:.4f} ({_fmt_sites(ev_d, per_side=True)}) org={ev_d['lost_org_rate']:.2f}"
                 print(
                     f"[{tag}:{arm}] upd={u}/{updates} ({row['episodes_so_far']}g) lr={lr:.5f} sp={sp_prob:.2f} "
                     f"val={ev['score']:.4f} ({_fmt_sites(ev, per_side=True)}) "
                     f"lost_org={ev['lost_org_rate']:.3f} stop={ev['stop_rate']:.2f} "
-                    f"ent={row['norm_entropy']:.3f} kl={row['kl_loss']:.3f} {row['sec']}s",
+                    f"ent={row['norm_entropy']:.3f} kl={row['kl_loss']:.3f}{det_str} {row['sec']}s",
                     flush=True,
                 )
                 if u == updates:
@@ -928,6 +1048,8 @@ def train_v31(
         "best_val_weights_sha256": hashlib.sha256(best_path.read_bytes()).hexdigest(),
         "best_val_update": best_val_update,
         "best_val_score": best_val_score,
+        "best_val_det_update": best_val_det_update if eval_det_val else None,
+        "best_val_det_score": best_val_det_score if eval_det_val else None,
         "init_val_eval": init_eval,
         "evaluation": final_eval,
         "history": history,
@@ -966,6 +1088,10 @@ if __name__ == "__main__":
     p.add_argument("--init-ckpt", type=Path, default=None)
     p.add_argument("--kl-coef-start", type=float, default=0.0)
     p.add_argument("--kl-coef-end", type=float, default=0.0)
+    p.add_argument("--recurrent", action="store_true")
+    p.add_argument("--belief-hidden", type=int, default=64)
+    p.add_argument("--belief-mode", choices=BELIEF_HISTORY_MODES, default="intact")
+    p.add_argument("--eval-det-val", action="store_true")
     p.add_argument("--tag", type=str, default="v3.1")
     args = p.parse_args()
     arms = ARMS if args.arm == "all" else (args.arm,)
@@ -994,5 +1120,9 @@ if __name__ == "__main__":
             init_ckpt=args.init_ckpt,
             kl_coef_start=args.kl_coef_start,
             kl_coef_end=args.kl_coef_end,
+            recurrent=args.recurrent,
+            belief_hidden=args.belief_hidden,
+            belief_mode=args.belief_mode,
+            eval_det_val=args.eval_det_val,
             tag=args.tag,
         )

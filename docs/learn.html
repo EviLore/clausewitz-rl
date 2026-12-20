@@ -81,7 +81,7 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <div class="layout">
 <aside>
 <div class="tag">Learning path</div>
-<p id="progress" aria-live="polite"></p><progress id="meter" max="60" value="0" aria-label="Correct knowledge checks"></progress>
+<p id="progress" aria-live="polite"></p><progress id="meter" max="62" value="0" aria-label="Correct knowledge checks"></progress>
 <details open id="menu"><summary>Lessons</summary><div id="chapters"></div></details>
 <div class="flex"><button id="resume">Continue</button><button id="review">Review missed</button></div>
 <div id="saved" class="small"></div>
@@ -745,7 +745,35 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <p><b>3. What stays open for the next stage:</b> Stochastic decoding (<code>27.1%</code> / <code>18.8%</code>) still trails deterministic play because sampling across 4 autoregressive orders compounds off-mode collapse risk, and <b>Waterloo France (<code>0%</code> zero-search)</b> remains locked across both seeds — isolating reactive temporal belief (Stage B) cleanly from multi-corps exploration.</p>
 <div class="rule">Expert Iteration and On-Policy RL are complementary: search-guided ExIt solves the exponential exploration barrier to place the policy inside a winning basin, and KL-regularized On-Policy PPO turns that rough supervised basin into sharp, low-collapse zero-search play.</div>
 <p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V5.md">Read the Grand ExIt v5 report</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V4.md">Read Grand ExIt v4</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/results_v5.json">Inspect results_v5.json</a></p>
-<div class="print">Try all 60 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
+</section>
+<section id="recurrent-belief" data-name="Recurrent Belief &amp; History">
+<div class="tag">Lesson 29 / Recurrent Temporal Belief, Super-Staff &amp; Causal Scrambling</div>
+<h2>Does campaign memory help — and how do you prove what it uses?</h2>
+<p class="intro">Adding a GRU over past field reports boosted both demonstration-free play (38.54% stochastic, −0.88 margin) and Track B super-staff play (57.29% stochastic, +0.17 margin, 92.71% vs. v2.1). A within-weights causal ablation then revealed something subtler than chronological sequence memory.</p>
+<p>In <b>Grand ExIt v6 (Stage B)</b>, we attached a compact <code>GRU(64, 64)</code> encoder over strictly public 24-dim per-turn field reports (<code>GrandRecurrentPlanPolicy</code>, <code>474,896</code> params, exact causal BPTT over 16 macro + 16 recent turns, zero private enemy state, keeping <code>LOCKED_TEST_SEEDS</code> <code>92001–92016</code> untouched). To separate real memory from extra parameters or sharper entropy, we ran a <b>3-arm × 2-seed 100% demonstration-free factorial</b> (<code>markov_sharp</code> vs. exact parameter-matched <code>current_only</code> vs. <code>recurrent</code>), a strictly labeled <b>Track B imitation-control</b> Waterloo France test, and a <b>within-weights causal ablation</b> evaluating every trained recurrent checkpoint intact, with past frames overwritten by the current report (<code>current_only</code>), and with past frames randomly permuted (<code>scrambled_past</code>).</p>
+<div class="lab">
+<h3>Interactive · Campaign History Probe &amp; Grand ExIt v6 Causal Ablation Lab</h3>
+<div class="controls">
+<label for="v6ProbeMode">History probe (identical frozen weights) <select id="v6ProbeMode"><option value="intact">Intact chronological reports [r₁, …, rₜ₋₁, rₜ]</option><option value="current_only">Current-only ablation [rₜ, …, rₜ, rₜ] (zero past summary)</option><option value="scrambled_past">Scrambled-past ablation [perm(r₁..rₜ₋₁), rₜ] (order destroyed, multiset kept)</option></select></label>
+</div>
+<div class="trio">
+<div class="token"><span>Demo-free s42 (stoch)</span> <b id="v6ProbeS42"></b></div>
+<div class="token"><span>Demo-free s137 (stoch)</span> <b id="v6ProbeS137"></b></div>
+<div class="token"><span>Track B WF PPO (stoch)</span> <b id="v6ProbeWF"></b></div>
+</div>
+<p id="v6ProbeNote" class="small"></p>
+<div class="controls" style="margin-top:14px">
+<label for="v6ViewSelect">Inspect unseen holdout 82009–82016 (48g each, zero search at eval) <select id="v6ViewSelect"><option value="track_a">Track A (100% Demo-Free): 2-Seed × 3-Arm Matched Factorial</option><option value="track_b">Track B (Imitation Control): Super-Staff ExIt+PPO &amp; Waterloo France</option><option value="scramble">Within-Weights Causal Ablations &amp; H2H vs. 4× Larger v2.1</option></select></label>
+</div>
+<table><thead><tr id="v6Head"></tr></thead><tbody id="v6Body"></tbody></table>
+<p id="v6Story" class="small"></p>
+</div>
+<p><b>1. Track A (100% demonstration-free) climbs monotonically on both seeds:</b> On unseen holdout <code>82009–82016</code>, stochastic play rose <code>markov_sharp → current_only → recurrent</code> on both replicates: <code>26.04% → 33.33% → 38.54%</code> on <code>s42</code> (<code>−0.88</code> margin, <code>+12.50pp</code> <code>[+3.12, +23.96]</code> over <code>markov_sharp</code>, beating <code>BC-only</code>’s <code>36.46%</code> / <code>−1.40</code> with zero demonstrations) and <code>22.92% → 26.04% → 29.17%</code> stoch (<code>19.79% → 25.00% → 33.33%</code> det, <code>84.38%</code> H2H vs. <code>v2.1</code>) on <code>s137</code>. Honestly, gentler KL (<code>0.06→0.015</code> vs. <code>v5</code>’s <code>0.10→0.03</code>) traded some deterministic sharpness on <code>s42</code> (<code>27.08%</code> det vs. <code>v5</code>’s <code>39.58%</code>) for a <code>+11.5pp</code> stochastic leap.</p>
+<p><b>2. Track B (<code>is_imitation_control=True</code>) breaks the 50% overall super-staff &amp; positive-margin barrier:</b> Distilling 15 search-verified <code>other5</code> wins (<code>86.7%</code>) + 6 non-collapsing Waterloo France fallbacks into <code>GrandRecurrentPlanPolicy</code> reached <code>53.12%</code> stoch (<code>+0.27</code> margin) <em>before</em> PPO, and 30 updates of zero-entropy KL-PPO pushed <b><code>v6_wf_recurrent_ppo_best</code> to <code>57.29%</code> stoch</b> (<code>+44.79pp</code> over matched random control, <code>+0.17</code> margin, <code>20.8%</code> collapse, <b><code>92.71%</code> H2H vs. <code>v2.1</code></b>), while <code>v6_wf_current_only_ppo_det</code> hit <b><code>55.21%</code> det</b> and <code>v6_wf_current_only_ppo_best</code> logged the repository’s <b>first active, non-collapsing zero-search unseen Waterloo France win</b> (<code>12.5%</code> det on seed <code>82010</code>, <code>228</code> orders, <code>0/8</code> idle). Meanwhile, single-review Waterloo France search itself scored <code>0W/0D/36g</code> (<code>−6.56</code>), confirming that reliable Waterloo France play requires multi-phase coupled schedules rather than single-turn search.</p>
+<p><b>3. The causal double dissociation — cumulative history summary vs. chronological order:</b> On identical frozen weights, wiping past reports (<code>current_only</code>) significantly degraded stochastic play on two of three recurrent models (<code>−7.29pp</code> <code>[−11.46, −3.12]</code> on <code>s137</code>; <code>−8.33pp</code> <code>[−15.62, −2.08]</code> on <code>v6_wf_recurrent_ppo_best</code>), proving the GRU causally uses past turns. Yet permuting past turns (<code>scrambled_past</code>) hurt <em>none</em> of them (all 95% CIs crossing zero). Because each report includes <code>turn/120</code> and built-in staff is stationary, the GRU learned a <b>campaign-cumulative past-vs-current field summary</b> rather than strict chronological ordering — motivating variable-onset, non-stationary opponents next.</p>
+<div class="rule">A single baseline cannot prove sequence memory. Pairing a current-only ablation with a past-order scramble separates true multi-turn summary usage (proven here, +7.3pp to +8.3pp) from order-sensitive trajectory tracking (not yet needed against stationary staff).</div>
+<p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V6.md">Read the Grand ExIt v6 report</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/results_v6.json">Inspect results_v6.json</a></p>
+<div class="print">Try all 62 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
 </section>
 </main></div>
 <script>
@@ -1390,6 +1418,51 @@ $('v5ViewSelect').onchange=renderV5Table;
 renderV5Math();
 renderV5Table();
 
+// Lesson 29: Grand ExIt v6 recurrent temporal belief & causal history-scrambling lab
+const grandV6={"s42_mk_st":0.2604,"s42_cur_st":0.3333,"s42_rec_st":0.3854,"s42_rec_st_margin":-0.875,"s42_rec_vs_mk_st":0.125,"s137_mk_st":0.2292,"s137_cur_st":0.2604,"s137_rec_st":0.2917,"s137_rec_dt":0.3333,"wf_rec_dist_st":0.5312,"wf_rec_dist_margin":0.271,"wf_rec_ppo_st":0.5729,"wf_rec_ppo_margin":0.167,"wf_rec_ppo_org":0.2083,"wf_cur_ppo_dt":0.5521,"wf_cur_best_ws0_dt":0.125,"h2h_wf_rec_st":0.9271,"h2h_wf_rec_dt":0.8958,"h2h_s137_rec_st":0.8438,"scr_s42_cur_st":0.0208,"scr_s42_scr_st":-0.0417,"scr_s137_cur_st":0.0729,"scr_s137_scr_st":-0.0312,"scr_wf_cur_st":0.0833,"scr_wf_scr_st":-0.0208,"track_a_rows":[["v6_s42_recurrent_best","474,896",0.3854,0.2708,-0.875,0.6042,"+20.8pp","New demo-free stoch record; +12.5pp [+3.1,+24.0] over Markov"],["v6_s42_current_only_best","474,896",0.3333,0.3333,-1.458,0.625,"+15.6pp","Param-matched current-frame control (+7.3pp over Markov)"],["v6_s42_markov_sharp_best","435,728",0.2604,0.2188,-3.146,0.7292,"+15.6pp","Zero-entropy Markov KL-PPO baseline (same v5 s42 init)"],["v6_s137_recurrent_best","474,896",0.2917,0.3333,-2.896,0.6042,"+14.6pp","Beats both controls in BOTH stoch & det; 84.4% H2H vs v2.1"],["v6_s137_current_only_best","474,896",0.2604,0.25,-3.688,0.6458,"+13.5pp","Param-matched current-frame control on 2nd seed"],["v6_s137_markov_sharp_best","435,728",0.2292,0.1979,-3.625,0.5833,"+10.4pp","Zero-entropy Markov KL-PPO baseline (same v5 s137 init)"]],"track_b_rows":[["v6_wf_recurrent_ppo_best","Stoch",0.5729,0.167,0.2083,"+44.8pp","0/88 | 69/50 | 50/88","First >50% super-staff & +margin grand policy (92.7% vs v2.1)"],["v6_wf_current_only_ppo_det","Det",0.5521,-0.208,0.3958,"+39.6pp","0/100 | 56/69 | 50/56","Best deterministic super-staff score (+18.8pp over rec det)"],["v6_wf_recurrent_dist (pre-PPO)","Stoch",0.5312,0.271,0.2708,"+46.9pp","0/100 | 62/44 | 50/62","Super-staff & +0.27 margin from 15 other5 + 6 WF search games"],["v6_wf_current_only_ppo_best","Det",0.5,-0.688,0.1667,"+45.8pp","12/75 | 62/31 | 69/50","First active unseen Waterloo France win (seed 82010, 228 ord)"],["bc_kl_ppo (v3.1 Markov ref)","Stoch",0.4167,-0.354,0.25,"+35.4pp","0/94 | 31/25 | 56/44","Previous Track B Markov reference (+15.6pp lift in v6)"]],"scramble_rows":[["v6_s42_recurrent_best (stoch)",0.3854,0.3646,"+2.1pp [−11.5, +15.6]",0.4271,"−4.2pp [−14.6, +5.2]",0.6979],["v6_s137_recurrent_best (stoch)",0.2917,0.2188,"+7.3pp [+3.1, +11.5]",0.3229,"−3.1pp [−9.4, +3.1]",0.8438],["v6_wf_recurrent_ppo_best (stoch)",0.5729,0.4896,"+8.3pp [+2.1, +15.6]",0.5938,"−2.1pp [−14.6, +10.4]",0.9271]]};
+function renderV6Probe(){
+  const mode=$('v6ProbeMode').value;
+  if(mode==='intact'){
+    put('v6ProbeS42',pct(grandV6.s42_rec_st));
+    put('v6ProbeS137',pct(grandV6.s137_rec_st));
+    put('v6ProbeWF',pct(grandV6.wf_rec_ppo_st));
+    put('v6ProbeNote','Intact chronological public reports [r₁, …, rₜ₋₁, rₜ]: all three checkpoints run at full baseline strength on unseen holdout 82009–82016.');
+  }else if(mode==='current_only'){
+    put('v6ProbeS42',pct(grandV6.s42_rec_st-grandV6.scr_s42_cur_st)+' (−2.1pp)');
+    put('v6ProbeS137',pct(grandV6.s137_rec_st-grandV6.scr_s137_cur_st)+' (−7.3pp*)');
+    put('v6ProbeWF',pct(grandV6.wf_rec_ppo_st-grandV6.scr_wf_cur_st)+' (−8.3pp*)');
+    put('v6ProbeNote','Overwriting past turns with [rₜ]*L on identical frozen weights significantly degrades s137 (−7.3pp, CI excludes 0) and Track B WF PPO (−8.3pp, CI excludes 0): the GRU genuinely relies on past campaign reports.');
+  }else{
+    put('v6ProbeS42',pct(grandV6.s42_rec_st-grandV6.scr_s42_scr_st)+' (+4.2pp n.s.)');
+    put('v6ProbeS137',pct(grandV6.s137_rec_st-grandV6.scr_s137_scr_st)+' (+3.1pp n.s.)');
+    put('v6ProbeWF',pct(grandV6.wf_rec_ppo_st-grandV6.scr_wf_scr_st)+' (+2.1pp n.s.)');
+    put('v6ProbeNote','Permuting past frames [0..−2] while keeping rₜ and the past multiset hurts ZERO checkpoints (every 95% CI crosses 0): against stationary staff, the GRU uses cumulative past summaries rather than strict chronological order.');
+  }
+}
+function renderV6Table(){
+  const mode=$('v6ViewSelect').value, head=$('v6Head'), body=$('v6Body');
+  head.replaceChildren(); body.replaceChildren();
+  const addHead=cols=>cols.forEach(c=>{const th=document.createElement('th');th.textContent=c;head.appendChild(th)});
+  const sgn=x=>(x>0?'+':'')+f(x,2);
+  if(mode==='track_a'){
+    addHead(['Model (100% Demo-Free)','Params','Stoch','Det','Stoch Margin','lost_org','vs Ctrl','Takeaway']);
+    grandV6.track_a_rows.forEach((r,idx)=>row('v6Body',r[0],[r[1],pct(r[2]),pct(r[3]),sgn(r[4]),pct(r[5]),r[6],r[7]],String,idx===0||idx===3));
+    put('v6Story','Across both independent seeds, demo-free unseen stochastic performance rose monotonically markov_sharp < current_only < recurrent (2-seed mean 24.5% → 29.7% → 33.9%), with s42_recurrent hitting 38.54% (−0.88 margin), surpassing BC-only (36.46%, −1.40) without a single demonstration.');
+  }else if(mode==='track_b'){
+    addHead(['Model (Imitation Control)','Mode','Holdout','Margin','lost_org','vs Ctrl','W | A | L','Takeaway']);
+    grandV6.track_b_rows.forEach((r,idx)=>row('v6Body',r[0],[r[1],pct(r[2]),sgn(r[3]),pct(r[4]),r[5],r[6],r[7]],String,idx<2));
+    put('v6Story','Strictly labeled as Track B (warm-started from bc_kl_ppo), both recurrent (57.29% stoch, +0.17 margin, 92.71% H2H vs v2.1) and current_only (55.21% det; plus first active unseen Waterloo France win at 12.5% on seed 82010) shattered the 50% overall super-staff barrier.');
+  }else{
+    addHead(['Recurrent Model (Frozen Weights)','Intact','current_only','Intact − Cur [95% CI]','scrambled_past','Intact − Scr [95% CI]','H2H vs v2.1']);
+    grandV6.scramble_rows.forEach((r,idx)=>row('v6Body',r[0],[pct(r[1]),pct(r[2]),r[3],pct(r[4]),r[5],pct(r[6])],String,idx===2));
+    put('v6Story','Double dissociation: stripping past reports (current_only) causes significant −7.3pp to −8.3pp drops, while permuting past order (scrambled_past) causes zero degradation — proving cumulative past-summary use rather than strict sequence-order memory.');
+  }
+}
+$('v6ProbeMode').onchange=renderV6Probe;
+$('v6ViewSelect').onchange=renderV6Table;
+renderV6Probe();
+renderV6Table();
+
 const questions=[
 ['You record one win, one draw and two losses. What is the mean score?','37.5%','25%','50%','The win and draw total 1.5 points across four games. Divide by four.'],
 ['A strategy has a 25% chance of being selected. Will it appear exactly once in four trials?','It might, but other counts are possible','Yes, every group of four must include one','It will win one in four games','Sampling is random. This probability governs selection and says nothing about the outcome.'],
@@ -1450,7 +1523,9 @@ const questions=[
 ['With terminal rewards in {−1, 0, +1} and γ = 0.995 on a 120-turn campaign, why can PPO learn to press STOP and surrender objectives instead of fighting?','Discounting shrinks a Turn-120 loss (−0.548) relative to a Turn-45 combat collapse (−0.798), paying +0.250 return simply to stall defeat','Pressing STOP awards +0.250 bonus points inside the Clausewitz engine','γ = 0.995 forbids issuing more than one corps order per turn','On finite-horizon games with negative terminal outcomes, γ < 1 makes later losses strictly less negative than earlier losses. Setting γ = 1.0 removes the stalling windfall.'],
 ['On the exact same 435k-param GrandPlanPolicy(width=32), BC + KL-PPO hit 47.9% det / 38.5%–42.7% stoch vs. staff (+35.4pp to +37.5pp over stochastic matched random controls) while 4,800+ demonstration-free PPO games stalled at 1–18%. What does this pair of results isolate?','Network capacity and public waypoints are sufficient; the bottleneck to independent discovery is multi-corps exploration from random weights','The 435k-parameter architecture is too small to represent Austerlitz or Leipzig','Public waypoints remove too many legal destinations to match built-in staff','Because the identical architecture and 24-waypoint action space reach super-staff unseen scores on Austerlitz (62.5%) and Leipzig (59.4%) once warm-started, representation capacity is ruled out — pointing next to search-guided discovery.'],
 ['Why did dividing supervised distillation NLL by active factor count (1 for STOP, 12 for a 4-order turn) collapse Grand ExIt v4 policies into 95–98% STOP zombies?','It weighted the STOP side of actor_0 12× more heavily than active turns, shifting the MLE optimum to 12/13 (92.3%) even on a 50/50 dataset','Because STOP is the only legal action on Waterloo and Austerlitz','It doubled the learning rate on every active order','Per-example factor averaging works for PPO advantage scaling, but in supervised MLE it biases variable-length decisions toward the shortest sequence. True joint-MLE (un-normalized sum of factor log-probs) restores exact calibration.'],
-['In Grand ExIt v5, supervised ExIt alone reached 10–19% unseen holdout while adding 360–600 games of demo-free KL-PPO jumped both seeds to 33.3%–39.6% det (+22.9pp to +25.0pp). Why did PPO succeed here when 4,800 games of random-init PPO stalled in v3.1?','ExIt search solved the multi-corps exploration barrier to place the policy in a winning basin across all 5 winnable seats, letting on-policy KL-PPO sharpen execution and slash collapse','KL-PPO used 288 built-in staff demonstrations during Stage A2','Grand ExIt v5 ran live tree search during unseen holdout evaluation','ExIt and on-policy RL solve different bottlenecks: search discovers coordinated openings from random weights, and fixed-H1 KL-PPO refines every-turn execution under the real deployment distribution with zero search at test time.']
+['In Grand ExIt v5, supervised ExIt alone reached 10–19% unseen holdout while adding 360–600 games of demo-free KL-PPO jumped both seeds to 33.3%–39.6% det (+22.9pp to +25.0pp). Why did PPO succeed here when 4,800 games of random-init PPO stalled in v3.1?','ExIt search solved the multi-corps exploration barrier to place the policy in a winning basin across all 5 winnable seats, letting on-policy KL-PPO sharpen execution and slash collapse','KL-PPO used 288 built-in staff demonstrations during Stage A2','Grand ExIt v5 ran live tree search during unseen holdout evaluation','ExIt and on-policy RL solve different bottlenecks: search discovers coordinated openings from random weights, and fixed-H1 KL-PPO refines every-turn execution under the real deployment distribution with zero search at test time.'],
+['On identical frozen weights in Grand ExIt v6, replacing past reports with current_only dropped stochastic play by −7.3pp to −8.3pp (95% CIs excluding zero), while permuting past report order (scrambled_past) caused zero drop. What does this double dissociation show?','The GRU causally uses cumulative past-vs-current field summaries, rather than strict chronological ordering of past frames','The GRU weights stayed at zero and had no effect on policy outputs','The GRU memorized exact chronological enemy trajectories from private state','Because current_only removes past summary contrast while scrambled_past preserves the past multiset (and each frame already carries turn/120), the pair separates cumulative history aggregation from order-sensitive tracking.'],
+['Grand ExIt v6 reached 57.29% overall (+0.17 margin, 92.71% H2H vs v2.1) in Track B and 38.54% (−0.88 margin) in Track A. Why must Track B stay labeled as an imitation control rather than demonstration-free discovery?','Track B warm-started from bc_kl_ppo (which used staff demonstrations), whereas Track A trained from random weights via demo-free ExIt + KL-PPO','Track B ran live simulator tree search during unseen holdout evaluation','Track A was evaluated on locked test seeds 92001–92016 while Track B used development seeds','Keeping demonstration-assisted controls strictly separated from demonstration-free runs prevents conflating imitation-warmed super-staff gains with independent discovery from scratch.']
 ];
 const pages=Array.from(document.querySelectorAll('main section')),key='clausewitz.learn.course1';
 let marks=questions.map(()=>0),current=0,storage=true;
@@ -1531,7 +1606,7 @@ pages.forEach((page,i)=>{
   q.className='quiz';controls.className='ends';
   if(i)controls.append(button('← Previous',()=>go(i-1)));
   if(i<pages.length-1)controls.append(button('Next · '+pages[i+1].dataset.name+' →',()=>go(i+1),'primary'));
-  else{const a=document.createElement('a');a.className='go primary';a.href='https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V5.md';a.textContent='Read the Grand ExIt v5 report →';controls.append(a)}
+  else{const a=document.createElement('a');a.className='go primary';a.href='https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V6.md';a.textContent='Read the Grand ExIt v6 report →';controls.append(a)}
   page.append(q,controls);
 });
 function route(){openPage(Math.max(0,pages.findIndex(p=>'#'+p.id===location.hash)))}

@@ -45,6 +45,7 @@ from .obs import SITES, build_orders_multi
 from .plans import (
     MAX_ORDERS,
     GrandPlanPolicy,
+    GrandRecurrentPlanPolicy,
     PlanMemory,
     batch_states,
     decision_state,
@@ -101,6 +102,7 @@ def search_episode_v5(
     quiet_stop_stride: int = 4,
     policy_seed: int = 101,
     min_interrupt_gap: int = 12,
+    include_belief: bool = False,
 ) -> tuple[list[dict], dict, list[dict]]:
     """Run one mode-consistent DAgger-ExIt campaign on a single training (site, seed, side).
 
@@ -131,7 +133,11 @@ def search_episode_v5(
         prev_status = mem.previous_status
         hist = mem.observe(obs, enc)
         status_changed = prev_status is not None and mem.previous_status != prev_status
-        state = decision_state(obs, enc, hist, True)
+        if include_belief or isinstance(policy, GrandRecurrentPlanPolicy):
+            b_seq, b_len = mem.belief_window(mode="intact")
+            state = decision_state(obs, enc, hist, True, belief_seq=b_seq, belief_len=b_len)
+        else:
+            state = decision_state(obs, enc, hist, True)
 
         # Trigger review on scheduled waves OR on a public event interrupt (after cooldown)
         do_review = (turn in review_set) or (
@@ -612,7 +618,9 @@ def distill_exit_v5(
                     kl_f = (p_r * (lp_r.clamp_min(-100.0) - lp_n.clamp_min(-100.0))).sum(dim=-1)
                     kl_factors.append(kl_f * valid[:, f_idx])
                 per_ex_kl = torch.stack(kl_factors, dim=1).sum(dim=1) / 3.0
-                kl_loss = per_ex_kl.mean()
+                kl_mask = torch.tensor([row.get("kl_mask", 1.0) for row in batch], device=dev, dtype=torch.float32)
+                if float(kl_mask.sum().item()) > 0.0:
+                    kl_loss = (per_ex_kl * kl_mask).sum() / kl_mask.sum().clamp_min(1.0)
 
             loss = nll + 0.5 * vf + 0.25 * aux + iter_kl_coef * kl_loss
             optimizer.zero_grad(set_to_none=True)

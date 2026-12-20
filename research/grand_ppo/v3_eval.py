@@ -19,7 +19,7 @@ from research.independent_v2.scenarios import (
 )
 
 from . import v3, v3_control
-from .plans import GrandPlanPolicy
+from .plans import GrandPlanPolicy, GrandRecurrentPlanPolicy
 from .v3_train import evaluate_h2h_vs_v21, evaluate_vs_staff, summarize_records
 from .vec_env import VecGrandEnv
 
@@ -140,7 +140,12 @@ def _run_matched_control(arm: str, records: list[dict], seeds: list[int], contro
 def _load_v3_model(ckpt_path: Path) -> tuple[GrandPlanPolicy, dict, str]:
     blob = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     cfg = blob["config"]
-    model = GrandPlanPolicy(width=int(cfg["width"])).eval()
+    is_rec = bool(cfg.get("recurrent")) or ("belief_gru.weight_ih_l0" in blob["model"])
+    if is_rec:
+        bh = int(cfg.get("belief_hidden") or 64)
+        model: GrandPlanPolicy = GrandRecurrentPlanPolicy(width=int(cfg["width"]), belief_hidden=bh).eval()
+    else:
+        model = GrandPlanPolicy(width=int(cfg["width"])).eval()
     model.load_state_dict(blob["model"])
     sha = hashlib.sha256(ckpt_path.read_bytes()).hexdigest()
     return model, cfg, sha

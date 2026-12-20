@@ -43,7 +43,8 @@ def test_course_matches_qwen_game_and_training_log():
 def test_course_has_navigation_checks_and_offline_copy():
     page = (DOCS / "learn.html").read_text()
     lessons = re.findall(r'<section id="([^"]+)" data-name=', page)
-    assert len(set(lessons)) == len(lessons) == 30
+    assert len(set(lessons)) == len(lessons) == 31
+    assert lessons[-1] == "recurrent-belief"
     bank = page.split("const questions=[")[1].split("];")[0]
     assert len(re.findall(r"^\['", bank, re.M)) == 2*len(lessons)
     for name in ("arena", "index", "benchmarks", "qwenrl"):
@@ -70,7 +71,7 @@ def test_switch_lessons_use_real_outcomes_and_locked_choices():
                               for p in game["rows"][1]["pairs"]+row["extra"]]
     assert data["fresh"] == [[r["score"] for r in p] for p in row["audit"]]
     assert len(data["trials"]) == 32 and len(data["fresh"]) == 4
-    assert 'id="meter" max="60"' in page
+    assert 'id="meter" max="62"' in page
     tree = data["tree"]
     assert tree["levels"] == [16,208,4816]
     assert [len(path) for path in tree["paths"]] == [39,15]
@@ -92,7 +93,7 @@ def test_switch_lessons_use_real_outcomes_and_locked_choices():
 def test_direct_lessons_replay_published_moves_and_return_estimates():
     page = (DOCS/"learn.html").read_text()
     data = json.loads(re.search(r"^const direct=(.*?);$", page, re.M).group(1))
-    assert 'id="meter" max="60"' in page
+    assert 'id="meter" max="62"' in page
     with zipfile.ZipFile(ROOT/"research/data/direct.zip") as source:
         def record(name):
             return json.loads(source.read("direct/"+name+".json"))
@@ -281,8 +282,9 @@ def test_lesson_27_v31_capacity_vs_exploration_matches_published_json():
     # Guard against stale print footer, stale final CTA, and JS syntax errors
     assert "Try all 52 checks" not in page
     assert "Try all 58 checks" not in page
-    assert "Try all 60 checks" in page
-    assert "research/grand_ppo/V5.md" in page.split("pages.forEach((page,i)=>{")[-1]
+    assert "Try all 60 checks" not in page
+    assert "Try all 62 checks" in page
+    assert "research/grand_ppo/V6.md" in page.split("pages.forEach((page,i)=>{")[-1]
     if shutil.which("node"):
         script = page.split("<script>", 1)[1].rsplit("</script>", 1)[0]
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as tf:
@@ -404,3 +406,52 @@ def test_v3_and_v4_markdown_reports_match_published_json():
         assert f"`{mc['random_score']:.4f}`" in line
         assert f"`{mc['score_diff']:+.4f}`" in line
         assert f"`[{dci[0]:+.3f}, {dci[1]:+.3f}]`" in line
+
+
+def test_v6_lesson_and_markdown_match_published_json():
+    page = (DOCS / "learn.html").read_text()
+    v6 = json.loads(re.search(r"^const grandV6=(.*?);$", page, re.M).group(1))
+    r6 = json.loads((ROOT / "research/grand_ppo/results_v6.json").read_text())
+    v6_md = (ROOT / "research/grand_ppo/V6.md").read_text()
+    m6 = r6["models_holdout"]
+    s6 = r6["scramble_ablations_holdout"]
+    h6 = r6["h2h_vs_v21_holdout"]
+    p6 = r6["paired_contrasts_holdout"]
+
+    assert r6["locked_test_seeds_untouched"] is True
+    assert r6["locked_test_seed_range"] == [92001, 92016]
+    assert v6["s42_mk_st"] == m6["v6_s42_markov_sharp_best"]["holdout_stoch"]["score"]
+    assert v6["s42_cur_st"] == m6["v6_s42_current_only_best"]["holdout_stoch"]["score"]
+    assert v6["s42_rec_st"] == m6["v6_s42_recurrent_best"]["holdout_stoch"]["score"]
+    assert v6["s42_rec_st_margin"] == m6["v6_s42_recurrent_best"]["holdout_stoch"]["mean_margin"]
+    assert v6["s42_rec_vs_mk_st"] == p6["v6_s42_recurrent_best_vs_v6_s42_markov_sharp_best_stoch"]["diff"]
+    assert v6["s137_mk_st"] == m6["v6_s137_markov_sharp_best"]["holdout_stoch"]["score"]
+    assert v6["s137_cur_st"] == m6["v6_s137_current_only_best"]["holdout_stoch"]["score"]
+    assert v6["s137_rec_st"] == m6["v6_s137_recurrent_best"]["holdout_stoch"]["score"]
+    assert v6["s137_rec_dt"] == m6["v6_s137_recurrent_best"]["holdout_det"]["score"]
+    assert v6["wf_rec_dist_st"] == m6["v6_wf_recurrent_dist"]["holdout_stoch"]["score"]
+    assert v6["wf_rec_dist_margin"] == m6["v6_wf_recurrent_dist"]["holdout_stoch"]["mean_margin"]
+    assert v6["wf_rec_ppo_st"] == m6["v6_wf_recurrent_ppo_best"]["holdout_stoch"]["score"]
+    assert v6["wf_rec_ppo_margin"] == m6["v6_wf_recurrent_ppo_best"]["holdout_stoch"]["mean_margin"]
+    assert v6["wf_rec_ppo_org"] == m6["v6_wf_recurrent_ppo_best"]["holdout_stoch"]["lost_org_rate"]
+    assert v6["wf_cur_ppo_dt"] == m6["v6_wf_current_only_ppo_det"]["holdout_det"]["score"]
+    assert v6["wf_cur_best_ws0_dt"] == m6["v6_wf_current_only_ppo_best"]["holdout_det"]["by_site"]["waterloo"]["side_0"]["score"]
+    assert v6["h2h_wf_rec_st"] == h6["v6_wf_recurrent_ppo_best"]["stoch_vs_stoch"]["score"]
+    assert v6["h2h_wf_rec_dt"] == h6["v6_wf_recurrent_ppo_best"]["det_vs_det"]["score"]
+    assert v6["h2h_s137_rec_st"] == h6["v6_s137_recurrent_best"]["stoch_vs_stoch"]["score"]
+    assert v6["scr_s42_cur_st"] == s6["v6_s42_recurrent_best"]["intact_minus_current_only_stoch"]["diff"]
+    assert v6["scr_s42_scr_st"] == s6["v6_s42_recurrent_best"]["intact_minus_scrambled_stoch"]["diff"]
+    assert v6["scr_s137_cur_st"] == s6["v6_s137_recurrent_best"]["intact_minus_current_only_stoch"]["diff"]
+    assert v6["scr_s137_scr_st"] == s6["v6_s137_recurrent_best"]["intact_minus_scrambled_stoch"]["diff"]
+    assert v6["scr_wf_cur_st"] == s6["v6_wf_recurrent_ppo_best"]["intact_minus_current_only_stoch"]["diff"]
+    assert v6["scr_wf_scr_st"] == s6["v6_wf_recurrent_ppo_best"]["intact_minus_scrambled_stoch"]["diff"]
+    assert len(v6["track_a_rows"]) == 6
+    assert len(v6["track_b_rows"]) == 5
+    assert len(v6["scramble_rows"]) == 3
+
+    # Verify key V6.md figures match results_v6.json
+    assert f"{m6['v6_s42_recurrent_best']['holdout_stoch']['score']*100:.2f}%" in v6_md
+    assert f"{m6['v6_wf_recurrent_ppo_best']['holdout_stoch']['score']*100:.2f}%" in v6_md
+    assert f"{m6['v6_wf_current_only_ppo_det']['holdout_det']['score']*100:.2f}%" in v6_md
+    assert f"{h6['v6_wf_recurrent_ppo_best']['stoch_vs_stoch']['score']*100:.2f}%" in v6_md
+    assert "92001–92016" in v6_md

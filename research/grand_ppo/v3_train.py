@@ -248,6 +248,8 @@ def play_episodes(
             oid, omod = opp_specs[i]
             if omod is None:
                 opps[i] = "staff"
+            elif hasattr(omod, "decide_orders"):
+                opps[i] = omod.decide_orders(vec.slots[i].opp_obs, opp_encs[i])
             else:
                 opps[i] = []
                 o_obs = vec.slots[i].opp_obs
@@ -759,6 +761,7 @@ def train_v31(
     belief_mode: str = "intact",
     belief_lr_mult: float = 1.0,
     eval_det_val: bool = False,
+    opp_sampler=None,
     tag: str = "v3.1",
 ) -> dict:
     """Train Grand PPO v3.1/v6 with per-factor PPO, PFSP + staff curriculum, cosine LR, and best-val selection."""
@@ -938,7 +941,10 @@ def train_v31(
 
             _sync_cpu_copy(model, cpu_model)
             u_seeds = train_seed_list[(u - 1) * seeds_per_update : u * seeds_per_update]
-            opp_specs = [sample_opp(sp_prob) for _ in range(n_envs)]
+            if opp_sampler is not None:
+                opp_specs = [opp_sampler(u, env_i, pfsp_rng) for env_i in range(n_envs)]
+            else:
+                opp_specs = [sample_opp(sp_prob) for _ in range(n_envs)]
 
             steps, recs = play_episodes(
                 vec,

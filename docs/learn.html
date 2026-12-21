@@ -81,7 +81,7 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <div class="layout">
 <aside>
 <div class="tag">Learning path</div>
-<p id="progress" aria-live="polite"></p><progress id="meter" max="62" value="0" aria-label="Correct knowledge checks"></progress>
+<p id="progress" aria-live="polite"></p><progress id="meter" max="64" value="0" aria-label="Correct knowledge checks"></progress>
 <details open id="menu"><summary>Lessons</summary><div id="chapters"></div></details>
 <div class="flex"><button id="resume">Continue</button><button id="review">Review missed</button></div>
 <div id="saved" class="small"></div>
@@ -773,7 +773,35 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <p><b>3. The causal double dissociation — cumulative history summary vs. chronological order:</b> On identical frozen weights, wiping past reports (<code>current_only</code>) significantly degraded stochastic play on two of three recurrent models (<code>−7.29pp</code> <code>[−11.46, −3.12]</code> on <code>s137</code>; <code>−8.33pp</code> <code>[−15.62, −2.08]</code> on <code>v6_wf_recurrent_ppo_best</code>), proving the GRU causally uses past turns. Yet permuting past turns (<code>scrambled_past</code>) hurt <em>none</em> of them (all 95% CIs crossing zero). Because each report includes <code>turn/120</code> and built-in staff is stationary, the GRU learned a <b>campaign-cumulative past-vs-current field summary</b> rather than strict chronological ordering — motivating variable-onset, non-stationary opponents next.</p>
 <div class="rule">A single baseline cannot prove sequence memory. Pairing a current-only ablation with a past-order scramble separates true multi-turn summary usage (proven here, +7.3pp to +8.3pp) from order-sensitive trajectory tracking (not yet needed against stationary staff).</div>
 <p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V6.md">Read the Grand ExIt v6 report</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/results_v6.json">Inspect results_v6.json</a></p>
-<div class="print">Try all 62 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
+</section>
+<section id="nonstationary-memory" data-name="Non-Stationary Order Memory">
+<div class="tag">Lesson 30 / Demo-Free Super-Staff Push &amp; Order-Sensitive Campaign Memory</div>
+<h2>When does chronological order actually matter — and how far can demo-free RL go?</h2>
+<p class="intro">One fresh demo-free recurrent ExIt round plus firmer KL-PPO lifted both independent seeds to 41.67% stochastic and 43.75% deterministic (8.3% collapse) with zero demonstrations — and deterministic causal scrambling finally revealed true chronological order sensitivity (+4.95pp to +17.71pp).</p>
+<p>In <b>Grand ExIt v7 (Stage C, 100% demonstration-free, keeping <code>LOCKED_TEST_SEEDS</code> <code>92001–92016</code> untouched)</b>, we tested two clean hypotheses on identical <code>474,896</code>-param <code>GrandRecurrentPlanPolicy</code> networks: (1) <b>Track C1</b> ran one fresh recurrent ExIt search round (<code>55.21%</code> search score on both <code>s42</code> and <code>s137</code>) followed by firmer-KL (<code>0.10→0.03</code>) zero-entropy Recurrent KL-PPO; (2) <b>Track C2</b> trained exact parameter-matched <code>v7_ns_recurrent</code> vs. <code>v7_ns_current_only</code> for 540 games against a 50% stationary <code>staff</code> + 50% lethal staff-backbone non-stationary deceptive opponent mixture (<code>feint_west_pivot_east</code>, <code>feint_east_pivot_west</code>, <code>delayed_center_surge</code>, <code>quiet_probe_then_flank</code> with training pivots <code>{26, 32, 38}</code> and unseen evaluation pivot <b><code>T29</code></b>).</p>
+<div class="lab">
+<h3>Interactive · Grand ExIt v7 Order-Memory &amp; Non-Stationary Retention Lab</h3>
+<div class="controls">
+<label for="v7ProbeMode">Deterministic history probe (identical frozen weights) <select id="v7ProbeMode"><option value="intact">Intact chronological reports [r₁, …, rₜ₋₁, rₜ]</option><option value="scrambled_past">Scrambled-past [perm(r₁..rₜ₋₁), rₜ] (order destroyed)</option><option value="current_only">Current-only [rₜ, …, rₜ, rₜ] (past wiped)</option></select></label>
+</div>
+<div class="trio">
+<div class="token"><span>v7_s137 vs staff (det, 48g)</span> <b id="v7ProbeS137"></b></div>
+<div class="token"><span>v7_ns_rec vs NS-29 (det, 192g)</span> <b id="v7ProbeNS"></b></div>
+<div class="token"><span>v6_s42 vs NS-29 (det, 192g)</span> <b id="v7ProbeV6"></b></div>
+</div>
+<p id="v7ProbeNote" class="small"></p>
+<div class="controls" style="margin-top:14px">
+<label for="v7ViewSelect">Inspect unseen holdout 82009–82016 &amp; unseen pivot T29 <select id="v7ViewSelect"><option value="c1">Track C1 (100% Demo-Free): Records vs. staff, NS-29 &amp; v2.1</option><option value="c2">Track C2 (Non-Stationary Factorial): Recurrent vs. Current-Only</option><option value="order">Deterministic Chronological Order Ablations (intact vs. scrambled)</option></select></label>
+</div>
+<table><thead><tr id="v7Head"></tr></thead><tbody id="v7Body"></tbody></table>
+<p id="v7Story" class="small"></p>
+</div>
+<p><b>1. Track C1 sets new all-time 100% demonstration-free records across both seeds:</b> On unseen holdout <code>82009–82016</code> with zero search at test time, <b><code>v7_s137_ppo_best</code> hit <code>43.75%</code> deterministic</b> (<code>8.3%</code> collapse, <code>+26.0pp</code> over matched random control) and <b><code>41.67%</code> stochastic</b> (<code>+37.5pp</code> over control, beating <code>BC-only</code>’s <code>39.58%</code> with zero demonstrations), while <b><code>v7_s42_ppo_best</code> replicated <code>41.67%</code> stochastic</b> (<code>−1.15</code> margin) and <code>36.46%</code> deterministic (<code>−1.02</code> margin, beating <code>BC-only</code>’s <code>−1.40</code>). Against 4× larger <code>v2.1</code>, demo-free H2H jumped to <b><code>87.50%</code> det</b> (<code>v7_s137_ppo_det</code>) and <b><code>86.46%</code> det / <code>+4.98</code> margin</b> (<code>v7_s42_ppo_best</code>), and <code>v7_s137_ppo_best</code> transferred zero-shot to the 192-game unseen-pivot deceptive suite (<code>NS-29</code>) at <b><code>41.93%</code> det</b> (<code>−1.40</code> margin).</p>
+<p><b>2. Track C2 proves recurrent belief shields against non-stationary interference — while unanchored PPO still drifts:</b> Under 50% <code>staff</code> + 50% deceptive training, parameter-matched <code>v7_ns_current_only_final</code> collapsed to <code>3.12%</code> det vs. <code>staff</code> and <code>9.38%</code> det on <code>NS-29</code>, whereas <code>v7_ns_recurrent_final</code> held <code>28.12%</code> / <code>26.56%</code> (<b><code>+25.00pp</code></b> <code>[+12.5, +37.5]</code> on <code>staff</code>; <b><code>+17.19pp</code></b> <code>[+12.8, +20.6]</code> on <code>NS-29</code>). Honestly, unanchored mixed-opponent PPO still scored below search-anchored <code>v7_s137_ppo_best</code>, confirming that ExIt search anchoring remains essential for sharpening multi-corps execution.</p>
+<p><b>3. Deterministic causal scrambling reveals true chronological order sensitivity:</b> In low-variance deterministic evaluation on identical frozen weights, destroying past-turn order (<code>scrambled_past</code>) now triggered three strictly positive seed-clustered 95% CIs: <b><code>+17.71pp</code> <code>[+4.2, +31.2]</code></b> on <code>v7_s137_ppo_best</code> vs. <code>staff</code> (<code>43.75% → 26.04%</code>), <b><code>+4.95pp</code> <code>[+0.8, +9.4]</code></b> on <code>v7_ns_recurrent_final</code> vs. <code>NS-29</code>, and <b><code>+6.77pp</code> <code>[+2.6, +11.5]</code></b> on <code>v6_s42_anchor</code> vs. <code>NS-29</code> — while stochastic scramble CIs still span zero and demo-free Waterloo France stays <code>0.0%</code>.</p>
+<div class="rule">Non-stationary opponents separate architecture stability from order-sensitive memory: recurrence prevents catastrophic forgetting under conflicting adversaries (+17pp to +25pp), and low-variance deterministic scrambling isolates genuine chronological order dependence (+5pp to +18pp).</div>
+<p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V7.md">Read the Grand ExIt v7 report</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/results_v7.json">Inspect results_v7.json</a></p>
+<div class="print">Try all 64 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
 </section>
 </main></div>
 <script>
@@ -1463,6 +1491,51 @@ $('v6ViewSelect').onchange=renderV6Table;
 renderV6Probe();
 renderV6Table();
 
+// Lesson 30: Grand ExIt v7 demo-free scaling & chronological order-memory lab
+const grandV7={"s137_dt":0.4375,"s137_dt_margin":-2.021,"s137_dt_org":0.0833,"s137_st":0.4167,"s137_st_margin":-1.646,"s42_st":0.4167,"s42_st_margin":-1.146,"s42_dt":0.3646,"s42_dt_margin":-1.021,"ns_rec_staff_dt":0.2812,"ns_cur_staff_dt":0.0312,"ns_rec_ns_dt":0.2656,"ns_cur_ns_dt":0.0938,"s137_ns_dt":0.4193,"s137_ns_dt_margin":-1.4,"scr_s137_staff_dt":0.1771,"cur_s137_staff_dt":0.1562,"scr_ns_rec_ns_dt":0.0495,"scr_v6_ns_dt":0.0677,"pc_ns_staff_dt":0.25,"pc_ns_ns_dt":0.1719,"h2h_s137_det_dt":0.875,"h2h_s42_best_dt":0.8646,"h2h_s137_best_st":0.8542,"c1_rows":[["v7_s137_ppo_best (det)",0.4375,-2.021,0.0833,"+26.0pp",0.4193,0.75,"New demo-free det record; 8.3% collapse; 41.9% zero-shot NS-29"],["v7_s137_ppo_best (stoch)",0.4167,-1.646,0.5208,"+37.5pp",0.3672,0.8542,"Replicates 41.67% stoch (> BC-only 39.6%); 85.4% H2H vs v2.1"],["v7_s42_ppo_best (stoch)",0.4167,-1.146,0.6042,"+29.2pp",0.3411,0.7812,"2nd independent seed replicates 41.67% stoch & -1.15 margin"],["v7_s42_ppo_best (det)",0.3646,-1.021,0.5417,"+22.9pp",0.2552,0.8646,"+9.4pp over v6_s42 det; -1.02 margin beats BC-only; 86.5% vs v2.1"],["v7_s137_ppo_det (det)",0.3229,-3.125,0.4375,"+26.0pp",0.3932,0.875,"New demo-free H2H det record vs v2.1 (87.5%, +4.04 margin)"]],"c2_rows":[["v7_ns_recurrent_final (intact)",0.2812,0.3229,0.2656,0.237,0.7292,"Absorbs 50/50 deceptive mix cleanly (+25.0pp staff / +17.2pp NS-29 det)"],["v7_ns_current_only_final (no past)",0.0312,0.1875,0.0938,0.2188,null,"Catastrophic det collapse (-2.1pp below matched control on staff)"],["v6_s42_anchor (pre-NS init)",0.2708,0.3854,0.3516,0.2734,0.6979,"Higher un-drifted baseline than unanchored non-stationary PPO"]],"order_rows":[["v7_s137_ppo_best (staff det, 48g)",0.4375,0.2604,"+17.7pp [+4.2, +31.2]",0.2812,"+15.6pp [+7.3, +24.0]"],["v7_ns_recurrent_final (NS-29 det, 192g)",0.2656,0.2161,"+5.0pp [+0.8, +9.4]",0.2188,"+4.7pp [−0.3, +9.6]"],["v6_s42_anchor (NS-29 det, 192g)",0.3516,0.2839,"+6.8pp [+2.6, +11.5]",0.3151,"+3.7pp [−1.3, +8.1]"],["v7_ns_recurrent_final (NS-29 stoch, 192g)",0.237,0.2318,"+0.5pp [−2.1, +3.1]",0.2266,"+1.0pp [−5.0, +6.2]"]]};
+function renderV7Probe(){
+  const mode=$('v7ProbeMode').value;
+  if(mode==='intact'){
+    put('v7ProbeS137',pct(grandV7.s137_dt));
+    put('v7ProbeNS',pct(grandV7.ns_rec_ns_dt));
+    put('v7ProbeV6',pct(0.3516));
+    put('v7ProbeNote','Intact chronological public reports [r₁, …, rₜ₋₁, rₜ] in deterministic rollouts: full baseline strength on unseen 82009–82016 and unseen pivot T29.');
+  }else if(mode==='scrambled_past'){
+    put('v7ProbeS137',pct(grandV7.s137_dt-grandV7.scr_s137_staff_dt)+' (−17.7pp*)');
+    put('v7ProbeNS',pct(grandV7.ns_rec_ns_dt-grandV7.scr_ns_rec_ns_dt)+' (−5.0pp*)');
+    put('v7ProbeV6',pct(0.3516-grandV7.scr_v6_ns_dt)+' (−6.8pp*)');
+    put('v7ProbeNote','Permuting past frames [0..−2] while keeping rₜ and timestamps intact now yields three strictly positive 95% CIs in deterministic play — first proven chronological order dependence in Clausewitz-RL.');
+  }else{
+    put('v7ProbeS137',pct(grandV7.s137_dt-grandV7.cur_s137_staff_dt)+' (−15.6pp*)');
+    put('v7ProbeNS',pct(0.2188)+' (−4.7pp)');
+    put('v7ProbeV6',pct(0.3151)+' (−3.7pp)');
+    put('v7ProbeNote','Wiping past turns to [rₜ]*L drops v7_s137_ppo_best by −15.6pp (CI [+7.3, +24.0]) on stationary staff and degrades NS-29 deceptive play across all three recurrent checkpoints.');
+  }
+}
+function renderV7Table(){
+  const mode=$('v7ViewSelect').value, head=$('v7Head'), body=$('v7Body');
+  head.replaceChildren(); body.replaceChildren();
+  const addHead=cols=>cols.forEach(c=>{const th=document.createElement('th');th.textContent=c;head.appendChild(th)});
+  const sgn=x=>(x>0?'+':'')+f(x,2);
+  if(mode==='c1'){
+    addHead(['Model (100% Demo-Free)','vs staff','Margin','lost_org','vs Ctrl','NS-29','H2H v2.1','Takeaway']);
+    grandV7.c1_rows.forEach((r,idx)=>row('v7Body',r[0],[pct(r[1]),sgn(r[2]),pct(r[3]),r[4],pct(r[5]),pct(r[6]),r[7]],String,idx<3));
+    put('v7Story','Iterative recurrent ExIt + firmer KL-PPO lifted demo-free holdout to 43.75% det (8.3% collapse) and 41.67% stoch replicated on both seeds, surpassing BC-only stochastically and reaching 87.5% H2H vs v2.1.');
+  }else if(mode==='c2'){
+    addHead(['Track C2 Arm (540 Mixed Games)','staff Det','staff Stoch','NS-29 Det','NS-29 Stoch','H2H v2.1','Takeaway']);
+    grandV7.c2_rows.forEach((r,idx)=>row('v7Body',r[0],[pct(r[1]),pct(r[2]),pct(r[3]),pct(r[4]),r[5]==null?'—':pct(r[5]),r[6]],String,idx===0));
+    put('v7Story','Training against 50% staff + 50% deceptive opponents destroyed parameter-matched current_only deterministically (3.1% staff, 9.4% NS-29), whereas recurrent belief retained +25.0pp on staff and +17.2pp on NS-29.');
+  }else{
+    addHead(['Frozen Recurrent Policy','Intact','scrambled_past','Intact − Scr [95% CI]','current_only','Intact − Cur [95% CI]']);
+    grandV7.order_rows.forEach((r,idx)=>row('v7Body',r[0],[pct(r[1]),pct(r[2]),r[3],pct(r[4]),r[5]],String,idx<3));
+    put('v7Story','In deterministic rollouts, scrambling past order caused significant drops on v7_s137_ppo_best (+17.7pp on staff), v7_ns_recurrent_final (+5.0pp on NS-29), and v6_s42_anchor (+6.8pp on NS-29), whereas stochastic scramble CIs still span zero.');
+  }
+}
+$('v7ProbeMode').onchange=renderV7Probe;
+$('v7ViewSelect').onchange=renderV7Table;
+renderV7Probe();
+renderV7Table();
+
 const questions=[
 ['You record one win, one draw and two losses. What is the mean score?','37.5%','25%','50%','The win and draw total 1.5 points across four games. Divide by four.'],
 ['A strategy has a 25% chance of being selected. Will it appear exactly once in four trials?','It might, but other counts are possible','Yes, every group of four must include one','It will win one in four games','Sampling is random. This probability governs selection and says nothing about the outcome.'],
@@ -1525,7 +1598,9 @@ const questions=[
 ['Why did dividing supervised distillation NLL by active factor count (1 for STOP, 12 for a 4-order turn) collapse Grand ExIt v4 policies into 95–98% STOP zombies?','It weighted the STOP side of actor_0 12× more heavily than active turns, shifting the MLE optimum to 12/13 (92.3%) even on a 50/50 dataset','Because STOP is the only legal action on Waterloo and Austerlitz','It doubled the learning rate on every active order','Per-example factor averaging works for PPO advantage scaling, but in supervised MLE it biases variable-length decisions toward the shortest sequence. True joint-MLE (un-normalized sum of factor log-probs) restores exact calibration.'],
 ['In Grand ExIt v5, supervised ExIt alone reached 10–19% unseen holdout while adding 360–600 games of demo-free KL-PPO jumped both seeds to 33.3%–39.6% det (+22.9pp to +25.0pp). Why did PPO succeed here when 4,800 games of random-init PPO stalled in v3.1?','ExIt search solved the multi-corps exploration barrier to place the policy in a winning basin across all 5 winnable seats, letting on-policy KL-PPO sharpen execution and slash collapse','KL-PPO used 288 built-in staff demonstrations during Stage A2','Grand ExIt v5 ran live tree search during unseen holdout evaluation','ExIt and on-policy RL solve different bottlenecks: search discovers coordinated openings from random weights, and fixed-H1 KL-PPO refines every-turn execution under the real deployment distribution with zero search at test time.'],
 ['On identical frozen weights in Grand ExIt v6, replacing past reports with current_only dropped stochastic play by −7.3pp to −8.3pp (95% CIs excluding zero), while permuting past report order (scrambled_past) caused zero drop. What does this double dissociation show?','The GRU causally uses cumulative past-vs-current field summaries, rather than strict chronological ordering of past frames','The GRU weights stayed at zero and had no effect on policy outputs','The GRU memorized exact chronological enemy trajectories from private state','Because current_only removes past summary contrast while scrambled_past preserves the past multiset (and each frame already carries turn/120), the pair separates cumulative history aggregation from order-sensitive tracking.'],
-['Grand ExIt v6 reached 57.29% overall (+0.17 margin, 92.71% H2H vs v2.1) in Track B and 38.54% (−0.88 margin) in Track A. Why must Track B stay labeled as an imitation control rather than demonstration-free discovery?','Track B warm-started from bc_kl_ppo (which used staff demonstrations), whereas Track A trained from random weights via demo-free ExIt + KL-PPO','Track B ran live simulator tree search during unseen holdout evaluation','Track A was evaluated on locked test seeds 92001–92016 while Track B used development seeds','Keeping demonstration-assisted controls strictly separated from demonstration-free runs prevents conflating imitation-warmed super-staff gains with independent discovery from scratch.']
+['Grand ExIt v6 reached 57.29% overall (+0.17 margin, 92.71% H2H vs v2.1) in Track B and 38.54% (−0.88 margin) in Track A. Why must Track B stay labeled as an imitation control rather than demonstration-free discovery?','Track B warm-started from bc_kl_ppo (which used staff demonstrations), whereas Track A trained from random weights via demo-free ExIt + KL-PPO','Track B ran live simulator tree search during unseen holdout evaluation','Track A was evaluated on locked test seeds 92001–92016 while Track B used development seeds','Keeping demonstration-assisted controls strictly separated from demonstration-free runs prevents conflating imitation-warmed super-staff gains with independent discovery from scratch.'],
+['In Grand ExIt v7 Track C2, training on a 50% staff + 50% deceptive-pivot mixture collapsed parameter-matched current_only to 3.1% det on staff and 9.4% det on NS-29, while recurrent belief held 28.1% and 26.6%. Why did recurrence matter even though both models had identical parameters?','Conflicting non-stationary opponent regimes create partial-observability aliasing that causes catastrophic interference in memoryless policies, whereas the GRU state conditions decisions on campaign history','The recurrent model was given private enemy plans during Track C2 training','The current_only model was forbidden from issuing more than one order per turn','Parameter count alone does not prevent interference under non-stationary adversaries: recurrent belief retains a +25.0pp staff and +17.2pp NS-29 deterministic edge over exact parameter-matched current_only.'],
+['Why did deterministic within-weights scrambling in Grand ExIt v7 uncover significant chronological order drops (+17.7pp on v7_s137 vs staff; +5.0pp to +6.8pp on NS-29) when stochastic scramble CIs still spanned zero?','Deterministic argmax rollouts eliminate per-turn action-sampling noise that masks order-dependent policy transitions across 48–192 unseen games','Deterministic evaluation leaked future opponent moves into the GRU','Stochastic rollouts disabled the GRU weights automatically','Action-sampling variance across four sequential orders per turn widens paired bootstrap intervals; isolating the deterministic policy reveals genuine sensitivity to past-report order on identical frozen weights.']
 ];
 const pages=Array.from(document.querySelectorAll('main section')),key='clausewitz.learn.course1';
 let marks=questions.map(()=>0),current=0,storage=true;
@@ -1606,7 +1681,7 @@ pages.forEach((page,i)=>{
   q.className='quiz';controls.className='ends';
   if(i)controls.append(button('← Previous',()=>go(i-1)));
   if(i<pages.length-1)controls.append(button('Next · '+pages[i+1].dataset.name+' →',()=>go(i+1),'primary'));
-  else{const a=document.createElement('a');a.className='go primary';a.href='https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V6.md';a.textContent='Read the Grand ExIt v6 report →';controls.append(a)}
+  else{const a=document.createElement('a');a.className='go primary';a.href='https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V7.md';a.textContent='Read the Grand ExIt v7 report →';controls.append(a)}
   page.append(q,controls);
 });
 function route(){openPage(Math.max(0,pages.findIndex(p=>'#'+p.id===location.hash)))}

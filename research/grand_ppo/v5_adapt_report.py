@@ -227,7 +227,7 @@ def visibility(rows):
 
 
 def cost(rows):
-    games = branches(rows)
+    games = [game for row in rows for game in row["branches"].values()]
     # Each 37-turn prefix runs once per stream for shared decisions and once for clock.
     # The common continuation 38..55 is shared by the two matched endings.
     turns = 2 * 37 * len(rows) + sum(

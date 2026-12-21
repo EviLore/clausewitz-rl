@@ -132,7 +132,7 @@ def validate(rows, jobs, split, *, splits=SPLITS, schedule=plans):
     for i, (r, j) in enumerate(zip(rows, subset, strict=True)):
         design = schedule(split, i // draws)
         if (r["seed"], r["futureSeed"]) != (j["seed"], j["futureSeed"]) or set(r["branches"]) != set(
-            NAMES
+            design
         ):
             raise ValueError("Unpaired panel")
         branches = r["branches"]
@@ -160,8 +160,11 @@ def validate(rows, jobs, split, *, splits=SPLITS, schedule=plans):
             if plan["from"] and hist[: plan["from"]] != branches["quiet"]["history"][: plan["from"]]:
                 raise ValueError("Reports differ before attack")
             end = plan["until"]
-            if end and hist[:end] != branches["s" + name[1]]["history"][:end]:
-                raise ValueError("Pressure pair differs before release")
+            if end:
+                # Withdrawal variants share a sustained attack, e.g. t0_55 and t0 use s0.
+                held = "s" + name.split("_")[0][1:]
+                if hist[:end] != branches[held]["history"][:end]:
+                    raise ValueError("Pressure pair differs before release")
             for arm in ("farm", "ridge", "clock"):
                 g = b[arm]
                 validate_result(g)

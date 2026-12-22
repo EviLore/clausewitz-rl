@@ -81,7 +81,7 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <div class="layout">
 <aside>
 <div class="tag">Learning path</div>
-<p id="progress" aria-live="polite"></p><progress id="meter" max="64" value="0" aria-label="Correct knowledge checks"></progress>
+<p id="progress" aria-live="polite"></p><progress id="meter" max="66" value="0" aria-label="Correct knowledge checks"></progress>
 <details open id="menu"><summary>Lessons</summary><div id="chapters"></div></details>
 <div class="flex"><button id="resume">Continue</button><button id="review">Review missed</button></div>
 <div id="saved" class="small"></div>
@@ -801,7 +801,36 @@ label{font-weight:600;font-size:15px}.controls{margin:14px 0}.quiz{border-top:4p
 <p><b>3. Deterministic causal scrambling reveals true chronological order sensitivity:</b> In low-variance deterministic evaluation on identical frozen weights, destroying past-turn order (<code>scrambled_past</code>) now triggered three strictly positive seed-clustered 95% CIs: <b><code>+17.71pp</code> <code>[+4.2, +31.2]</code></b> on <code>v7_s137_ppo_best</code> vs. <code>staff</code> (<code>43.75% → 26.04%</code>), <b><code>+4.95pp</code> <code>[+0.8, +9.4]</code></b> on <code>v7_ns_recurrent_final</code> vs. <code>NS-29</code>, and <b><code>+6.77pp</code> <code>[+2.6, +11.5]</code></b> on <code>v6_s42_anchor</code> vs. <code>NS-29</code> — while stochastic scramble CIs still span zero and demo-free Waterloo France stays <code>0.0%</code>.</p>
 <div class="rule">Non-stationary opponents separate architecture stability from order-sensitive memory: recurrence prevents catastrophic forgetting under conflicting adversaries (+17pp to +25pp), and low-variance deterministic scrambling isolates genuine chronological order dependence (+5pp to +18pp).</div>
 <p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V7.md">Read the Grand ExIt v7 report</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/results_v7.json">Inspect results_v7.json</a></p>
-<div class="print">Try all 64 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
+</section>
+
+<section id="multitheater-generalization" data-name="Waterloo &amp; multi-theater transfer">
+<div class="tag">Lesson 31 · Grand ExIt v8 (Stage D)</div>
+<h2>Demo-Free Waterloo Discovery, Rhythmic Restraint &amp; Multi-Theater Transfer</h2>
+<p class="intro">Map-agnostic rhythmic evolution cracked unseen Waterloo France 100% demonstration-free (50.0%, 0% collapse), while every-turn DAgger distillation of that cadence unexpectedly produced our strongest cross-domain generalist: 47.92% historical (+0.40 margin), 52.34% zero-shot on NS-29 (+0.25 margin), and 29.69% det on unseen procedural maps at just 3.1% collapse.</p>
+<p>In <b>Grand ExIt v8 (Stage D)</b>, we attacked the two bottlenecks left open after Stage C while keeping the engine untouched and <code>LOCKED_TEST_SEEDS</code> <code>92001–92016</code> sealed: (1) <b>Track D2</b> ran a map-agnostic 8-generation evolutionary search (<code>1,600</code> rollouts, reading unowned vs. owned objectives dynamically at Turn 0, zero human scripts, zero <code>staff</code> demos) over 12-parameter 4-order-capped rhythmic schedules on Waterloo France, followed by sparse distillation, PPO, and 2-round every-turn (<code>stride=1</code>) on-policy DAgger with masked KL (<code>kl_mask=0.0</code> on Waterloo France, <code>iter_kl_coef=0.10</code> preserving the other 5 seats); (2) <b>Track D1</b> tested 16 disjoint procedural <code>64×64</code> training theaters (<code>5101–5404</code>) via 50/50 multi-theater PPO vs. Iter-2 pure multi-theater ExIt, evaluated strictly zero-shot on 8 unseen Clausewitz benchmark theaters (<code>7100–7499</code>).</p>
+<div class="lab">
+<h3>Interactive · Grand ExIt v8 Restraint vs. Procedural Exposure Lab</h3>
+<div class="controls">
+<label for="v8ProbeMode">Compare cross-suite transfer across benchmarks (zero search at eval) <select id="v8ProbeMode"><option value="hist">Unseen Historical Holdout 82009–82016 (48g vs staff)</option><option value="proc">Unseen Procedural 64×64 Theaters 7100–7499 (32g vs staff)</option><option value="ns29">Unseen-Pivot Deceptive Suite NS-29 (192g, zero-shot)</option><option value="h2h">Direct H2H vs. 4× Larger Grand PPO v2.1 (48g)</option></select></label>
+</div>
+<div class="trio">
+<div class="token"><span>v8_wf_dagger_r2 (0 proc maps)</span> <b id="v8ProbeDag"></b></div>
+<div class="token"><span>v8_exit2_s137 (Iter-2 Multi-ExIt)</span> <b id="v8ProbeExit2"></b></div>
+<div class="token"><span>v7_s137_anchor (Stage C ref)</span> <b id="v8ProbeV7"></b></div>
+</div>
+<p id="v8ProbeNote" class="small"></p>
+<div class="controls" style="margin-top:14px">
+<label for="v8ViewSelect">Inspect Stage D evidence tables (results_v8.json) <select id="v8ViewSelect"><option value="overview">Neural Stage D Models: Historical, Unseen Procedural, NS-29 &amp; H2H</option><option value="wf">Track D2: 100% Demo-Free Waterloo France Schedule vs. Flat Neural Policy</option><option value="contrasts">Theater-Clustered Procedural Paired Contrasts (8 Unseen Theaters)</option></select></label>
+</div>
+<table><thead><tr id="v8Head"></tr></thead><tbody id="v8Body"></tbody></table>
+<p id="v8Story" class="small"></p>
+</div>
+<p><b>1. Exploration solved on Waterloo France — and the flat neural bottleneck isolated:</b> Map-agnostic rhythmic evolution discovered an I Corps + IV Corps + Imperial Guard cadence on La Haye Sainte with a Plancenoit flank hold that confirmed <b><code>68.75%</code> (`11W/0D/16g`, <code>+1.69</code> margin)</b> on training seeds, <b><code>62.50%</code> (`5W/0D/8g`)</b> on validation, and <b><code>50.00%</code> (`4W/0D/8g`, <code>0.0%</code> collapse)</b> on unseen holdout <code>82009–82016</code>. Yet even after 2-round every-turn DAgger (<code>5,292</code> states, <code>kl_mask=0.0</code>, <code>nll=0.135</code>), flat per-turn <code>GrandRecurrentPlanPolicy</code> still scored <code>0.00%</code> on Waterloo France — isolating the missing piece cleanly as a <b>persistent phase-locked macro-option representation</b> rather than exploration or demonstrations.</p>
+<p><b>2. Universal operational restraint transfers zero-shot across unseen terrain &amp; deceptive opponents:</b> Without ever training on a procedural theater or a deceptive opponent, <b><code>v8_wf_dagger_r2</code></b> absorbed quiet-turn restraint and press-hold pacing that set new all-time demo-free records simultaneously: <b><code>47.92%</code> unseen historical stoch</b> (first positive demo-free margin <b><code>+0.40</code></b>, <code>22.9%</code> collapse, <code>+36.5pp</code> over control), <b><code>52.34%</code> det / <code>50.26%</code> stoch on <code>NS-29</code></b> (first demo-free winning record &amp; positive margin <b><code>+0.25</code> / <code>+0.15</code></b>), <b><code>87.50%</code> stoch H2H vs. <code>v2.1</code></b>, and <b><code>31.25%</code> stoch / <code>29.69%</code> det on unseen procedural theaters at just <code>3.1%</code> collapse</b> (vs. <code>53.1%</code> for <code>v7_s137_anchor</code>). Meanwhile <code>v8_wf_ppo_det</code> hit <b><code>37.50%</code> stoch</b> on unseen procedural maps (<code>+14.1pp</code> <code>[+4.7, +26.6]</code> over <code>v7_s137</code>).</p>
+<p><b>3. Iter-2 Pure Multi-Theater ExIt beats online procedural PPO — with higher collapse &amp; seed variance:</b> On both seeds, 50/50 online procedural PPO degraded procedural validation so <code>best_combined.pt</code> selected <code>u0</code>. Replacing online PPO with Iter-2 Pure Multi-Theater ExIt lifted <b><code>v8_exit2_s137</code></b> to new all-time demo-free deterministic records — <b><code>44.79%</code> hist det</b>, <b><code>89.58%</code> det H2H vs. <code>v2.1</code> (`+5.00` margin)</b>, <b><code>46.35%</code> det on <code>NS-29</code></b>, and <b><code>31.25%</code> stoch / <code>28.12%</code> det</b> on unseen procedural maps (<code>+21.9pp</code> <code>[+7.8, +34.4]</code> over <code>v6_s137</code>; <code>+17.2pp</code> <code>[+7.8, +28.1]</code> over Iter-1) — though with <code>62.5%</code> procedural collapse and seed variance on <code>s42</code> (<code>30.21%</code> hist det, <code>18.75%</code> proc stoch).</p>
+<div class="rule">Stage D reveals two complementary roads to generalization: direct multi-theater ExIt sharpens deterministic play (44.8% hist, 89.6% vs v2.1), while distilling disciplined press-hold-anchor restraint transfers zero-shot across unseen terrain and deceptive pivots with 20× lower collapse (3.1% vs 62.5%).</div>
+<p><a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V8.md">Read the Grand ExIt v8 report</a> · <a href="https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/results_v8.json">Inspect results_v8.json</a></p>
+<div class="print">Try all 66 checks at www.tylermalka.com/clausewitz-rl/learn.html</div>
 </section>
 </main></div>
 <script>
@@ -1536,6 +1565,56 @@ $('v7ViewSelect').onchange=renderV7Table;
 renderV7Probe();
 renderV7Table();
 
+// Lesson 31: Grand ExIt v8 multi-theater transfer & demo-free Waterloo discovery lab
+const grandV8={"wf_sched_train":0.6875,"wf_sched_val":0.625,"wf_sched_hold":0.5,"wf_sched_hold_coll":0.0,"dag_hist_st":0.4792,"dag_hist_st_margin":0.396,"dag_hist_st_org":0.2292,"dag_hist_dt":0.3646,"dag_hist_dt_org":0.0833,"dag_proc_st":0.3125,"dag_proc_dt":0.2969,"dag_proc_dt_margin":-1.5,"dag_proc_dt_org":0.0312,"dag_ns_dt":0.5234,"dag_ns_dt_margin":0.25,"dag_ns_st":0.5026,"dag_ns_st_margin":0.15,"dag_h2h_st":0.875,"exit2_hist_dt":0.4479,"exit2_hist_dt_margin":-1.271,"exit2_hist_st":0.4271,"exit2_proc_st":0.3125,"exit2_proc_dt":0.2812,"exit2_proc_dt_org":0.625,"exit2_ns_dt":0.4635,"exit2_h2h_dt":0.8958,"exit2_h2h_dt_margin":5.0,"wf_ppo_det_proc_st":0.375,"wf_ppo_best_ns_st":0.5078,"v7_s137_hist_dt":0.4375,"v7_s137_hist_st":0.4167,"v7_s137_proc_st":0.2344,"v7_s137_proc_dt":0.1562,"v7_s137_proc_dt_org":0.5312,"pc_exit2_vs_v6_proc_st":0.2188,"pc_exit2_vs_iter1_proc_st":0.1719,"pc_wfppo_vs_v7_proc_st":0.1406,"pc_dag_vs_v7_proc_dt":0.1406,"overview_rows":[["v8_wf_dagger_r2 (stoch)",0.4792,0.396,0.3125,0.25,0.5026,0.875,"New demo-free hist record (+0.40 margin); 87.5% stoch vs v2.1"],["v8_wf_dagger_r2 (det)",0.3646,-1.375,0.2969,0.0312,0.5234,0.7812,"First demo-free >50% NS-29 (+0.25); only 3.1% proc collapse"],["v8_exit2_s137 (det)",0.4479,-1.271,0.2812,0.625,0.4635,0.8958,"New demo-free hist det & H2H det (89.6%, +5.00) records"],["v8_wf_ppo_det (stoch)",0.4375,-1.896,0.375,0.3438,null,null,"Peak unseen proc stoch (37.5%, +14.1pp CI>0 over v7_s137)"],["v7_s137_anchor (det ref)",0.4375,-2.021,0.1562,0.5312,0.4193,0.75,"Stage C anchor: strong historical, weaker unseen procedural"]],"wf_rows":[["Demo-free Rhythmic Schedule (train 16g)",0.6875,1.69,0.0,"11W/0D/16g discovered in 1,600 sims (0 demos)"],["Demo-free Rhythmic Schedule (val 8g)",0.625,0.5,0.125,"5W/0D/8g on 82001–82008"],["Demo-free Rhythmic Schedule (holdout 8g)",0.5,0.0,0.0,"4W/0D/8g on unseen 82009–82016 (0% collapse!)"],["v8_wf_dagger_r2 (neural flat policy, 8g)",0.0,-3.5,0.0,"NLL=0.135 yet 0% WF: flat policy lacks macro-option clock"]],"contrast_rows":[["v8_exit2_s137 vs v6_s137_anchor (proc stoch)",0.3125,0.0938,"+21.9pp [+7.8, +34.4]","Iter-2 Multi-Theater ExIt clears Stage B by +21.9pp"],["v8_exit2_s137 vs v8_multi_s137_comb (proc stoch)",0.3125,0.1406,"+17.2pp [+7.8, +28.1]","Iter-2 masked-KL distillation beats Iter-1 significantly"],["v8_wf_ppo_det vs v7_s137_anchor (proc stoch)",0.375,0.2344,"+14.1pp [+4.7, +26.6]","Zero-shot procedural transfer from rhythmic WF training"],["v8_wf_dagger_r2 vs v7_s137_anchor (proc det)",0.2969,0.1562,"+14.1pp [−3.1, +32.8]","Matches direct proc ExIt while cutting collapse 53.1% → 3.1%"]]};
+function renderV8Probe(){
+  const mode=$('v8ProbeMode').value;
+  if(mode==='hist'){
+    put('v8ProbeDag',pct(grandV8.dag_hist_st)+' st (+0.40)');
+    put('v8ProbeExit2',pct(grandV8.exit2_hist_dt)+' dt');
+    put('v8ProbeV7',pct(grandV8.v7_s137_hist_dt)+' dt / '+pct(grandV8.v7_s137_hist_st)+' st');
+    put('v8ProbeNote','On unseen historical holdout 82009–82016, v8_wf_dagger_r2 hits 47.92% stoch with the first positive demo-free objective margin (+0.40), while v8_exit2_s137 sets a new 44.79% demo-free deterministic record.');
+  }else if(mode==='proc'){
+    put('v8ProbeDag',pct(grandV8.dag_proc_dt)+' dt (3.1% org!)');
+    put('v8ProbeExit2',pct(grandV8.exit2_proc_st)+' st / '+pct(grandV8.exit2_proc_dt)+' dt');
+    put('v8ProbeV7',pct(grandV8.v7_s137_proc_dt)+' dt (53.1% org)');
+    put('v8ProbeNote','On 8 strictly unseen Clausewitz procedural theaters (7100–7499), both v8_wf_dagger_r2 (0 proc training maps) and v8_exit2_s137 hit 31.25% stoch / 28–30% det — but rhythmic restraint slashes procedural collapse 20× (3.1% vs 62.5%).');
+  }else if(mode==='ns29'){
+    put('v8ProbeDag',pct(grandV8.dag_ns_dt)+' dt (+0.25!)');
+    put('v8ProbeExit2',pct(grandV8.exit2_ns_dt)+' dt');
+    put('v8ProbeV7',pct(0.4193)+' dt');
+    put('v8ProbeNote','Zero-shot against 192 unseen-pivot (T29) deceptive campaigns, v8_wf_dagger_r2 breaks 50% in both modes (52.34% det +0.25 margin; 50.26% stoch +0.15 margin) without ever seeing a deceptive adversary.');
+  }else{
+    put('v8ProbeDag',pct(grandV8.dag_h2h_st)+' st (+4.25)');
+    put('v8ProbeExit2',pct(grandV8.exit2_h2h_dt)+' dt (+5.00!)');
+    put('v8ProbeV7',pct(0.8542)+' st / '+pct(0.75)+' dt');
+    put('v8ProbeNote','Against 4× larger Grand PPO v2.1, v8_exit2_s137 sets a new 89.58% det (+5.00 margin) record and v8_wf_dagger_r2 sets a new 87.50% stoch (+4.25 margin) record.');
+  }
+}
+function renderV8Table(){
+  const mode=$('v8ViewSelect').value, head=$('v8Head'), body=$('v8Body');
+  head.replaceChildren(); body.replaceChildren();
+  const addHead=cols=>cols.forEach(c=>{const th=document.createElement('th');th.textContent=c;head.appendChild(th)});
+  const sgn=x=>(x>0?'+':'')+f(x,2);
+  if(mode==='overview'){
+    addHead(['Model (100% Demo-Free)','Hist Score','Hist Margin','Unseen Proc','Proc org','NS-29','H2H v2.1','Takeaway']);
+    grandV8.overview_rows.forEach((r,idx)=>row('v8Body',r[0],[pct(r[1]),sgn(r[2]),pct(r[3]),pct(r[4]),r[5]==null?'—':pct(r[5]),r[6]==null?'—':pct(r[6]),r[7]],String,idx<3));
+    put('v8Story','Both Stage D tracks broke Stage C ceilings: v8_wf_dagger_r2 led stochastic historical (47.92%, +0.40), NS-29 (52.34% det), and low-collapse procedural transfer (3.1% org), while v8_exit2_s137 led deterministic historical (44.79%) and H2H vs v2.1 (89.58%).');
+  }else if(mode==='wf'){
+    addHead(['Waterloo Seat 0 Policy (100% Demo-Free)','Win Rate','Margin','Collapse','Finding']);
+    grandV8.wf_rows.forEach((r,idx)=>row('v8Body',r[0],[pct(r[1]),sgn(r[2]),pct(r[3]),r[4]],String,idx===2));
+    put('v8Story','Map-agnostic evolution solved Waterloo France exploration out-of-sample (50.0%, 0% collapse on unseen 82009–82016), cleanly separating symbolic cadence discovery from flat per-turn neural execution.');
+  }else{
+    addHead(['Paired Contrast (8 Unseen Proc Theaters, 32g)','Candidate','Baseline','Diff [95% Theater CI]','Takeaway']);
+    grandV8.contrast_rows.forEach((r,idx)=>row('v8Body',r[0],[pct(r[1]),pct(r[2]),r[3],r[4]],String,idx<3));
+    put('v8Story','Three unseen procedural contrasts clear zero at 95% theater-clustered confidence (up to +21.9pp), showing Stage D lifted procedural transfer via both Iter-2 multi-theater ExIt and zero-shot rhythmic restraint.');
+  }
+}
+$('v8ProbeMode').onchange=renderV8Probe;
+$('v8ViewSelect').onchange=renderV8Table;
+renderV8Probe();
+renderV8Table();
+
 const questions=[
 ['You record one win, one draw and two losses. What is the mean score?','37.5%','25%','50%','The win and draw total 1.5 points across four games. Divide by four.'],
 ['A strategy has a 25% chance of being selected. Will it appear exactly once in four trials?','It might, but other counts are possible','Yes, every group of four must include one','It will win one in four games','Sampling is random. This probability governs selection and says nothing about the outcome.'],
@@ -1600,7 +1679,9 @@ const questions=[
 ['On identical frozen weights in Grand ExIt v6, replacing past reports with current_only dropped stochastic play by −7.3pp to −8.3pp (95% CIs excluding zero), while permuting past report order (scrambled_past) caused zero drop. What does this double dissociation show?','The GRU causally uses cumulative past-vs-current field summaries, rather than strict chronological ordering of past frames','The GRU weights stayed at zero and had no effect on policy outputs','The GRU memorized exact chronological enemy trajectories from private state','Because current_only removes past summary contrast while scrambled_past preserves the past multiset (and each frame already carries turn/120), the pair separates cumulative history aggregation from order-sensitive tracking.'],
 ['Grand ExIt v6 reached 57.29% overall (+0.17 margin, 92.71% H2H vs v2.1) in Track B and 38.54% (−0.88 margin) in Track A. Why must Track B stay labeled as an imitation control rather than demonstration-free discovery?','Track B warm-started from bc_kl_ppo (which used staff demonstrations), whereas Track A trained from random weights via demo-free ExIt + KL-PPO','Track B ran live simulator tree search during unseen holdout evaluation','Track A was evaluated on locked test seeds 92001–92016 while Track B used development seeds','Keeping demonstration-assisted controls strictly separated from demonstration-free runs prevents conflating imitation-warmed super-staff gains with independent discovery from scratch.'],
 ['In Grand ExIt v7 Track C2, training on a 50% staff + 50% deceptive-pivot mixture collapsed parameter-matched current_only to 3.1% det on staff and 9.4% det on NS-29, while recurrent belief held 28.1% and 26.6%. Why did recurrence matter even though both models had identical parameters?','Conflicting non-stationary opponent regimes create partial-observability aliasing that causes catastrophic interference in memoryless policies, whereas the GRU state conditions decisions on campaign history','The recurrent model was given private enemy plans during Track C2 training','The current_only model was forbidden from issuing more than one order per turn','Parameter count alone does not prevent interference under non-stationary adversaries: recurrent belief retains a +25.0pp staff and +17.2pp NS-29 deterministic edge over exact parameter-matched current_only.'],
-['Why did deterministic within-weights scrambling in Grand ExIt v7 uncover significant chronological order drops (+17.7pp on v7_s137 vs staff; +5.0pp to +6.8pp on NS-29) when stochastic scramble CIs still spanned zero?','Deterministic argmax rollouts eliminate per-turn action-sampling noise that masks order-dependent policy transitions across 48–192 unseen games','Deterministic evaluation leaked future opponent moves into the GRU','Stochastic rollouts disabled the GRU weights automatically','Action-sampling variance across four sequential orders per turn widens paired bootstrap intervals; isolating the deterministic policy reveals genuine sensitivity to past-report order on identical frozen weights.']
+['Why did deterministic within-weights scrambling in Grand ExIt v7 uncover significant chronological order drops (+17.7pp on v7_s137 vs staff; +5.0pp to +6.8pp on NS-29) when stochastic scramble CIs still spanned zero?','Deterministic argmax rollouts eliminate per-turn action-sampling noise that masks order-dependent policy transitions across 48–192 unseen games','Deterministic evaluation leaked future opponent moves into the GRU','Stochastic rollouts disabled the GRU weights automatically','Action-sampling variance across four sequential orders per turn widens paired bootstrap intervals; isolating the deterministic policy reveals genuine sensitivity to past-report order on identical frozen weights.'],
+['In Grand ExIt v8 Track D2, map-agnostic rhythmic evolution won 50.0% (0% collapse) on unseen Waterloo France, yet 2-round on-policy DAgger (5,292 states, NLL=0.135) still scored 0.0% on Waterloo France while jumping to 47.92% hist and 52.34% NS-29. What does this separate?','Exploration is solved demonstration-free; the remaining neural Waterloo France barrier is a flat per-turn temporal-abstraction bottleneck, while absorbed press-hold restraint transfers broadly','Evolutionary search overfit training seeds and failed to generalize to unseen holdout','DAgger failed to lower per-step prediction loss below 0.30 on Waterloo France','Out-of-sample 50.0% wins prove the demo-free schedule generalizes, and low NLL with 0% neural WF wins isolates the lack of a persistent phase-locked macro-option head in flat per-turn policies.'],
+['On 8 strictly unseen procedural 64×64 theaters, both v8_wf_dagger_r2 (0 procedural training maps) and v8_exit2_s137 (96 procedural search games) reached ~28–31% transfer, but with 3.1% vs. 62.5% collapse. What operational lesson does this highlight?','Learned quiet-turn restraint and press-hold pacing transfer zero-shot across unfamiliar terrain with 20× lower collapse than aggressive procedural search rollouts','Training on procedural maps always makes deterministic historical play worse','Online 50/50 procedural PPO outperformed Iter-2 multi-theater ExIt on both seeds','Direct procedural ExIt sharpened deterministic historical play (44.79%) and H2H vs v2.1 (89.58%), while rhythmic restraint prevented catastrophic overextension on unseen terrain (3.1% vs 62.5% collapse).']
 ];
 const pages=Array.from(document.querySelectorAll('main section')),key='clausewitz.learn.course1';
 let marks=questions.map(()=>0),current=0,storage=true;
@@ -1681,7 +1762,7 @@ pages.forEach((page,i)=>{
   q.className='quiz';controls.className='ends';
   if(i)controls.append(button('← Previous',()=>go(i-1)));
   if(i<pages.length-1)controls.append(button('Next · '+pages[i+1].dataset.name+' →',()=>go(i+1),'primary'));
-  else{const a=document.createElement('a');a.className='go primary';a.href='https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V7.md';a.textContent='Read the Grand ExIt v7 report →';controls.append(a)}
+  else{const a=document.createElement('a');a.className='go primary';a.href='https://github.com/EviLore/clausewitz-rl/blob/main/research/grand_ppo/V8.md';a.textContent='Read the Grand ExIt v8 report →';controls.append(a)}
   page.append(q,controls);
 });
 function route(){openPage(Math.max(0,pages.findIndex(p=>'#'+p.id===location.hash)))}

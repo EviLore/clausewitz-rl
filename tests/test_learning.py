@@ -43,8 +43,8 @@ def test_course_matches_qwen_game_and_training_log():
 def test_course_has_navigation_checks_and_offline_copy():
     page = (DOCS / "learn.html").read_text()
     lessons = re.findall(r'<section id="([^"]+)" data-name=', page)
-    assert len(set(lessons)) == len(lessons) == 32
-    assert lessons[-1] == "nonstationary-memory"
+    assert len(set(lessons)) == len(lessons) == 33
+    assert lessons[-1] == "multitheater-generalization"
     bank = page.split("const questions=[")[1].split("];")[0]
     assert len(re.findall(r"^\['", bank, re.M)) == 2*len(lessons)
     for name in ("arena", "index", "benchmarks", "qwenrl"):
@@ -71,7 +71,7 @@ def test_switch_lessons_use_real_outcomes_and_locked_choices():
                               for p in game["rows"][1]["pairs"]+row["extra"]]
     assert data["fresh"] == [[r["score"] for r in p] for p in row["audit"]]
     assert len(data["trials"]) == 32 and len(data["fresh"]) == 4
-    assert 'id="meter" max="64"' in page
+    assert 'id="meter" max="66"' in page
     tree = data["tree"]
     assert tree["levels"] == [16,208,4816]
     assert [len(path) for path in tree["paths"]] == [39,15]
@@ -93,7 +93,7 @@ def test_switch_lessons_use_real_outcomes_and_locked_choices():
 def test_direct_lessons_replay_published_moves_and_return_estimates():
     page = (DOCS/"learn.html").read_text()
     data = json.loads(re.search(r"^const direct=(.*?);$", page, re.M).group(1))
-    assert 'id="meter" max="64"' in page
+    assert 'id="meter" max="66"' in page
     with zipfile.ZipFile(ROOT/"research/data/direct.zip") as source:
         def record(name):
             return json.loads(source.read("direct/"+name+".json"))
@@ -284,8 +284,9 @@ def test_lesson_27_v31_capacity_vs_exploration_matches_published_json():
     assert "Try all 58 checks" not in page
     assert "Try all 60 checks" not in page
     assert "Try all 62 checks" not in page
-    assert "Try all 64 checks" in page
-    assert "research/grand_ppo/V7.md" in page.split("pages.forEach((page,i)=>{")[-1]
+    assert "Try all 64 checks" not in page
+    assert "Try all 66 checks" in page
+    assert "research/grand_ppo/V8.md" in page.split("pages.forEach((page,i)=>{")[-1]
     if shutil.which("node"):
         script = page.split("<script>", 1)[1].rsplit("</script>", 1)[0]
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as tf:
@@ -506,3 +507,62 @@ def test_v7_lesson_and_markdown_match_published_json():
     assert f"{ns7['v7_s137_ppo_best']['det']['score']*100:.2f}%" in v7_md
     assert f"{h7['v7_s137_ppo_det']['det_vs_det']['score']*100:.2f}%" in v7_md
     assert "92001–92016" in v7_md
+
+
+def test_v8_lesson_and_markdown_match_published_json():
+    page = (DOCS / "learn.html").read_text()
+    v8 = json.loads(re.search(r"^const grandV8=(.*?);$", page, re.M).group(1))
+    r8 = json.loads((ROOT / "research/grand_ppo/results_v8.json").read_text())
+    v8_md = (ROOT / "research/grand_ppo/V8.md").read_text()
+    m8 = r8["models_holdout"]
+    p8 = r8["proc_bench_dev_holdout"]
+    ns8 = r8["nonstationary_holdout"]
+    pc8 = r8["paired_contrasts_holdout"]
+    h8 = r8["h2h_vs_v21_holdout"]
+    w8 = r8["wf_discovered_schedule_holdout"]
+
+    assert r8["locked_test_seeds_untouched"] is True
+    assert r8["locked_test_seed_range"] == [92001, 92016]
+    assert v8["wf_sched_train"] == w8["train_16g"]["score"]
+    assert v8["wf_sched_val"] == w8["val_8g"]["score"]
+    assert v8["wf_sched_hold"] == w8["holdout_8g"]["score"]
+    assert v8["wf_sched_hold_coll"] == w8["holdout_8g"]["collapsed"]
+    assert v8["dag_hist_st"] == m8["v8_wf_dagger_r2"]["holdout_stoch"]["score"]
+    assert v8["dag_hist_st_margin"] == m8["v8_wf_dagger_r2"]["holdout_stoch"]["mean_margin"]
+    assert v8["dag_hist_st_org"] == m8["v8_wf_dagger_r2"]["holdout_stoch"]["lost_org_rate"]
+    assert v8["dag_hist_dt"] == m8["v8_wf_dagger_r2"]["holdout_det"]["score"]
+    assert v8["dag_hist_dt_org"] == m8["v8_wf_dagger_r2"]["holdout_det"]["lost_org_rate"]
+    assert v8["dag_proc_st"] == p8["v8_wf_dagger_r2"]["stoch"]["score"]
+    assert v8["dag_proc_dt"] == p8["v8_wf_dagger_r2"]["det"]["score"]
+    assert v8["dag_proc_dt_margin"] == p8["v8_wf_dagger_r2"]["det"]["mean_margin"]
+    assert v8["dag_proc_dt_org"] == p8["v8_wf_dagger_r2"]["det"]["lost_org_rate"]
+    assert v8["dag_ns_dt"] == ns8["v8_wf_dagger_r2"]["det"]["score"]
+    assert v8["dag_ns_dt_margin"] == ns8["v8_wf_dagger_r2"]["det"]["mean_margin"]
+    assert v8["dag_ns_st"] == ns8["v8_wf_dagger_r2"]["stoch"]["score"]
+    assert v8["dag_ns_st_margin"] == ns8["v8_wf_dagger_r2"]["stoch"]["mean_margin"]
+    assert v8["dag_h2h_st"] == h8["v8_wf_dagger_r2"]["stoch_vs_stoch"]["score"]
+    assert v8["exit2_hist_dt"] == m8["v8_exit2_s137"]["holdout_det"]["score"]
+    assert v8["exit2_hist_dt_margin"] == m8["v8_exit2_s137"]["holdout_det"]["mean_margin"]
+    assert v8["exit2_hist_st"] == m8["v8_exit2_s137"]["holdout_stoch"]["score"]
+    assert v8["exit2_proc_st"] == p8["v8_exit2_s137"]["stoch"]["score"]
+    assert v8["exit2_proc_dt"] == p8["v8_exit2_s137"]["det"]["score"]
+    assert v8["exit2_proc_dt_org"] == p8["v8_exit2_s137"]["det"]["lost_org_rate"]
+    assert v8["exit2_ns_dt"] == ns8["v8_exit2_s137"]["det"]["score"]
+    assert v8["exit2_h2h_dt"] == h8["v8_exit2_s137"]["det_vs_det"]["score"]
+    assert v8["exit2_h2h_dt_margin"] == h8["v8_exit2_s137"]["det_vs_det"]["mean_margin"]
+    assert v8["wf_ppo_det_proc_st"] == p8["v8_wf_ppo_det"]["stoch"]["score"]
+    assert v8["wf_ppo_best_ns_st"] == ns8["v8_wf_ppo_best"]["stoch"]["score"]
+    assert v8["pc_exit2_vs_v6_proc_st"] == pc8["v8_exit2_s137_vs_v6_s137_anchor_proc_stoch"]["diff"]
+    assert v8["pc_exit2_vs_iter1_proc_st"] == pc8["v8_exit2_s137_vs_v8_multi_s137_comb_proc_stoch"]["diff"]
+    assert v8["pc_wfppo_vs_v7_proc_st"] == pc8["v8_wf_ppo_det_vs_v7_s137_anchor_proc_stoch"]["diff"]
+    assert v8["pc_dag_vs_v7_proc_dt"] == pc8["v8_wf_dagger_r2_vs_v7_s137_anchor_proc_det"]["diff"]
+    assert len(v8["overview_rows"]) == 5
+    assert len(v8["wf_rows"]) == 4
+    assert len(v8["contrast_rows"]) == 4
+
+    assert f"{m8['v8_wf_dagger_r2']['holdout_stoch']['score']*100:.2f}%" in v8_md
+    assert f"{m8['v8_exit2_s137']['holdout_det']['score']*100:.2f}%" in v8_md
+    assert f"{ns8['v8_wf_dagger_r2']['det']['score']*100:.2f}%" in v8_md
+    assert f"{h8['v8_exit2_s137']['det_vs_det']['score']*100:.2f}%" in v8_md
+    assert f"{w8['holdout_8g']['score']*100:.2f}%" in v8_md
+    assert "92001–92016" in v8_md

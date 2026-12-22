@@ -19,6 +19,7 @@ import hashlib
 import json
 import math
 import time
+import zlib
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -380,7 +381,7 @@ def _eval_candidate_plans(
                         states.append(decision_state(vec.slots[i].obs, encs[i], hists[i], True))
                 slots_ns = [
                     SimpleNamespace(
-                        seed=seed * len(SITES) + SITES.index(site) + i * 97,
+                        seed=seed * len(SITES) + (SITES.index(site) if site in SITES else 100 + (zlib.crc32(site.encode()) % 899)) + i * 97,
                         obs=vec.slots[i].obs,
                     )
                     for i in live

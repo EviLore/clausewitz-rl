@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import time
+import zlib
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -40,6 +41,13 @@ from .plans import (
 from .train import _sample_isolated, act_batch
 from .v3 import ARMS, JOBS, TRAIN_STOP, finish_episode, validate_seed
 from .vec_env import VecGrandEnv
+
+
+def _site_slot(site: str) -> int:
+    """Deterministic site index: exact SITES.index(site) for historical maps, CRC hash for procedural sites."""
+    if site in SITES:
+        return SITES.index(site)
+    return 100 + (zlib.crc32(site.encode("utf-8")) % 899)
 
 
 def _sync_cpu_copy(src: GrandPlanPolicy, dst: GrandPlanPolicy) -> None:
@@ -111,21 +119,29 @@ def play_episodes(
     margin_coef: float = 0.25,
     belief_mode: str = "intact",
     scramble_seed: int = 707,
+    jobs_override: list[tuple[str, int]] | None = None,
+    explicit_jobs: list[tuple[str, int, int]] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Run `len(seeds) * len(JOBS)` full campaigns in parallel on CPU with optional pinned PFSP opponents."""
     if arm not in ARMS:
         raise ValueError(f"Unknown arm {arm}")
     if belief_mode not in BELIEF_HISTORY_MODES:
         raise ValueError(f"Unknown belief_mode {belief_mode!r}")
-    for sd in seeds:
-        validate_seed(sd, training=training)
+    if explicit_jobs is not None:
+        job_list = list(explicit_jobs)
+        for _site, sd, _side in job_list:
+            validate_seed(sd, training=training)
+    else:
+        for sd in seeds:
+            validate_seed(sd, training=training)
+        active_jobs = JOBS if jobs_override is None else jobs_override
+        job_list = [(site, sd, side) for sd in seeds for site, side in active_jobs]
 
     persistent = arm.endswith("-plan")
     waypoints = arm.startswith("waypoint-")
     use_belief = isinstance(cpu_model, GrandRecurrentPlanPolicy)
     cpu_model.eval()
 
-    job_list = [(site, sd, side) for sd in seeds for site, side in JOBS]
     n_games = len(job_list)
     if vec.n_envs < n_games:
         raise ValueError(f"VecGrandEnv has {vec.n_envs} slots, need {n_games}")
@@ -176,7 +192,7 @@ def play_episodes(
                         np.random.default_rng(
                             scramble_seed * 100003
                             + vec.slots[i].seed * 97
-                            + SITES.index(vec.slots[i].site) * 13
+                            + _site_slot(vec.slots[i].site) * 13
                             + vec.slots[i].side * 7
                             + int(obs["turn"])
                         )
@@ -193,7 +209,7 @@ def play_episodes(
         if review:
             slots = [
                 SimpleNamespace(
-                    seed=vec.slots[i].seed * len(SITES) + SITES.index(vec.slots[i].site),
+                    seed=vec.slots[i].seed * len(SITES) + _site_slot(vec.slots[i].site),
                     obs=vec.slots[i].obs,
                 )
                 for i in review
@@ -272,7 +288,7 @@ def play_episodes(
             o_states = [it[1] for it in items]
             o_slots = [
                 SimpleNamespace(
-                    seed=vec.slots[i].seed * len(SITES) + SITES.index(vec.slots[i].site),
+                    seed=vec.slots[i].seed * len(SITES) + _site_slot(vec.slots[i].site),
                     obs=vec.slots[i].opp_obs,
                 )
                 for i in o_ids
@@ -636,7 +652,7 @@ def evaluate_h2h_vs_v21(
                                 np.random.default_rng(
                                     scramble_seed * 100003
                                     + sd * 97
-                                    + SITES.index(vec.slots[i].site) * 13
+                                    + _site_slot(vec.slots[i].site) * 13
                                     + vec.slots[i].side * 7
                                     + int(obs["turn"])
                                 )
@@ -652,7 +668,7 @@ def evaluate_h2h_vs_v21(
                 if review:
                     slots = [
                         SimpleNamespace(
-                            seed=sd * len(SITES) + SITES.index(vec.slots[i].site),
+                            seed=sd * len(SITES) + _site_slot(vec.slots[i].site),
                             obs=vec.slots[i].obs,
                         )
                         for i in review
@@ -686,7 +702,7 @@ def evaluate_h2h_vs_v21(
                     SimpleNamespace(
                         obs=vec.slots[i].opp_obs,
                         routes=vec.slots[i].routes,
-                        seed=sd * len(SITES) + SITES.index(vec.slots[i].site),
+                        seed=sd * len(SITES) + _site_slot(vec.slots[i].site),
                     )
                     for i in live
                 ]
@@ -762,6 +778,10 @@ def train_v31(
     belief_lr_mult: float = 1.0,
     eval_det_val: bool = False,
     opp_sampler=None,
+    job_sampler=None,
+    vec_factory=VecGrandEnv,
+    proc_val_sites: tuple[str, ...] = (),
+    proc_val_seeds: tuple[int, ...] = (82001, 82002),
     tag: str = "v3.1",
 ) -> dict:
     """Train Grand PPO v3.1/v6 with per-factor PPO, PFSP + staff curriculum, cosine LR, and best-val selection."""
@@ -901,8 +921,10 @@ def train_v31(
     best_val_update = 0
     best_val_det_score = -1.0
     best_val_det_update = 0
+    best_combined_score = -1.0
+    best_combined_update = 0
 
-    with VecGrandEnv(n_envs) as vec:
+    with vec_factory(n_envs) as vec:
         init_eval = evaluate_vs_staff(
             model, arm, val_list, vec=vec, include_per_game=False, belief_mode=belief_mode
         )
@@ -922,11 +944,26 @@ def train_v31(
                 {"config": {**config, "selected_update": 0}, "model": model.state_dict()},
                 out_dir / "best_val_det.pt",
             )
+        init_proc_str = ""
+        if proc_val_sites:
+            from .v8_proc import evaluate_vs_staff_sites
+
+            init_pv = evaluate_vs_staff_sites(
+                model, arm, proc_val_sites, list(proc_val_seeds), deterministic=False, belief_mode=belief_mode, vec=vec
+            )
+            best_combined_score = 0.5 * (init_eval["score"] + init_pv["score"])
+            best_combined_update = 0
+            torch.save(
+                {"config": {**config, "selected_update": 0}, "model": model.state_dict()},
+                out_dir / "best_combined.pt",
+            )
+            init_proc_str = f" | proc_val={init_pv['score']:.4f} comb={best_combined_score:.4f}"
         print(
             f"[{tag}:{arm}] init val={init_eval['score']:.4f} "
             f"({_fmt_sites(init_eval)}) "
             f"lost_org={init_eval['lost_org_rate']:.3f} obj={init_eval['objective_hit_rate']:.3f}"
-            + (f" | det={init_det['score']:.4f} org={init_det['lost_org_rate']:.3f}" if eval_det_val else ""),
+            + (f" | det={init_det['score']:.4f} org={init_det['lost_org_rate']:.3f}" if eval_det_val else "")
+            + init_proc_str,
             flush=True,
         )
 
@@ -945,6 +982,7 @@ def train_v31(
                 opp_specs = [opp_sampler(u, env_i, pfsp_rng) for env_i in range(n_envs)]
             else:
                 opp_specs = [sample_opp(sp_prob) for _ in range(n_envs)]
+            exp_jobs = job_sampler(u, u_seeds, pfsp_rng) if job_sampler is not None else None
 
             steps, recs = play_episodes(
                 vec,
@@ -958,6 +996,7 @@ def train_v31(
                 pbrs_coef=pbrs_coef,
                 margin_coef=margin_coef,
                 belief_mode=belief_mode,
+                explicit_jobs=exp_jobs,
             )
             for rec in recs:
                 oid = rec["opponent_id"]
@@ -1025,11 +1064,28 @@ def train_v31(
                             out_dir / "best_val_det.pt",
                         )
                     det_str = f" | det={ev_d['score']:.4f} ({_fmt_sites(ev_d, per_side=True)}) org={ev_d['lost_org_rate']:.2f}"
+                proc_str = ""
+                if proc_val_sites:
+                    from .v8_proc import evaluate_vs_staff_sites
+
+                    ev_p = evaluate_vs_staff_sites(
+                        model, arm, proc_val_sites, list(proc_val_seeds), deterministic=False, belief_mode=belief_mode, vec=vec
+                    )
+                    row["proc_val_eval"] = {k: v for k, v in ev_p.items() if k != "per_game"}
+                    comb = 0.5 * (ev["score"] + ev_p["score"])
+                    if comb >= best_combined_score:
+                        best_combined_score = comb
+                        best_combined_update = u
+                        torch.save(
+                            {"config": {**config, "selected_update": u}, "model": model.state_dict()},
+                            out_dir / "best_combined.pt",
+                        )
+                    proc_str = f" | pv={ev_p['score']:.4f} comb={comb:.4f}"
                 print(
                     f"[{tag}:{arm}] upd={u}/{updates} ({row['episodes_so_far']}g) lr={lr:.5f} sp={sp_prob:.2f} "
                     f"val={ev['score']:.4f} ({_fmt_sites(ev, per_side=True)}) "
                     f"lost_org={ev['lost_org_rate']:.3f} stop={ev['stop_rate']:.2f} "
-                    f"ent={row['norm_entropy']:.3f} kl={row['kl_loss']:.3f}{det_str} {row['sec']}s",
+                    f"ent={row['norm_entropy']:.3f} kl={row['kl_loss']:.3f}{det_str}{proc_str} {row['sec']}s",
                     flush=True,
                 )
                 if u == updates:
@@ -1056,6 +1112,8 @@ def train_v31(
         "best_val_score": best_val_score,
         "best_val_det_update": best_val_det_update if eval_det_val else None,
         "best_val_det_score": best_val_det_score if eval_det_val else None,
+        "best_combined_update": best_combined_update if proc_val_sites else None,
+        "best_combined_score": round(best_combined_score, 4) if proc_val_sites else None,
         "init_val_eval": init_eval,
         "evaluation": final_eval,
         "history": history,
